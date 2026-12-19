@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.0.1 (2026-12-19)
+- Customise is one page: name, likeness, party and colour, then *Take office*. The country screen is gone.
+- Crisis Mode shows the crisis goal on the new-PM card.
+
 ## 3.0.0: one screen (2026-12-19)
 - **The Chancellery is the whole game screen.** Once you take office there's nothing to scroll: the building scales
   to fit your phone, tablet or computer.

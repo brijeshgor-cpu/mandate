@@ -15,7 +15,7 @@ import { randomIdentity, bust, LOOKS, CVS, partyFor } from './identity.js';
 import { fill } from '../engine/events.js';
 import { METERS, meters, moodWord, meterRead, extremes, ENDING_METER, tone as mtone } from '../engine/confidence.js';
 
-const VERSION = '3.0.0';
+const VERSION = '3.0.1';
 const app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const initials = n => esc(String(n).split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase());
@@ -135,7 +135,7 @@ function renderIntro() {
         <div class="intro-name"><h1>${esc(u.name)}</h1><button class="dice-btn" data-a="rname" aria-label="Another name">${DICE}</button></div>
         <p class="intro-party"><i></i>Leader of the ${esc(u.party.replace(/^the /i, ''))}</p>
         <div class="intro-row"><span class="label">CV</span><em>${esc(u.cv)}</em><button class="dice-btn" data-a="rcv" aria-label="Another CV">${DICE}</button></div>
-        ${u.mode === 'crisis' ? `<div class="intro-row"><span class="label">Crisis</span><b>${esc(cr.label)}</b></div>` : ''}
+        ${u.mode === 'crisis' ? `<div class="intro-row"><span class="label">Crisis</span><span><b>${esc(cr.label)}</b><br><span class="xs muted">${esc(cr.goal)}</span></span></div>` : ''}
         ${u.mode === 'daily' ? `<p class="xs" style="margin:8px 0 0">Everyone plays the same country and the same events today. Only your name is yours.</p>` : ''}
       </div>
     </div>
@@ -151,8 +151,7 @@ function previewState() {
 }
 function renderSetup() {
   const u = ui.setup;
-  const steps = `<div class="steps">${[1, 2].map(i => `<i class="${i <= u.step ? 'on' : ''}"></i>`).join('')}</div>`;
-  const head = (t, sub) => `<header><button class="btn ghost" data-a="sback" aria-label="Back">${icon('back')}</button><div><div class="label">${esc({ campaign: 'New career', crisis: 'Crisis Mode', daily: 'Daily Mandate ' + G.dailyKey() }[u.mode])}</div><h2>${t}</h2>${sub ? `<p class="muted" style="margin:4px 0 0">${sub}</p>` : ''}</div></header>${steps}`;
+  const head = (t, sub) => `<header><button class="btn ghost" data-a="sback" aria-label="Back">${icon('back')}</button><div><div class="label">${esc({ campaign: 'New career', crisis: 'Crisis Mode', daily: 'Daily Mandate ' + G.dailyKey() }[u.mode])}</div><h2>${t}</h2>${sub ? `<p class="muted" style="margin:4px 0 0">${sub}</p>` : ''}</div></header>`;
   let body = '';
   if (u.step === 0) { app.innerHTML = `<div class="screen setup"><div class="wrap" style="max-width:560px">${renderIntro()}</div></div>`; return; }
   if (u.step === 1) {
@@ -164,26 +163,7 @@ function renderSetup() {
         <div class="field"><label>Party colour</label><div class="swatches">${PARTY_COLOURS.map(c => `<button data-a="colour" data-v="${c}" aria-label="Colour ${c}" aria-pressed="${u.colour === c}" style="background:${c}"></button>`).join('')}</div></div>
         ${u.mode === 'crisis' ? `<div class="field"><label>Crisis</label><div class="ideo">${G.CRISES.map(c => `<button data-a="crisis" data-v="${c.id}" aria-pressed="${u.crisis === c.id}"><b>${esc(c.label)}</b><span>${esc(c.blurb)}</span></button>`).join('')}</div></div>` : ''}
       </div>
-      <div class="sticky-actions"><button class="btn primary" data-a="s2">See the country you inherit</button></div>`;
-  } else if (u.step === 2) {
-    const p = previewState();
-    u.preview = p;
-    const maj = p.parl.gov - (450 - p.parl.gov);
-    body = `${head(`The ${esc(p.country.adj)} inheritance`, `${esc(p.country.name)}, capital ${esc(p.country.capital)}. ${u.mode === 'crisis' ? esc(G.CRISES.find(c => c.id === u.crisis).goal) : 'Every new career deals a different hand.'}`)}
-      <div class="card">
-        <div class="facts">
-          <div><span class="label">Growth</span><b>${pct1(p.econ.growth)}</b></div>
-          <div><span class="label">Inflation</span><b>${pct1(p.econ.inflation)}</b></div>
-          <div><span class="label">Unemployment</span><b>${pct1(p.econ.unemployment)}</b></div>
-          <div><span class="label">National debt</span><b>${Math.round(p.econ.debtRatio)}% <small class="xs">of GDP</small></b></div>
-          <div><span class="label">Deficit</span><b>${pct1(p.econ.deficitPct)}</b></div>
-          <div><span class="label">Majority</span><b>${maj > 0 ? maj : 'None'}</b></div>
-          <div><span class="label">Public services</span><b>${Math.round(p.ind.services)}</b></div>
-          <div><span class="label">Social stability</span><b>${Math.round(p.ind.stability)}</b></div>
-        </div>
-        <p class="muted" style="margin:16px 0 0">The opposition is the <b>${esc(p.opp.name)}</b>, led by ${esc(p.opp.leader)}. ${p.ind.services < 45 ? 'Public services are already under strain.' : p.econ.debtRatio > 95 ? 'The public finances leave little room.' : p.econ.growth < 0.8 ? 'The economy is sluggish.' : 'The economy is in reasonable shape, for now.'}</p>
-      </div>
-      <div class="sticky-actions">${u.mode === 'daily' ? '' : `<button class="btn" data-a="reroll">Different country</button>`}<button class="btn primary" data-a="takeoffice">Take office</button></div>`;
+      <div class="sticky-actions"><button class="btn primary" data-a="takeoffice">Take office</button></div>`;
   }
   app.innerHTML = `<div class="screen setup"><div class="wrap fadein" style="max-width:820px">${body}</div></div>`;
 }
@@ -599,7 +579,7 @@ app.addEventListener('click', async ev => {
   const u = ui.setup;
   switch (a) {
     case 'new': startSetup(t.dataset.mode); break;
-    case 'again': { const p = S; startSetup('campaign'); Object.assign(ui.setup, { name: p.pm.name, party: p.party.name, colour: p.party.colour, ideology: p.party.ideology, difficulty: DEFAULT_DIFFICULTY, step: 2 }); renderSetup(); scrollTo(0, 0); break; }
+    case 'again': { const p = S; startSetup('campaign'); Object.assign(ui.setup, { name: p.pm.name, party: p.party.name, colour: p.party.colour, ideology: p.party.ideology, difficulty: DEFAULT_DIFFICULTY, step: 0 }); renderSetup(); scrollTo(0, 0); break; }
     case 'records': ui.sheet = null; screen = 'records'; render(); scrollTo(0, 0); break;
     case 'backend': screen = 'game'; render(); scrollTo(0, 0); break;
     case 'continue': { const s = store.load(t.dataset.id); ui.sheet = null; if (s) openCareer(s); else toast('That save could not be loaded'); break; }
@@ -611,8 +591,6 @@ app.addEventListener('click', async ev => {
     case 'home': screen = 'title'; S = null; ui.sheet = null; history.replaceState(null, '', location.pathname + location.search); render(); break;
     case 'colour': u.colour = v; renderSetup(); break;
     case 'crisis': u.crisis = v; renderSetup(); break;
-    case 's2': u.name = document.getElementById('f-name').value; u.party = document.getElementById('f-party').value; u.step = 2; renderSetup(); scrollTo(0, 0); break;
-    case 'reroll': u.seed = rand32(); renderSetup(); break;
     case 'look': u.look = +v; renderSetup(); break;
     case 'rname': u.name = randomIdentity().name; renderSetup(); break;
     case 'rcv': { let c; do c = CVS[Math.floor(Math.random() * CVS.length)]; while (c === u.cv); u.cv = c; renderSetup(); break; }
