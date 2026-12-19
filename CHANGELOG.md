@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.2.0 — meet your Prime Minister (2026-12-19)
+- **New career starts with a ready-made PM:** a random name, likeness (eight original portrait busts), party,
+  colour, ideology and a comic CV line, plus five manifesto promises chosen to be reachable from the country you
+  inherit and to suit your ideology. Dice reroll the name, face or CV; *Someone else* draws a new PM and country.
+- **Take office** starts at once; **Customise** opens the full setup pre-filled from the card, now with a likeness
+  picker. Works in Campaign, Crisis Mode (random crisis) and Daily (same country for everyone, your own PM).
+- Your portrait and CV appear on the Career tab.
+- Fix: manifesto promises showed "At risk" from the first month; they now read "Early days" for the first year.
+
 ## 2.1.0 — the Chancellery (2026-12-19)
 - **Illustrated Office screen:** the seat of government at dusk, drawn in SVG (original artwork). The Cabinet Room,
   Members' Tea Room and Press Gallery windows and the crowd in the square are the four meters, and they react:

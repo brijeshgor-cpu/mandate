@@ -12,10 +12,11 @@ import * as store from './store.js';
 import { statusQuip, comicSummary, shareText } from '../engine/wit.js';
 import { personaOf } from '../data/personas.js';
 import { officeScene } from './scene.js';
+import { randomIdentity, autoManifesto, bust, LOOKS, CVS, partyFor } from './identity.js';
 import { fill } from '../engine/events.js';
 import { METERS, meters, moodWord, meterRead, extremes, ENDING_METER, tone as mtone } from '../engine/confidence.js';
 
-const VERSION = '2.1.0';
+const VERSION = '2.2.0';
 const app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const initials = n => esc(String(n).split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase());
@@ -101,24 +102,65 @@ function chamberArt() {
 // ---------- new career setup ----------
 function startSetup(mode) {
   const daily = mode === 'daily';
-  ui.setup = { step: 1, mode, name: '', party: '', colour: PARTY_COLOURS[1], ideology: daily ? 'centrist' : 'centreleft', difficulty: DEFAULT_DIFFICULTY, crisis: G.CRISES[0].id, seed: daily ? G.dailySeed(G.dailyKey()) : rand32(), picks: [] };
+  ui.setup = { step: 0, mode, ...randomIdentity(daily ? { ideology: 'centrist' } : {}), difficulty: DEFAULT_DIFFICULTY,
+    crisis: mode === 'crisis' ? G.CRISES[Math.floor(Math.random() * G.CRISES.length)].id : G.CRISES[0].id, seed: daily ? G.dailySeed(G.dailyKey()) : rand32(), picks: [] };
+  autoPicks();
   screen = 'setup'; render();
+}
+// Preview the country, keep the party name clear of the opposition's, and choose five reachable promises.
+function autoPicks() {
+  const u = ui.setup;
+  for (let i = 0; i < 8; i++) { u.preview = previewState(); if (u.preview.opp.name !== u.party) break; u.party = partyFor(u.ideology); }
+  u.picks = autoManifesto(u.preview, u.ideology); u.pickKey = u.seed + ':' + u.ideology + ':' + u.crisis;
+}
+const DICE = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" fill="none" stroke="currentColor" stroke-width="1.8"/><g fill="currentColor"><circle cx="8.5" cy="8.5" r="1.5"/><circle cx="15.5" cy="15.5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="15.5" cy="8.5" r="1.5"/><circle cx="8.5" cy="15.5" r="1.5"/></g></svg>';
+function renderIntro() {
+  const u = ui.setup, p = u.preview, cr = G.CRISES.find(c => c.id === u.crisis);
+  const label = { campaign: 'New career', crisis: 'Crisis Mode', daily: 'Daily Mandate ' + G.dailyKey() }[u.mode];
+  const mani = u.picks.map(id => MANIFESTO.find(m => m.id === id)).filter(Boolean);
+  const fresh = !u.shown; u.shown = true;
+  const hex = u.colour.replace('#', ''), [R, Gr, B] = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16));
+  const ink = (0.299 * R + 0.587 * Gr + 0.114 * B) > 150 ? '#111A26' : '#FFFFFF';
+  return `<div class="intro${fresh ? ' fadein' : ''}" style="--party:${esc(u.colour)};--party-ink:${ink}">
+    <div class="intro-top"><button class="btn ghost" data-a="home" aria-label="Back to the title screen">${icon('back')}</button><span class="label">${esc(label)}</span></div>
+    <div class="intro-card">
+      <div class="intro-hero"><svg class="intro-sky" viewBox="0 0 360 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <defs><linearGradient id="inSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#141D3A"/><stop offset=".7" stop-color="#3B3A66"/><stop offset="1" stop-color="#C98A64"/></linearGradient></defs>
+        <rect width="360" height="150" fill="url(#inSky)"/>${[[30, 20], [80, 44], [300, 26], [330, 60], [250, 14], [120, 12]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.1" fill="#FFF6DE"/>`).join('')}
+        <path d="M0 150 L0 126 L20 126 L20 116 L34 116 L34 126 L60 126 L60 112 Q72 98 84 112 L84 126 L110 126 L110 150Z M250 150 L250 122 L268 122 L268 104 L273 96 L278 104 L278 122 L300 122 L300 114 L322 114 L322 124 L360 124 L360 150Z" fill="#262A4A"/></svg>
+        <button class="intro-face" data-a="rlook" aria-label="Another likeness">${bust(u.look, u.colour, 136)}<span class="dice-dot">${DICE}</span></button></div>
+      <div class="intro-body">
+        <div class="label">The new Prime Minister of ${esc(p.country.name)}</div>
+        <div class="intro-name"><h1>${esc(u.name)}</h1><button class="dice-btn" data-a="rname" aria-label="Another name">${DICE}</button></div>
+        <p class="intro-party"><i></i>Leader of the ${esc(u.party.replace(/^the /i, ''))} · <span style="white-space:nowrap">${esc(IDEOLOGIES[u.ideology].label)}</span></p>
+        <div class="intro-row"><span class="label">CV</span><em>${esc(u.cv)}</em><button class="dice-btn" data-a="rcv" aria-label="Another CV">${DICE}</button></div>
+        ${u.mode === 'crisis' ? `<div class="intro-row"><span class="label">Crisis</span><b>${esc(cr.label)}</b></div>` : ''}
+        ${u.mode === 'daily' ? `<p class="xs" style="margin:8px 0 0">Everyone plays the same country and the same events today. Only your name is yours.</p>` : ''}
+        <div class="intro-mani"><span class="label">Manifesto</span><div>${mani.map(m => `<span class="chip">${esc(m.label)}</span>`).join('')}</div></div>
+      </div>
+    </div>
+    <div class="intro-actions"><button class="btn primary" data-a="takeoffice">Take office</button>
+      <div class="row" style="gap:10px"><button class="btn" data-a="custom">Customise</button><button class="btn ghost" data-a="shuffle">${DICE} Someone else</button></div></div>
+  </div>`;
 }
 const rand32 = () => (Math.random() * 2 ** 32) >>> 0;
 function previewState() {
   const u = ui.setup;
-  return G.newCareer({ name: u.name, party: u.party, colour: u.colour, ideology: u.ideology, difficulty: u.difficulty, seed: u.seed, mode: u.mode, crisis: u.crisis, dailyKey: G.dailyKey() });
+  const s = G.newCareer({ name: u.name, party: u.party, colour: u.colour, ideology: u.ideology, difficulty: u.difficulty, seed: u.seed, mode: u.mode, crisis: u.crisis, dailyKey: G.dailyKey() });
+  s.pm.look = u.look ?? 0; s.pm.cv = u.cv || ''; return s;
 }
 function renderSetup() {
   const u = ui.setup;
   const steps = `<div class="steps">${[1, 2, 3].map(i => `<i class="${i <= u.step ? 'on' : ''}"></i>`).join('')}</div>`;
-  const head = (t, sub) => `<header><button class="btn ghost" data-a="${u.step === 1 ? 'home' : 'sback'}" aria-label="Back">${icon('back')}</button><div><div class="label">${esc({ campaign: 'New career', crisis: 'Crisis Mode', daily: 'Daily Mandate ' + G.dailyKey() }[u.mode])}</div><h2>${t}</h2>${sub ? `<p class="muted" style="margin:4px 0 0">${sub}</p>` : ''}</div></header>${steps}`;
+  const head = (t, sub) => `<header><button class="btn ghost" data-a="sback" aria-label="Back">${icon('back')}</button><div><div class="label">${esc({ campaign: 'New career', crisis: 'Crisis Mode', daily: 'Daily Mandate ' + G.dailyKey() }[u.mode])}</div><h2>${t}</h2>${sub ? `<p class="muted" style="margin:4px 0 0">${sub}</p>` : ''}</div></header>${steps}`;
   let body = '';
+  if (u.step === 0) { app.innerHTML = `<div class="screen setup"><div class="wrap" style="max-width:560px">${renderIntro()}</div></div>`; return; }
   if (u.step === 1) {
     body = `${head('Your political career', u.mode === 'daily' ? 'Everyone plays the same country and the same challenges today. Only your name is yours.' : 'Who you are and what you stand for.')}
       <div class="card">
         <div class="field"><label for="f-name">Prime Minister’s name</label><input class="input" id="f-name" autocomplete="off" maxlength="40" placeholder="e.g. Eleanor Marsh" value="${esc(u.name)}"></div>
         <div class="field"><label for="f-party">Party name</label><input class="input" id="f-party" autocomplete="off" maxlength="40" placeholder="e.g. Civic Union" value="${esc(u.party)}"></div>
+        <div class="field"><label>Likeness</label><div class="looks">${Array.from({ length: LOOKS }, (_, i) => `<button data-a="look" data-v="${i}" aria-label="Likeness ${i + 1}" aria-pressed="${u.look === i}">${bust(i, u.colour, 56)}</button>`).join('')}</div></div>
         <div class="field"><label>Party colour</label><div class="swatches">${PARTY_COLOURS.map(c => `<button data-a="colour" data-v="${c}" aria-label="Colour ${c}" aria-pressed="${u.colour === c}" style="background:${c}"></button>`).join('')}</div></div>
         ${u.mode === 'daily' ? '' : `<div class="field"><label>Political ideology</label><div class="ideo">${Object.entries(IDEOLOGIES).map(([k, v]) => `<button data-a="ideo" data-v="${k}" aria-pressed="${u.ideology === k}"><b>${v.label}</b><span>${v.blurb}</span></button>`).join('')}</div>
           <p class="xs" style="margin-top:8px">Ideology shapes your voters, your party’s factions and what they expect. None has an in-built advantage.</p></div>
@@ -572,7 +614,8 @@ function renderCareer() {
   const mani = G.manifestoDefs(S);
   const big = [...S.decisions].sort((a, b) => b.impact - a.impact).slice(0, 8).sort((a, b) => a.t - b.t);
   const tile = (l, v, c = '') => `<div class="ctile"><span class="label">${l}</span><b class="${c}">${v}</b></div>`;
-  return `<div class="sec-h" style="margin-top:4px"><h2>Your premiership</h2><span class="xs">${esc(S.pm.name)} · ${esc(S.party.name)}</span></div>
+  return `<div class="sec-h" style="margin-top:4px"><h2>Your premiership</h2></div>
+  <div class="pm-card">${bust(S.pm.look ?? 0, S.party.colour, 64)}<div><b>${esc(S.pm.name)}</b><span class="xs">${esc(S.party.name)}${S.pm.cv ? ` · <em>${esc(S.pm.cv)}</em>` : ''}</span></div></div>
   <div class="ctiles">
     ${tile('Time in office', S.turn ? tenureLong(S.turn) : 'First month')}
     ${tile('Personal best', best ? tenureLong(best.months) : 'None yet')}
@@ -582,7 +625,7 @@ function renderCareer() {
   <div class="card" style="margin-top:16px"><h3>Confidence over time</h3>${H.length > 1 ? lineChart(METERS.map(x => ({ label: x.label, color: MCOL[x.k], values: H.map(h => h[x.k]) })), { min: 0, max: 100, ticks: [0, 25, 50, 75, 100], h: 220, w: innerWidth >= 900 ? 1100 : 640, xLabel: i => monthShort(H[i]?.t ?? 0) }) : '<p class="muted">The chart fills in month by month.</p>'}</div>
   ${S.mode === 'campaign' && !['campaign', 'preelection'].includes(S.phase) ? `<div class="row" style="margin-top:16px"><button class="btn danger" data-a="stepdown">Resign</button>${G.canCallEarly(S) ? '<button class="btn" data-a="early">Call an early election</button>' : ''}<button class="btn" data-a="records">Career records</button></div>` : ''}
   <div class="grid g2" style="margin-top:16px">
-    <div class="card"><h3>Manifesto promises</h3><div class="stack" style="margin-top:10px">${mani.map(m => { const v = m.measure(S) * 100; return `<div class="row between"><span>${esc(m.label)}</span><span class="chip ${v >= 99 ? 'good' : v > 40 ? 'warn' : 'bad'}">${v >= 99 ? 'Kept' : v > 40 ? 'On track' : 'At risk'}</span></div>`; }).join('')}</div></div>
+    <div class="card"><h3>Manifesto promises</h3><div class="stack" style="margin-top:10px">${mani.map(m => { const v = m.measure(S) * 100; return `<div class="row between"><span>${esc(m.label)}</span>${v < 99 && S.termTurn < 12 ? `<span class="chip">Early days</span>` : `<span class="chip ${v >= 99 ? 'good' : v > 40 ? 'warn' : 'bad'}">${v >= 99 ? 'Kept' : v > 40 ? 'On track' : 'At risk'}</span>`}</div>`; }).join('')}</div></div>
     <div class="card"><h3>Defining decisions</h3><div class="timeline">${big.map(d => `<div><span class="xs">${esc(monthShort(d.t))}</span><span><b>${esc(d.title)}</b><br><span class="muted">${esc(d.choice)}</span></span></div>`).join('') || '<p class="muted">No decisions yet.</p>'}</div></div>
   </div>
   <div class="card" style="margin-top:16px"><h3>Elections</h3>${S.termRecords.length ? `<table class="cmp"><thead><tr><th>Term</th><th>Vote</th><th>Seats</th></tr></thead><tbody>${S.termRecords.map(t => `<tr><td>${t.term} · ${t.result === 'won' ? 'Won' : t.result === 'minority' ? 'Hung' : 'Lost'}</td><td>${round1(t.vi.gov)}%</td><td>${t.seats.gov}</td></tr>`).join('')}</tbody></table>` : `<p class="muted">Your first general election is due in ${60 - S.termTurn} months.</p>`}</div>`;
@@ -673,7 +716,15 @@ app.addEventListener('click', async ev => {
     case 'crisis': u.crisis = v; renderSetup(); break;
     case 's2': u.name = document.getElementById('f-name').value; u.party = document.getElementById('f-party').value; u.step = 2; renderSetup(); scrollTo(0, 0); break;
     case 'reroll': u.seed = rand32(); renderSetup(); break;
-    case 's3': u.step = 3; u.picks = []; renderSetup(); scrollTo(0, 0); break;
+    case 's3': u.step = 3; if (u.pickKey !== u.seed + ':' + u.ideology + ':' + u.crisis) { u.picks = autoManifesto(u.preview, u.ideology); u.pickKey = u.seed + ':' + u.ideology + ':' + u.crisis; } renderSetup(); scrollTo(0, 0); break;
+    case 'look': u.look = +v; renderSetup(); break;
+    case 'rname': u.name = randomIdentity().name; renderSetup(); break;
+    case 'rcv': { let c; do c = CVS[Math.floor(Math.random() * CVS.length)]; while (c === u.cv); u.cv = c; renderSetup(); break; }
+    case 'rlook': u.look = (u.look + 1 + Math.floor(Math.random() * (LOOKS - 1))) % LOOKS; renderSetup(); break;
+    case 'shuffle': { const daily = u.mode === 'daily'; Object.assign(u, randomIdentity(daily ? { ideology: 'centrist' } : {}));
+      if (!daily) u.seed = rand32(); if (u.mode === 'crisis') u.crisis = G.CRISES[Math.floor(Math.random() * G.CRISES.length)].id; autoPicks(); renderSetup(); break; }
+    case 'custom': u.step = 1; renderSetup(); scrollTo(0, 0); break;
+    case 'takeoffice': { const s = previewState(); G.startTerm(s, u.picks); ui.setup = null; persist(); openCareer(s); break; }
     case 'sback': u.step--; renderSetup(); break;
     case 'pick': { const list = screen === 'setup' ? u.picks : ui.picks; const i = list.indexOf(v); if (i >= 0) list.splice(i, 1); else if (list.length < 5) list.push(v); else toast('Five promises only: remove one first'); render(); break; }
     case 'enter': { const s = u.preview; G.startTerm(s, u.picks); ui.setup = null; persist(); openCareer(s); break; }
