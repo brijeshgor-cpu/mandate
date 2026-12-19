@@ -20,7 +20,9 @@ const ideologies = ['progressive', 'centreleft', 'centrist', 'centreright', 'con
 const OVR = arg('--override', null); if (OVR && ONLY) Object.assign(G.DIFFICULTY[ONLY], JSON.parse(OVR));
 const diffs = ONLY ? [ONLY] : Object.keys(G.DIFFICULTY || { easy: 1, normal: 1, hard: 1 });
 
-const mani = (s, r, st) => (st === 'random' || st === 'manifesto' || !MANIFESTO_PREF[st]) ? r.shuffle(MANIFESTO.map(m => m.id)).slice(0, 5) : MANIFESTO_PREF[st];
+// 3.0: the manifesto feature is gone; every term starts with no promises.
+const mani = () => [];
+const maniOld = (s, r, st) => (st === 'random' || st === 'manifesto' || !MANIFESTO_PREF[st]) ? r.shuffle(MANIFESTO.map(m => m.id)).slice(0, 5) : MANIFESTO_PREF[st];
 
 function run(i) {
   const r = new Rng(SEED0 * 3 + i);

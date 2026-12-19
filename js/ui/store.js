@@ -53,6 +53,8 @@ function migrate(s) {
   for (const id in s.people || {}) { const p = s.people[id]; if (!p.pers) { let h = 2166136261; for (const ch of id + p.name) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); p.pers = choosePersona(p, () => { h = Math.imul(h ^ (h >>> 15), 2246822507); return (h >>> 0) / 4294967296; }); p.hist ||= {}; } }
   // v4 (confidence meters): older careers start their meters at 69% from where they are now; the budget is automatic.
   if (!s.conf && s.ind && !s.ended) initConfidence(s);
+  // v5 (one-screen house): no manifestos. A career mid-term keeps nothing promised; a pending new term starts without one.
+  if (!s.ended) s.manifesto = [];
   if (s.phase === 'budget') s.phase = s.queue?.length ? 'brief' : 'quiet';
   s.v = SAVE_VERSION;
   return s;

@@ -6,15 +6,37 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 export const band = v => v >= 62 ? 4 : v >= 50 ? 3 : v >= 38 ? 2 : v >= 28 ? 1 : 0;
 const BLIND = [52, 34, 14, 0, 0];
 
+// Animation state while a room is drawn: its mood band, a figure counter (for varied timing) and
+// whether motion is allowed. Figures move with SVG animation, in their own coordinates.
+let MOOD = 4, SEQ = 0, STILL = false;
+const at = (type, values, dur, i) => STILL ? '' : `<animateTransform attributeName="transform" type="${type}" values="${values}" dur="${dur}s" begin="-${((i * 1.37) % dur).toFixed(2)}s" repeatCount="indefinite" calcMode="spline" keySplines="${values.split(';').slice(1).map(() => '.45 0 .55 1').join(';')}"/>`;
+function motion(i, o) {
+  // Returns [outer animation (whole body), head animation, arm animation].
+  const calm = MOOD >= 3, tense = MOOD === 1 || MOOD === 2, wild = MOOD === 0;
+  let body = '', head = '', arm = '';
+  if (wild) body = at('translate', `0 0;0 -${(1.4 + (i % 3) * .5).toFixed(1)};0 0`, .55 + (i % 4) * .12, i);
+  else if (o.walk) body = at('translate', `0 0;${o.walk} 0;${o.walk} 0;0 0;0 0`, 11 + (i % 3) * 2, i);
+  else body = at('rotate', `0 0 0;${calm ? 1.6 : 1} 0 0;0 0 0;-${calm ? 1.6 : 1} 0 0;0 0 0`, calm ? 5 + (i % 4) : 3 + (i % 3) * .6, i);
+  if (!o.seated || i % 2) head = at('rotate', `0 0 -33;${tense ? 7 : 4} 0 -33;0 0 -33;${tense ? -3 : -2} 0 -33;0 0 -33`, tense ? 1.3 + (i % 3) * .3 : 3.5 + (i % 3), i + 1);
+  if (o.arm === 'cup') arm = at('rotate', '0 4.5 -27;0 4.5 -27;-34 4.5 -27;-34 4.5 -27;0 4.5 -27', 5 + (i % 3), i);
+  else if (o.arm === 'pad') arm = at('rotate', '0 4.5 -27;-6 4.5 -27;0 4.5 -27;-4 4.5 -27;0 4.5 -27', 1.1 + (i % 3) * .2, i);
+  else if (o.arm === 'paper') arm = at('rotate', '0 4.5 -27;-10 4.5 -27;0 4.5 -27', 2.4, i);
+  else if (o.arm === 'up') arm = at('rotate', '0 4.5 -28;14 4.5 -28;-6 4.5 -28;0 4.5 -28', .7 + (i % 3) * .15, i);
+  else if (o.arm === 'point') arm = at('rotate', '0 4.5 -28;-9 4.5 -28;0 4.5 -28', 1 + (i % 2) * .3, i);
+  return [body, head, arm];
+}
+
 // A standing silhouette. b = floor line, k = scale.
 function fig(x, b, k = 1, o = {}) {
-  const f = o.flip ? -1 : 1;
-  let g = `<g transform="translate(${x} ${b}) scale(${k * f} ${k})${o.lean ? ` rotate(${o.lean} 0 -10)` : ''}">`;
+  const f = o.flip ? -1 : 1, i = ++SEQ;
+  const [mb, mh, ma] = motion(i, o);
+  let g = `<g transform="translate(${x} ${b}) scale(${k * f} ${k})${o.lean ? ` rotate(${o.lean} 0 -10)` : ''}"><g>${mb}`;
   g += o.dress ? '<path d="M-9 0 L-5.6 -26 Q-5 -32 0 -33 Q5 -32 5.6 -26 L9 0Z"/>' : '<path d="M-6.8 0 L-6.4 -26 Q-6 -32 0 -33 Q6 -32 6.4 -26 L6.8 0Z"/>';
-  g += '<circle cx="0" cy="-38.5" r="5.2"/>';
+  g += `<g>${mh}<circle cx="0" cy="-38.5" r="5.2"/>`;
   if (o.hair === 1) g += '<circle cx="-4.6" cy="-41" r="2.7"/>';
   if (o.hair === 2) g += '<path d="M-5.6 -40 Q-7 -31 -4 -29 L4 -29 Q7 -31 5.6 -40Z"/>';
   if (o.hair === 3) g += '<path d="M-5.6 -42 Q0 -47 5.6 -42 L6.5 -41 L-6.5 -41Z"/>';
+  g += '</g><g>' + ma;
   const arm = d => `<path d="${d}" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
   if (o.arm === 'up') g += arm('M4.5 -28 L9 -38 L10.5 -47') + '<circle cx="10.6" cy="-48.5" r="2.4"/>';
   if (o.arm === 'point') g += arm('M4.5 -28 L11 -31 L19 -32');
@@ -22,7 +44,7 @@ function fig(x, b, k = 1, o = {}) {
   if (o.arm === 'paper') g += arm('M4.5 -27 L8 -20 L4 -17') + '<rect x="2" y="-25" width="8" height="10" rx=".6" fill="#F1E6CC" stroke="none" opacity=".85" transform="rotate(-8 6 -20)"/>';
   if (o.arm === 'pad') g += arm('M4.5 -27 L7 -20 L2 -18') + '<rect x="0" y="-24" width="6" height="7.5" rx=".6" fill="#F1E6CC" stroke="none" opacity=".75"/>';
   if (o.arm === 'head') g += arm('M-4.5 -28 L-9.5 -36 L-4.5 -41.5');
-  return g + '</g>';
+  return g + '</g></g></g>';
 }
 const lamp = (x = 60) => `<g class="lamp"><path d="M${x - 24} 36 L${x + 24} 36 L${x + 58} 144 L${x - 58} 144Z" fill="#FFF1C8" opacity=".10"/>
   <line x1="${x}" y1="0" x2="${x}" y2="27" stroke="#2A2016" stroke-width="1"/><path d="M${x - 8} 36 Q${x} 25 ${x + 8} 36Z" fill="#2A2016"/><ellipse cx="${x}" cy="37" rx="6" ry="1.8" fill="#FFF3CF" opacity=".9"/></g>`;
@@ -31,10 +53,10 @@ const flash = (x, y, d) => `<g class="flash" style="animation-delay:${d}s" trans
 
 const ROOMS = {
   cabinet(b) {
-    const seat = xs => xs.map((x, i) => fig(x, 121, .86, { hair: (i + 1) % 4, dress: i === 2 })).join('');
+    const seat = xs => xs.map((x, i) => fig(x, 121, .86, { hair: (i + 1) % 4, dress: i === 2, seated: true })).join('');
     const [sat, stand] = [
       [seat([22, 42, 62, 82, 100]), ''],
-      [seat([22, 44, 66, 98]), fig(84, 134, 1, { arm: 'paper', flip: true })],
+      [seat([22, 44, 66, 98]), fig(84, 134, 1, { arm: 'paper', flip: true, walk: -18 })],
       [seat([26, 96]), fig(50, 134, 1, { lean: 7, hair: 1 }) + fig(64, 134, 1, { flip: true, lean: -7 })],
       [seat([100]), fig(22, 134, 1, { lean: 8, arm: 'paper' }) + fig(38, 134, 1, { flip: true, lean: -4, hair: 2, dress: true }) + fig(54, 134, 1, { flip: true, lean: -9 })],
       ['', fig(18, 134, 1, { hair: 1 }) + fig(38, 134, 1, { arm: 'point' }) + fig(60, 134, 1.05, { arm: 'up', hair: 3 }) + fig(82, 134, 1, { flip: true, arm: 'point', dress: true, hair: 2 }) + fig(102, 134, 1, { flip: true })],
@@ -45,7 +67,7 @@ const ROOMS = {
   },
   backbench(b) {
     const ppl = [
-      fig(20, 132, 1, { arm: 'cup' }) + fig(46, 132, 1, { arm: 'cup', flip: true, hair: 2, dress: true }) + fig(70, 132, 1, { arm: 'cup', hair: 3 }),
+      fig(20, 132, 1, { arm: 'cup' }) + fig(46, 132, 1, { arm: 'cup', flip: true, hair: 2, dress: true }) + fig(70, 132, 1, { arm: 'cup', hair: 3, walk: -16 }),
       fig(18, 132, 1, { arm: 'cup' }) + fig(40, 132, 1, { arm: 'cup', flip: true, hair: 1 }) + fig(62, 132, 1, { arm: 'cup', flip: true, dress: true, hair: 2 }),
       fig(24, 132, 1, { lean: 9 }) + fig(38, 132, 1, { flip: true, lean: -6, arm: 'cup', hair: 1 }) + fig(52, 132, 1, { flip: true, lean: -11, dress: true, hair: 2 }),
       fig(14, 132, 1, { lean: 10, hair: 3 }) + fig(28, 132, 1, { lean: 4, arm: 'paper' }) + fig(44, 132, 1, { flip: true, lean: -5, dress: true, hair: 2 }) + fig(58, 132, 1, { flip: true, lean: -11 }),
@@ -57,7 +79,7 @@ const ROOMS = {
   },
   media(b) {
     const ppl = [
-      fig(26, 132, 1, { arm: 'pad' }) + fig(52, 132, 1, { arm: 'pad', flip: true, hair: 2, dress: true }),
+      fig(26, 132, 1, { arm: 'pad' }) + fig(52, 132, 1, { arm: 'pad', flip: true, hair: 2, dress: true, walk: 12 }),
       fig(20, 132, 1, { arm: 'pad' }) + fig(42, 132, 1, { hair: 1 }) + fig(62, 132, 1, { arm: 'pad', flip: true, dress: true, hair: 2 }),
       fig(18, 132, 1, { arm: 'pad', lean: 5 }) + fig(38, 132, 1, { arm: 'point' }) + fig(58, 132, 1, { arm: 'pad', flip: true, hair: 2, dress: true }),
       fig(14, 132, 1, { arm: 'pad' }) + fig(32, 132, 1, { arm: 'point', hair: 3 }) + fig(50, 132, 1, { arm: 'pad', dress: true, hair: 2 }) + fig(68, 132, 1, { arm: 'up', flip: true }) + flash(30, 60, 0),
@@ -70,7 +92,7 @@ const ROOMS = {
   study(b, danger) {
     return `<g opacity=".8"><rect x="6" y="40" width="30" height="92" class="wood"/>${[52, 74, 96].map(y => `<rect x="6" y="${y}" width="30" height="2" fill="#140F0A"/>`).join('')}
       ${[0, 1, 2].map(r => [9, 13, 17, 22, 26, 30].map((x, i) => `<rect x="${x}" y="${43 + r * 22 + (i % 3)}" width="3" height="${8 - (i % 3)}" fill="#3A2A1B"/>`).join('')).join('')}</g>
-      ${lamp(64)}${fig(64, 132, 1.06, { arm: danger ? 'head' : undefined, hair: 3, cls: '' })}
+      ${lamp(64)}${fig(64, 132, 1.06, { arm: danger ? 'head' : undefined, hair: 3, walk: danger ? -22 : -8 })}
       <rect x="78" y="104" width="38" height="6" class="wood"/><rect x="80" y="110" width="4" height="22" class="wood"/><rect x="110" y="110" width="4" height="22" class="wood"/>
       <path d="M90 104 L92 92 L100 92 L102 104Z" fill="#2E5C3E"/><rect x="95" y="92" width="2" height="12" fill="#2A2016"/><ellipse cx="96" cy="91" rx="7" ry="3" fill="#3F7A52"/>`;
   },
@@ -82,7 +104,7 @@ const GLAZE = `<svg class="glaze" viewBox="0 0 120 144" preserveAspectRatio="non
 function win(k, label, room, v, d, extra = '') {
   const b = band(v);
   return `<button class="win b${b}" data-a="meter" data-v="${k}" aria-label="${esc(label)}: ${Math.round(v)} percent, ${esc(moodWord(v))}${d ? `, ${d > 0 ? 'up' : 'down'} ${Math.abs(d)} since last month` : ''}">
-    <span class="frame"><span class="glass"><svg class="room" viewBox="8 26 104 110" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g class="sil">${ROOMS[room](b, extra)}</g></svg>
+    <span class="frame"><span class="glass"><svg class="room" viewBox="8 26 104 110" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g class="sil">${(MOOD = b, ROOMS[room](b, extra))}</g></svg>
       <span class="blind" style="height:${BLIND[b]}%"></span>${GLAZE}</span></span>
     <span class="sill"><b>${esc(label)}</b><span class="${mtone(v)}">${Math.round(v)}%${d ? ` <i>${d > 0 ? '▲' : '▼'}${Math.abs(d)}</i>` : ''}</span><small>${esc(moodWord(v))}</small></span></button>`;
 }
@@ -105,6 +127,7 @@ function crowd(b, colour) {
 
 export function officeScene(o) {
   const { m, deltas, danger, dangerText, tenure, capital, colour, pm, banner } = o;
+  STILL = !!o.still; SEQ = 0;
   const v = k => m[k], d = k => deltas[k] || 0;
   const avg = (m.cabinet + m.backbench + m.media + m.public) / 4, pb = band(m.public);
   const lbl = Object.fromEntries(METERS.map(x => [x.k, x.label]));
@@ -130,7 +153,7 @@ export function officeScene(o) {
       <line x1="180" y1="94" x2="185" y2="94" stroke="#2A2016" stroke-width="1.6" stroke-linecap="round" transform="rotate(${(o.turn * 7) % 360} 180 94)"/>
       <text x="180" y="146" text-anchor="middle" class="frieze">THE CHANCELLERY · ${esc(capital.toUpperCase())}</text>
     </svg>
-    <span class="sc-time">${esc(tenure)}</span>
+    <button class="sc-time" data-a="survopen">${esc(tenure)}</button>
   </div>
   ${danger ? `<button class="sc-alert" data-a="survopen"><span aria-hidden="true">!</span>${esc(dangerText)}</button>` : ''}
   <div class="sc-floors">
@@ -138,8 +161,8 @@ export function officeScene(o) {
     ${win('backbench', lbl.backbench, 'backbench', v('backbench'), d('backbench'))}
     <div class="sc-course"></div>
     ${win('media', lbl.media, 'media', v('media'), d('media'))}
-    <button class="win study b${band(avg)}" data-a="nav" data-v="career" aria-label="Your study: career record">
-      <span class="frame"><span class="glass"><svg class="room" viewBox="8 26 104 110" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g class="sil">${ROOMS.study(band(avg), danger)}</g></svg>${GLAZE}</span></span>
+    <button class="win study b${band(avg)}" data-a="survopen" aria-label="Your study: how secure you are">
+      <span class="frame"><span class="glass"><svg class="room" viewBox="8 26 104 110" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g class="sil">${(MOOD = danger ? 1 : band(avg), ROOMS.study(band(avg), danger))}</g></svg>${GLAZE}</span></span>
       <span class="sill"><b>${esc(pm)}</b><small>Your study</small></span></button>
   </div>
   <button class="sc-square" data-a="meter" data-v="public" aria-label="${esc(lbl.public)}: ${Math.round(v('public'))} percent, ${esc(moodWord(v('public')))}">
@@ -150,10 +173,10 @@ export function officeScene(o) {
       <rect y="55" width="360" height="97" fill="var(--cobble)"/><g stroke="var(--cobble-ln)" stroke-width=".8">${Array.from({ length: 9 }, (_, i) => `<line x1="0" y1="${62 + i * 10}" x2="360" y2="${62 + i * 10}"/>`).join('')}</g>
       <g stroke="#1E1710" stroke-width="1.4">${Array.from({ length: 45 }, (_, i) => `<line x1="${4 + i * 8}" y1="58" x2="${4 + i * 8}" y2="82"/>`).join('')}<line x1="0" y1="63" x2="360" y2="63"/><line x1="0" y1="80" x2="360" y2="80"/></g>
       ${[16, 344].map(x => `<g><rect x="${x - 1.5}" y="40" width="3" height="110" fill="#1E1710"/><path d="M${x - 7} 40 L${x + 7} 40 L${x + 4} 30 L${x - 4} 30Z" fill="#1E1710"/><circle cx="${x}" cy="36" r="4" fill="#FFE2A0"/><circle cx="${x}" cy="36" r="14" fill="#FFE2A0" opacity=".18"/></g>`).join('')}
-      <g class="sil">${crowd(pb, colour)}</g>
+      <g class="sil">${(MOOD = pb, crowd(pb, colour))}</g>
     </svg>
     <span class="sq-plaque"><b>${esc(lbl.public)}</b><span class="${mtone(v('public'))}">${Math.round(v('public'))}%${d('public') ? ` <i>${d('public') > 0 ? '▲' : '▼'}${Math.abs(d('public'))}</i>` : ''}</span><small>${esc(moodWord(v('public')))}</small></span>
   </button>
-  ${banner ? `<button class="sc-banner" data-a="tobrief"><span class="seal" aria-hidden="true">${esc((o.party || 'M').trim()[0] || 'M')}</span><span class="bt"><small>${esc(banner.kicker)}</small><b>${esc(banner.title)}</b></span><span class="chev" aria-hidden="true">›</span></button>` : ''}
+  ${banner ? `<button class="sc-banner${banner.pending ? ' pending' : ''}" data-a="tobrief"><span class="seal" aria-hidden="true">${esc((o.party || 'M').trim()[0] || 'M')}</span><span class="bt"><small>${esc(banner.kicker)}</small><b>${esc(banner.title)}</b></span><span class="chev" aria-hidden="true">›</span></button>` : ''}
 </section>`;
 }

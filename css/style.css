@@ -524,3 +524,22 @@ a.btn { text-decoration: none; color: inherit; }
 .pm-card { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; }
 .pm-card > div { display: grid; gap: 2px; }
 .pm-card b { font: 600 19px var(--serif); }
+
+/* ===== 3.0 One screen: the house, with pop-ups ===== */
+body.house { overflow: hidden; overscroll-behavior: none; }
+.house-shell { grid-template-columns: 1fr !important; grid-template-rows: auto 1fr; height: 100dvh; min-height: 0; }
+.house-shell .topbar, .house-shell .main { grid-column: 1 !important; }
+.house-main { padding: 10px 0 calc(10px + env(safe-area-inset-bottom)) !important; overflow: hidden; display: flex; justify-content: center; align-items: flex-start; }
+.house-main .o-scene { width: min(100% - 20px, 500px); max-width: none; margin: 0; }
+.house-main .scene { transform-origin: top center; }
+.sc-time { cursor: pointer; -webkit-appearance: none; appearance: none; line-height: 1.2; }
+.sc-banner.pending { animation: sc-call 2.4s ease-in-out infinite; }
+@keyframes sc-call { 0%, 100% { box-shadow: 0 8px 22px rgba(10,16,28,.45), 0 0 0 0 rgba(201,174,115,.0); } 50% { box-shadow: 0 8px 22px rgba(10,16,28,.45), 0 0 0 5px rgba(201,174,115,.45); } }
+.sheet-desk { width: min(720px, 100%); max-height: 92dvh; padding-top: 12px; }
+.sheet-desk .desk-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.sheet-desk > .card { border: 0; box-shadow: none; padding: 0; background: transparent; }
+.sheet-desk .confirm { position: sticky; bottom: calc(-22px - env(safe-area-inset-bottom)); background: var(--surface); padding: 10px 0 calc(12px + env(safe-area-inset-bottom)); margin-bottom: calc(-22px - env(safe-area-inset-bottom)); }
+.sheet.stay, .sheet-bg.stay { animation: none; }
+.surv-in .why { margin: 12px 0; }
+.surv-in { background: transparent; border: 0; padding: 0; box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { .sc-banner.pending { animation: none; } }

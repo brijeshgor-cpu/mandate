@@ -49,7 +49,7 @@ export function startTerm(s, ids) {
   s.econ.termGrowthSum = 0; s.econ.termGrowthN = 0;
   if (s.term > 1) s.honeymoon = 5;
   const news = newsOf(s);
-  if (s.term === 1) news(`${s.pm.name} enters office promising "${MANIFESTO.find(m => m.id === ids[0])?.label.toLowerCase()}"`, 'gov', 0.6);
+  if (s.term === 1 && ids.length) news(`${s.pm.name} enters office promising "${MANIFESTO.find(m => m.id === ids[0])?.label.toLowerCase()}"`, 'gov', 0.6);
   if (!s.conf) initConfidence(s);
   beginMonth(s);
 }

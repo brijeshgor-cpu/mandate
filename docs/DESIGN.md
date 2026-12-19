@@ -244,3 +244,30 @@ Every decision logs the change per meter (`logImpact`), and each month logs drif
 
 The budget is set automatically (`chancellorBudget`: tighten when the deficit is over 3.5% of GDP, spend a little
 when under 1.5%), because the game is about staying in power, not running the Treasury. The economy still runs.
+
+## One screen (3.0)
+
+The owner's v3 brief removed the manifesto, the ideology choice and the Cabinet, News and Career tabs. Once in
+office the whole screen is the Chancellery (`body.house`, no page scroll; `fitScene()` scales the scene to fit the
+viewport). Decisions open from the *On your desk* banner in a pop-up sheet (`ui.sheet = {k:'desk'}`); the study
+window and the time pill open "how secure you are" (`surv`); Career records moved into the ☰ menu. Figures in the
+windows move (SMIL `animateTransform`, nested so the figure's position transform is kept; off with
+prefers-reduced-motion). Ideology is still drawn at random with the PM and shapes the country and factions, but
+isn't shown.
+
+**Manifesto removal.** `startTerm(s, [])`: `manifestoScore` returns a neutral 0.5, so there are no promise-kept
+bonuses (capital, credibility, fatigue relief) and no tax-promise breach. Saves migrate to v5 with
+`manifesto = []` for careers still running. The legacy score drops the "Promises delivered" part (weight 0.14,
+renormalised over the other seven) when a career has no promises.
+
+**Retune.** Without promises survival rose about 6 points (dev 87.7 / 83.6 / 81.7 / 76.6 at 6/12/18/24 months).
+`base` barely moved it (−22 to −2: 86–88% at six months), because early exits come from the leadership rival. Standard
+now uses `rival 0.92, feud 62` (was 0.72 and 55). 4,000 careers each:
+
+| Set | 6 m | 1 y | 18 m | 2 y | 5 y | 10 y | Mean |
+|---|---|---|---|---|---|---|---|
+| dev | 83.0 | 77.4 | 75.2 | 70.2 | 34.2 | 5.8 | 3.8 y |
+| val | 83.0 | 78.0 | 75.6 | 71.1 | 33.6 | 5.4 | 3.8 y |
+| target | 82 | 78 | 75 | 70 | | | |
+
+`test/simulate.mjs`: no flags.

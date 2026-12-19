@@ -201,7 +201,7 @@ export function departureLine(s) {
 export function shareText(s, rec) {
   const c = careerStats(s), E = s.ended;
   const lines = ['MANDATE', '', `I survived ${yearsTextLong(c.months)} as Prime Minister.`, ''];
-  lines.push(`Cabinet ministers sacked: ${c.sacked}`, `Scandals survived: ${c.scandals}`, `Leadership challenges defeated: ${c.challengesWon}`, `Manifesto promises kept: ${c.pledges}`);
+  lines.push(`Cabinet ministers sacked: ${c.sacked}`, `Scandals survived: ${c.scandals}`, `Leadership challenges defeated: ${c.challengesWon}`, ...(c.pledges ? [`Manifesto promises kept: ${c.pledges}`] : []));
   if (c.inquiries) lines.push(`Independent inquiries launched: ${c.inquiries}`);
   lines.push('', `Reason for departure: ${departureLine(s)}`);
   if (rec?.prevBest !== undefined) lines.push(rec.isBest ? 'A new personal best.' : `Personal best: ${yearsTextLong(rec.prevBest)}.`);

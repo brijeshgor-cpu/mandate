@@ -1,5 +1,21 @@
 # Changelog
 
+## 3.0.0: one screen (2026-12-19)
+- **The Chancellery is the whole game screen.** Once you take office there's nothing to scroll: the building scales
+  to fit your phone, tablet or computer.
+- **On your desk opens a pop-up** with the month's briefing: choose, confirm, see the outcome and end the month
+  without leaving the house.
+- **The people in the windows move:** ministers lean in and gesture, backbenchers pace and sip tea, reporters scribble,
+  the crowd sways and waves. Calm rooms move gently; rooms in revolt shake fists. Off when the device asks for
+  reduced motion.
+- **Removed:** the manifesto, choosing an ideology (it's drawn at random with your PM, behind the scenes), and the
+  Cabinet, News and Career tabs. Your study window and the time label open how secure you are; **Career records**
+  are in the ☰ menu and fill in as each premiership ends.
+- **Same survival curve:** without promises PMs lasted longer, so the leadership rival is a little more dangerous
+  (Standard: about 83% survive six months, 78% a year, 75% eighteen months and 70% two years).
+- Saves from 2.x carry on; any promises they held are dropped.
+- Help guide rewritten, with new screenshots.
+
 ## 2.2.0 — meet your Prime Minister (2026-12-19)
 - **New career starts with a ready-made PM:** a random name, likeness (eight original portrait busts), party,
   colour, ideology and a comic CV line, plus five manifesto promises chosen to be reachable from the country you

@@ -36,22 +36,6 @@ export function randomIdentity(o = {}) {
   };
 }
 
-// Five promises the inherited country makes reachable, flavoured by ideology.
-export function autoManifesto(s, ideology) {
-  const e = s.econ, lean = IDEOLOGIES[ideology]?.lean ?? 0;
-  const bad = new Set();
-  if (e.deficitPct > 3) bad.add('balance');
-  if (e.debtRatio > 100 || e.deficitPct > 4.5) bad.add('debt');
-  if (e.unemployment < 5) bad.add('jobs');
-  if (e.growth < 1) bad.add('growth');
-  if (e.deficitPct > 4.5) bad.add('tax');
-  const tilt = lean < 0 ? { health: 3, housing: 3, education: 3, carbon: 3, transport: 2 }
-    : lean > 0 ? { tax: 3, crime: 3, growth: 3, debt: 3, standing: 2 } : { health: 2, growth: 2, education: 2, housing: 2, crime: 2 };
-  const pool = ['debt', 'health', 'jobs', 'housing', 'education', 'crime', 'tax', 'transport', 'carbon', 'growth', 'balance', 'standing']
-    .filter(id => !bad.has(id)).map(id => ({ id, w: (tilt[id] || 1) * (0.5 + Math.random()) }));
-  return pool.sort((a, b) => b.w - a.w).slice(0, 5).map(x => x.id);
-}
-
 // A front-facing portrait bust (original artwork). look: 0..LOOKS-1.
 export function bust(look = 0, colour = '#2F5DA8', size = 120) {
   const L = ((look % LOOKS) + LOOKS) % LOOKS;

@@ -30,7 +30,10 @@ export function legacyParts(s) {
     longterm: clamp(50 + (e.prod - o.prod) * 25 + emCut * 150 - pendingBad * 1.5 + (s.svc.education - o.svc.education) * 0.4),
   };
   const W = { economy: 0.18, services: 0.18, fiscal: 0.12, stability: 0.1, influence: 0.08, manifesto: 0.14, integrity: 0.1, longterm: 0.1 };
-  let score = 0; for (const k in W) score += W[k] * parts[k];
+  // v3 has no manifesto: a career without promises is judged on the other seven parts.
+  if (!s.manifesto?.length && !s.termRecords.some(t => t.kept?.length)) W.manifesto = 0;
+  const wSum = Object.values(W).reduce((a, b) => a + b, 0);
+  let score = 0; for (const k in W) score += W[k] * parts[k] / wSum;
   // Short careers can't build much of a legacy either way: pull towards the middle.
   const conf = Math.min(1, months / 36);
   score = 50 + (score - 50) * (0.5 + 0.5 * conf);

@@ -5,18 +5,17 @@ import { IND_KEYS, IND_LABEL, SVC_KEYS, SVC_LABEL, fmtBn, round1, dateOf, MONTHS
 import { IDEOLOGIES, PARTY_COLOURS, DIFFICULTY, DEFAULT_DIFFICULTY, MANIFESTO, ROLES, GROUPS, FACTIONS, REGIONS } from '../data/world.js';
 import { BUDGET_LABEL, LIMITS } from '../engine/economy.js';
 import { groupApprovals, factionAvg } from '../engine/politics.js';
-import { PART_LABEL } from '../engine/legacy.js';
 import { LIBRARY_STATS } from '../data/scenarios/index.js';
 import { spark, lineChart, hemicycle, ring } from './charts.js';
 import * as store from './store.js';
 import { statusQuip, comicSummary, shareText } from '../engine/wit.js';
 import { personaOf } from '../data/personas.js';
 import { officeScene } from './scene.js';
-import { randomIdentity, autoManifesto, bust, LOOKS, CVS, partyFor } from './identity.js';
+import { randomIdentity, bust, LOOKS, CVS, partyFor } from './identity.js';
 import { fill } from '../engine/events.js';
 import { METERS, meters, moodWord, meterRead, extremes, ENDING_METER, tone as mtone } from '../engine/confidence.js';
 
-const VERSION = '2.2.0';
+const VERSION = '3.0.0';
 const app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const initials = n => esc(String(n).split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase());
@@ -46,6 +45,8 @@ let view = 'office';
 const ui = { setup: null, budget: null, elec: null, sheet: null, diag: false };
 try { ui.diag = new URLSearchParams(location.search).has('diag') || store.pref.get('diag') === '1'; } catch {}
 
+// Keep the desk pop-up scrolled to the top after each step.
+function deskTop() { const sh = document.querySelector('.sheet-desk'); if (sh) sh.scrollTop = 0; }
 function persist() { if (S) store.save(S, G.dateLabel(S)); }
 function toasts(list) { list.forEach((m, i) => setTimeout(() => toast(m), i * 2900)); }
 function toast(msg) { document.querySelector('.toast')?.remove(); const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2700); }
@@ -58,13 +59,14 @@ try { window.claude?.hot?.snapshot?.(() => ({ id: S?.id || null, view })); } cat
 // ---------- rendering ----------
 function render() {
   document.body.style.setProperty('--party', S?.party.colour || '#2F5DA8');
+  if (screen !== 'game' || S?.phase === 'result') document.body.classList.remove('house');
   if (screen === 'title') return renderTitle();
   if (screen === 'setup') return renderSetup();
   if (screen === 'records') return renderRecords();
   if (!S) { screen = 'title'; return renderTitle(); }
-  if (S.phase === 'ended') return renderEnd();
+  if (S.phase === 'ended') { ui.sheet = null; document.body.classList.remove('house'); return renderEnd(); }
+  if (S.phase === 'manifesto') { G.startTerm(S, []); persist(); }
   if (S.phase === 'result') return renderElection();
-  if (S.phase === 'manifesto' && S.term > 1) return renderManifestoScreen();
   renderGame();
 }
 
@@ -107,17 +109,16 @@ function startSetup(mode) {
   autoPicks();
   screen = 'setup'; render();
 }
-// Preview the country, keep the party name clear of the opposition's, and choose five reachable promises.
+// Preview the country and keep the party name clear of the opposition's.
 function autoPicks() {
   const u = ui.setup;
   for (let i = 0; i < 8; i++) { u.preview = previewState(); if (u.preview.opp.name !== u.party) break; u.party = partyFor(u.ideology); }
-  u.picks = autoManifesto(u.preview, u.ideology); u.pickKey = u.seed + ':' + u.ideology + ':' + u.crisis;
+  u.picks = [];
 }
 const DICE = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" fill="none" stroke="currentColor" stroke-width="1.8"/><g fill="currentColor"><circle cx="8.5" cy="8.5" r="1.5"/><circle cx="15.5" cy="15.5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="15.5" cy="8.5" r="1.5"/><circle cx="8.5" cy="15.5" r="1.5"/></g></svg>';
 function renderIntro() {
   const u = ui.setup, p = u.preview, cr = G.CRISES.find(c => c.id === u.crisis);
   const label = { campaign: 'New career', crisis: 'Crisis Mode', daily: 'Daily Mandate ' + G.dailyKey() }[u.mode];
-  const mani = u.picks.map(id => MANIFESTO.find(m => m.id === id)).filter(Boolean);
   const fresh = !u.shown; u.shown = true;
   const hex = u.colour.replace('#', ''), [R, Gr, B] = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16));
   const ink = (0.299 * R + 0.587 * Gr + 0.114 * B) > 150 ? '#111A26' : '#FFFFFF';
@@ -132,11 +133,10 @@ function renderIntro() {
       <div class="intro-body">
         <div class="label">The new Prime Minister of ${esc(p.country.name)}</div>
         <div class="intro-name"><h1>${esc(u.name)}</h1><button class="dice-btn" data-a="rname" aria-label="Another name">${DICE}</button></div>
-        <p class="intro-party"><i></i>Leader of the ${esc(u.party.replace(/^the /i, ''))} · <span style="white-space:nowrap">${esc(IDEOLOGIES[u.ideology].label)}</span></p>
+        <p class="intro-party"><i></i>Leader of the ${esc(u.party.replace(/^the /i, ''))}</p>
         <div class="intro-row"><span class="label">CV</span><em>${esc(u.cv)}</em><button class="dice-btn" data-a="rcv" aria-label="Another CV">${DICE}</button></div>
         ${u.mode === 'crisis' ? `<div class="intro-row"><span class="label">Crisis</span><b>${esc(cr.label)}</b></div>` : ''}
         ${u.mode === 'daily' ? `<p class="xs" style="margin:8px 0 0">Everyone plays the same country and the same events today. Only your name is yours.</p>` : ''}
-        <div class="intro-mani"><span class="label">Manifesto</span><div>${mani.map(m => `<span class="chip">${esc(m.label)}</span>`).join('')}</div></div>
       </div>
     </div>
     <div class="intro-actions"><button class="btn primary" data-a="takeoffice">Take office</button>
@@ -151,20 +151,17 @@ function previewState() {
 }
 function renderSetup() {
   const u = ui.setup;
-  const steps = `<div class="steps">${[1, 2, 3].map(i => `<i class="${i <= u.step ? 'on' : ''}"></i>`).join('')}</div>`;
+  const steps = `<div class="steps">${[1, 2].map(i => `<i class="${i <= u.step ? 'on' : ''}"></i>`).join('')}</div>`;
   const head = (t, sub) => `<header><button class="btn ghost" data-a="sback" aria-label="Back">${icon('back')}</button><div><div class="label">${esc({ campaign: 'New career', crisis: 'Crisis Mode', daily: 'Daily Mandate ' + G.dailyKey() }[u.mode])}</div><h2>${t}</h2>${sub ? `<p class="muted" style="margin:4px 0 0">${sub}</p>` : ''}</div></header>${steps}`;
   let body = '';
   if (u.step === 0) { app.innerHTML = `<div class="screen setup"><div class="wrap" style="max-width:560px">${renderIntro()}</div></div>`; return; }
   if (u.step === 1) {
-    body = `${head('Your political career', u.mode === 'daily' ? 'Everyone plays the same country and the same challenges today. Only your name is yours.' : 'Who you are and what you stand for.')}
+    body = `${head('Your political career', u.mode === 'daily' ? 'Everyone plays the same country and the same challenges today. Only your name is yours.' : 'Who you are.')}
       <div class="card">
         <div class="field"><label for="f-name">Prime Minister’s name</label><input class="input" id="f-name" autocomplete="off" maxlength="40" placeholder="e.g. Eleanor Marsh" value="${esc(u.name)}"></div>
         <div class="field"><label for="f-party">Party name</label><input class="input" id="f-party" autocomplete="off" maxlength="40" placeholder="e.g. Civic Union" value="${esc(u.party)}"></div>
         <div class="field"><label>Likeness</label><div class="looks">${Array.from({ length: LOOKS }, (_, i) => `<button data-a="look" data-v="${i}" aria-label="Likeness ${i + 1}" aria-pressed="${u.look === i}">${bust(i, u.colour, 56)}</button>`).join('')}</div></div>
         <div class="field"><label>Party colour</label><div class="swatches">${PARTY_COLOURS.map(c => `<button data-a="colour" data-v="${c}" aria-label="Colour ${c}" aria-pressed="${u.colour === c}" style="background:${c}"></button>`).join('')}</div></div>
-        ${u.mode === 'daily' ? '' : `<div class="field"><label>Political ideology</label><div class="ideo">${Object.entries(IDEOLOGIES).map(([k, v]) => `<button data-a="ideo" data-v="${k}" aria-pressed="${u.ideology === k}"><b>${v.label}</b><span>${v.blurb}</span></button>`).join('')}</div>
-          <p class="xs" style="margin-top:8px">Ideology shapes your voters, your party’s factions and what they expect. None has an in-built advantage.</p></div>
-`}
         ${u.mode === 'crisis' ? `<div class="field"><label>Crisis</label><div class="ideo">${G.CRISES.map(c => `<button data-a="crisis" data-v="${c.id}" aria-pressed="${u.crisis === c.id}"><b>${esc(c.label)}</b><span>${esc(c.blurb)}</span></button>`).join('')}</div></div>` : ''}
       </div>
       <div class="sticky-actions"><button class="btn primary" data-a="s2">See the country you inherit</button></div>`;
@@ -186,50 +183,39 @@ function renderSetup() {
         </div>
         <p class="muted" style="margin:16px 0 0">The opposition is the <b>${esc(p.opp.name)}</b>, led by ${esc(p.opp.leader)}. ${p.ind.services < 45 ? 'Public services are already under strain.' : p.econ.debtRatio > 95 ? 'The public finances leave little room.' : p.econ.growth < 0.8 ? 'The economy is sluggish.' : 'The economy is in reasonable shape, for now.'}</p>
       </div>
-      <div class="sticky-actions">${u.mode === 'daily' ? '' : `<button class="btn" data-a="reroll">Different country</button>`}<button class="btn primary" data-a="s3">Write the manifesto</button></div>`;
-  } else {
-    body = `${head('Your manifesto', 'Choose five promises. They are measured and tracked; voters will remember.')}
-      ${manifestoPicker(u.picks, u.preview)}
-      <div class="sticky-actions"><span class="muted" style="margin-right:auto;align-self:center">${u.picks.length} of 5 chosen</span><button class="btn primary" data-a="enter" ${u.picks.length === 5 ? '' : 'disabled'}>Enter office</button></div>`;
+      <div class="sticky-actions">${u.mode === 'daily' ? '' : `<button class="btn" data-a="reroll">Different country</button>`}<button class="btn primary" data-a="takeoffice">Take office</button></div>`;
   }
   app.innerHTML = `<div class="screen setup"><div class="wrap fadein" style="max-width:820px">${body}</div></div>`;
 }
-function manifestoPicker(picks, s) {
-  return `<div class="grid g2">${MANIFESTO.map(m => `<button class="promise" data-a="pick" data-v="${m.id}" aria-pressed="${picks.includes(m.id)}"><b>${esc(m.label)}</b><span>${esc(m.detail)}${s ? ' · ' + esc(startingNote(m.id, s)) : ''}</span></button>`).join('')}</div>`;
-}
-function startingNote(id, s) {
-  const e = s.econ;
-  return { debt: `now ${Math.round(e.debtRatio)}%`, health: `score ${Math.round(s.svc.health)}`, jobs: `now ${pct1(e.unemployment)}`, housing: `score ${Math.round(s.svc.housing)}`, education: `score ${Math.round(s.svc.education)}`, crime: `score ${Math.round(s.svc.safety)}`, tax: `now ${s.budget.incomeTax}%`, transport: `score ${Math.round(s.svc.transport)}`, carbon: 'from today', growth: `now ${pct1(e.growth)}`, balance: `deficit ${pct1(e.deficitPct)}`, standing: `now ${Math.round(s.ind.influence)}` }[id];
-}
-
-function renderManifestoScreen() {
-  ui.picks ||= [];
-  app.innerHTML = `<div class="screen setup"><div class="wrap fadein" style="max-width:820px">
-    <header><div><div class="label">Term ${S.term} · ${esc(G.dateLabel(S))}</div><h2>A new manifesto</h2><p class="muted" style="margin:4px 0 0">You have a fresh mandate. Choose five promises for the next five years; progress is measured from today.</p></div></header>
-    ${manifestoPicker(ui.picks, S)}
-    <div class="sticky-actions"><span class="muted" style="margin-right:auto;align-self:center">${ui.picks.length} of 5 chosen</span><button class="btn primary" data-a="newterm" ${ui.picks.length === 5 ? '' : 'disabled'}>Begin term ${S.term}</button></div>
-  </div></div>`;
-}
-
 // ---------- game shell ----------
 function renderGame() {
-  const views = { office: renderOffice, cabinet: renderCabinet, news: renderNews, career: renderCareer };
-  if (!views[view]) view = 'office';
+  view = 'office';
   const d = dateOf(S);
-  const badge = { office: ['brief', 'preelection', 'campaign', 'quiet'].includes(S.phase) && view !== 'office' };
-  app.innerHTML = `<div class="shell">
-    <nav class="nav" aria-label="Sections">${[['office', 'Office'], ['cabinet', 'Cabinet'], ['news', 'News'], ['career', 'Career']].map(([k, l]) => `<button data-a="nav" data-v="${k}" ${view === k ? 'aria-current="page"' : ''}>${icon(k)}<span>${l}</span>${badge[k] ? '<i class="badge"></i>' : ''}</button>`).join('')}</nav>
+  const old = document.querySelector('.sheet'), oldK = old?.dataset.k, oldTop = old?.scrollTop || 0;
+  document.body.classList.add('house');
+  app.innerHTML = `<div class="shell house-shell">
     <header class="topbar"><div class="in">
       <span class="brand">MAND<b>A</b>TE</span>
-      <span class="chip party-chip"><span class="party-dot"></span>${esc(S.party.name)}</span>
-      <div class="when"><b>${MONTHS[d.month]} ${d.year}</b><span class="xs">${S.mode === 'crisis' ? `Crisis · month ${S.turn + 1} of ${S.crisis.turns}` : S.mode === 'daily' ? `Daily · month ${S.turn + 1} of ${S.daily.turns}` : `${S.turn ? tenureShort(S.turn) + ' in office' : 'First month'} · Term ${S.term}`}</span></div>
+      <div class="when"><b>${MONTHS[d.month]} ${d.year}</b><span class="xs">${S.mode === 'crisis' ? `Crisis · month ${S.turn + 1} of ${S.crisis.turns}` : S.mode === 'daily' ? `Daily · month ${S.turn + 1} of ${S.daily.turns}` : `Term ${S.term}`}</span></div>
       ${ui.diag ? `<button class="iconbtn" data-a="diag" aria-label="Diagnostics">${icon('diag')}</button>` : ''}
       <button class="iconbtn" data-a="menu" aria-label="Menu">${icon('menu')}</button>
     </div></header>
-    <main class="main"><div class="wrap">${views[view]()}</div></main>
+    <main class="main house-main"><div class="o-scene" id="o-scene">${sceneHTML()}</div></main>
   </div>${ui.sheet ? sheetHTML() : ''}`;
-  if (location.hash !== '#' + view) history.replaceState(null, '', '#' + view);
+  const nw = document.querySelector('.sheet');
+  if (nw && oldK && nw.dataset.k === oldK) { nw.classList.add('stay'); nw.parentElement.classList.add('stay'); nw.scrollTop = oldTop; }
+  fitScene();
+  if (location.hash !== '#office') history.replaceState(null, '', '#office');
 }
+// Scale the house to fit the screen, so the main page never scrolls.
+function fitScene() {
+  const box = document.getElementById('o-scene'), sc = box?.querySelector('.scene'); if (!sc) return;
+  sc.style.transform = ''; box.style.height = '';
+  const top = document.querySelector('.topbar')?.offsetHeight || 0;
+  const avail = innerHeight - top - 20, h = sc.offsetHeight, k = Math.min(1, avail / h);
+  sc.style.transform = k < 1 ? `scale(${k})` : ''; box.style.height = `${Math.ceil(h * k)}px`;
+}
+addEventListener('resize', () => { if (screen === 'game' && document.body.classList.contains('house')) fitScene(); });
 
 // Time in office, the survival score.
 const tenureLong = m => { const y = Math.floor(m / 12), mo = m % 12; return [y ? `${y} year${y > 1 ? 's' : ''}` : '', mo || !y ? `${mo} month${mo === 1 ? '' : 's'}` : ''].filter(Boolean).join(', '); };
@@ -252,13 +238,10 @@ function survivalHeader() {
   const crises = V.crises.filter(c => c.stage >= 1).sort((a, b) => b.stage - a.stage);
   const cc = G.cabinetConfidence(S);
   const m = (label, word, tone2, pct) => `<div class="sm"><span>${label}</span><b class="${tone2}">${word}</b>${pct !== undefined ? `<div class="bar ${tone2}"><i style="width:${Math.max(3, pct)}%"></i></div>` : ''}</div>`;
-  return `<details class="surv ${t.rank >= 3 ? t.tone : ""}" id="surv" ${ui.survOpen ? 'open' : ''}>
-    <summary>
-      <div class="tio"><span class="label">Time in office</span><b>${S.turn ? tenureLong(S.turn) : 'First month'}</b><small>${best ? (beat ? '<span class="chip good">New personal best</span>' : `Personal best: ${tenureLong(best.months)}`) : 'Your first premiership'}${V.lameDuck ? ' · <span class="chip">Standing down</span>' : ''}</small></div>
-      <div class="lead"><small class="more">${ui.survOpen ? 'Hide' : 'What’s going on?'}</small></div>
+  return `<div class="surv surv-in ${t.rank >= 3 ? t.tone : ""}" id="surv">
+    <div class="row between" style="align-items:flex-start"><div class="tio"><span class="label">Time in office</span><b>${S.turn ? tenureLong(S.turn) : 'First month'}</b><small>${best ? (beat ? '<span class="chip good">New personal best</span>' : `Personal best: ${tenureLong(best.months)}`) : 'Your first premiership'}${V.lameDuck ? ' · <span class="chip">Standing down</span>' : ''}</small></div><button class="btn ghost" data-a="closesheet" aria-label="Close">${icon('close')}</button></div>
       <p class="quip">${esc(statusQuip(S, t))}</p>
       ${t.rank >= 3 && t.why[0] ? `<p class="danger">${esc(t.why[0])}</p>` : ''}
-    </summary>
     <div class="surv-body">
       <ul class="why">${why.map(w => `<li>${esc(w)}</li>`).join('')}</ul>
       <div class="sms">
@@ -266,9 +249,9 @@ function survivalHeader() {
         ${m('Fatigue', WORDS.fat(V.fatigue), V.fatigue < 22 ? 'good' : V.fatigue < 35 ? 'warn' : 'bad')}
       </div>
       ${crises.length ? `<div class="crises">${crises.map(c => `<span class="chip ${c.stage >= 4 ? 'bad' : c.stage >= 2 ? 'warn' : ''}">${esc(G.CRISIS_AREAS[c.area].label)} · ${esc(G.STAGES[c.stage].toLowerCase())}</span>`).join('')}</div>` : ''}
-      <p class="xs">Political capital pays for controversial votes, reshuffles and deals with rebels. It grows when you are popular and your party is united.</p>
+      <p class="xs">Political capital pays for controversial votes, emergency measures and deals with rebels. It grows when you are popular and your party is united.</p>
     </div>
-  </details>`;
+  </div>`;
 }
 
 // The four confidence meters. Tap one to see what moved it.
@@ -294,37 +277,30 @@ function meterSheet(k) {
     <button class="btn ghost" style="margin-top:12px" data-a="closesheet">Close</button></div>`;
 }
 
-function renderOffice() {
-  return `<div class="office-grid office-v2">
-    <div class="o-scene">${sceneHTML()}</div>
-    <div class="o-main" id="o-main">${mainCard()}</div>
-    <aside class="stack o-side">${S.mode === 'campaign' ? survivalHeader() : ''}${sideColumn()}</aside>
-  </div>`;
-}
-
 function sceneHTML() {
   const m = meters(S), H = S.conf?.hist || [], prev = H.length > 1 ? H[H.length - 2] : null;
   const deltas = Object.fromEntries(METERS.map(x => [x.k, prev ? Math.round(m[x.k] - prev[x.k]) : 0]));
   const t = S.mode === 'campaign' ? G.threat(S) : null, danger = !!(t && t.rank >= 3 && t.why[0]);
-  const p = S.phase, e = (p === 'brief' || p === 'campaign') ? G.currentEvent(S) : null;
+  const p = S.phase, e = (p === 'brief' || (p === 'campaign' && !S.outcome)) ? G.currentEvent(S) : null;
   const n = S.queue.length, k = S.qi + 1;
   const banner = p === 'brief' && e ? { kicker: n > 1 ? `On your desk · ${k} of ${n}` : 'On your desk', title: e.title }
     : p === 'campaign' ? { kicker: 'The campaign', title: e?.title || 'Election campaign' }
+    : p === 'outcome' && S.qi + 1 < S.queue.length ? { kicker: `On your desk · ${S.qi + 2} of ${n}`, title: 'Next briefing' }
     : p === 'outcome' ? { kicker: 'Decision taken', title: S.outcome?.title || 'See what happened' }
-    : p === 'quiet' ? { kicker: 'A quiet month', title: 'Nothing urgent tonight' }
+    : p === 'quiet' ? { kicker: 'A quiet month', title: 'Nothing urgent: end the month' }
     : p === 'preelection' ? { kicker: 'General election', title: 'Parliament is dissolved' } : null;
+  if (banner) banner.pending = true;
   return officeScene({ m, deltas, danger, dangerText: danger ? t.why[0] : '', turn: S.turn,
     tenure: S.turn ? `${tenureLong(S.turn)} in office` : 'First month', capital: S.country.capital,
-    colour: S.party.colour, party: S.party.name, pm: S.pm.name, banner });
+    colour: S.party.colour, party: S.party.name, pm: S.pm.name, banner, still: matchMedia('(prefers-reduced-motion: reduce)').matches });
 }
 
 function mainCard() {
   const p = S.phase;
   if (p === 'brief' || (p === 'campaign' && !S.outcome)) return briefingCard();
   if (p === 'outcome' || (p === 'campaign' && S.outcome)) return outcomeCard();
-  if (p === 'quiet') return `<div class="card fadein"><h2 style="margin-bottom:10px">A quiet month in ${esc(S.country.capital)}</h2><p class="muted">No crisis demands your attention. A good moment to check on your cabinet, or simply to enjoy it while it lasts.</p><button class="btn primary" data-a="proceed">Continue to next month</button></div>`;
+  if (p === 'quiet') return `<div class="card fadein"><h2 style="margin-bottom:10px">A quiet month in ${esc(S.country.capital)}</h2><p class="muted">No crisis demands your attention. Enjoy it while it lasts.</p><button class="btn primary" data-a="proceed">End the month</button></div>`;
   if (p === 'preelection') return electionBrief();
-  if (p === 'manifesto') return `<div class="card"><button class="btn primary" data-a="nav" data-v="office">Choose a manifesto</button></div>`;
   return `<div class="card"><p>Nothing to do. <button class="btn" data-a="proceed">Continue</button></p></div>`;
 }
 
@@ -392,15 +368,6 @@ function outcomeCard() {
   </article>`;
 }
 
-function sideColumn() {
-  const devs = S.developments.slice(-4).reverse();
-  const news = S.news.slice(0, 4);
-  const mani = G.manifestoDefs(S);
-  return `${devs.length ? `<div class="card"><h3 style="margin-bottom:6px">Recent developments</h3><div class="list">${devs.map(d => `<div class="dev"><b>${esc(d.text)}</b></div>`).join('')}</div></div>` : ''}
-  <div class="card"><div class="row between"><h3>Headlines</h3><button class="btn ghost xs" data-a="nav" data-v="news">All news</button></div><div class="list">${news.map(headlineHTML).join('') || '<p class="muted">The press is waiting.</p>'}</div></div>
-  <div class="card"><div class="row between"><h3>Manifesto</h3><button class="btn ghost xs" data-a="nav" data-v="career">Details</button></div>
-    <div class="stack" style="margin-top:8px">${mani.map(m => { const v = m.measure(S) * 100; return `<div><div class="row between xs"><span style="color:var(--ink)">${esc(m.label)}</span><span>${Math.round(v)}%</span></div><div class="bar ${v >= 99 ? 'good' : v > 40 ? 'warn' : 'bad'}"><i style="width:${v}%"></i></div></div>`; }).join('')}</div></div>`;
-}
 const headlineHTML = n => `<div class="headline ${n.kind === 'satire' ? 'satire' : ''}"><span class="src"><span class="dot" style="background:${n.tone > 0.15 ? 'var(--good)' : n.tone < -0.15 ? 'var(--bad)' : 'var(--ink-3)'}"></span>${esc(n.outlet)} · ${esc(monthShort(n.t))}</span><span class="h">${esc(n.h)}</span></div>`;
 const monthShort = t => { const m = (S.startMonth + t) % 12, y = S.startYear + Math.floor((S.startMonth + t) / 12); return `${MONTHS[m].slice(0, 3)} ${y}`; };
 
@@ -421,8 +388,7 @@ function electionBrief() {
       </div>
     </div>
     <div class="grid g2" style="margin-top:16px">
-      <div><h3>Manifesto record</h3><div class="stack" style="margin-top:8px">${b.manifesto.map(m => `<div><div class="row between xs"><span style="color:var(--ink)">${esc(m.label)}</span><span>${m.p >= 0.999 ? 'Delivered' : Math.round(m.p * 100) + '%'}</span></div><div class="bar ${m.p >= 0.999 ? 'good' : m.p > 0.4 ? 'warn' : 'bad'}"><i style="width:${m.p * 100}%"></i></div></div>`).join('')}</div></div>
-      <div><h3>Confidence going into the campaign</h3>${meterGrid()}
+      <div style="grid-column:1/-1"><h3>Confidence going into the campaign</h3>${meterGrid()}
         <p class="xs" style="margin-top:10px">Opposition strength: ${Math.round(b.opp.strength)} / 100 under ${esc(b.opp.leader)}.</p></div>
     </div>
     ${b.achievements.length ? `<h3 style="margin-top:16px">Defining decisions</h3><div class="list">${b.achievements.map(d => `<div class="xs"><b style="color:var(--ink)">${esc(d.title)}</b> · ${esc(d.choice)}</div>`).join('')}</div>` : ''}
@@ -535,7 +501,7 @@ function renderRecords() {
   const tile = (k, v, sub) => `<div class="rtile"><span class="label">${k}</span><b>${v}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
   const who = r => r ? esc(r.pm) : '';
   app.innerHTML = `<div class="screen setup records-screen"><div class="wrap fadein" style="max-width:960px">
-    <header class="row between" style="align-items:center;margin-bottom:14px"><div><div class="label">MANDATE</div><h1 style="margin:2px 0 0">Career records</h1></div><button class="btn ghost" data-a="${S?.ended ? 'backend' : 'home'}">${icon('back')} Back</button></header>
+    <header class="row between" style="align-items:center;margin-bottom:14px"><div><div class="label">MANDATE</div><h1 style="margin:2px 0 0">Career records</h1></div><button class="btn ghost" data-a="${S ? 'backend' : 'home'}">${icon('back')} Back</button></header>
     ${!st ? `<div class="card"><p class="muted">No finished campaign careers yet. Your first premiership will set the record to beat.</p></div>` : `
     <div class="rtiles">
       ${tile('Longest premiership', tenureLong(st.longest.months), who(st.longest))}
@@ -543,7 +509,6 @@ function renderRecords() {
       ${tile('Total time in office', tenureLong(st.total))}
       ${tile('Most elections won', st.elections?.elections || 0, who(st.elections))}
       ${tile('Most challenges survived', st.challenges?.challengesWon || 0, who(st.challenges))}
-      ${tile('Most promises delivered', st.pledges?.pledges || 0, who(st.pledges))}
       ${tile('Highest approval', st.approval ? st.approval.peakApproval + '%' : '–', who(st.approval))}
       ${tile('Best economic recovery', st.recovery?.recovery ? '+' + st.recovery.recovery + ' pts' : '–', who(st.recovery))}
       ${tile('Most common exit', esc(st.common?.reason || '–'), st.common ? `${st.common.n} of ${st.careers}` : '')}
@@ -563,80 +528,12 @@ function persLine(p, short) {
   const log = short ? [] : (p.log || []).slice(-2).reverse();
   return `<div class="pers"><span class="chip">${esc(P.label)}</span><div class="xs">${esc(P.blurb)}</div>${log.length ? `<ul class="plog">${log.map(l => `<li>${esc(l.h)} <span class="xs">(${esc(l.c)})</span></li>`).join('')}</ul>` : ''}</div>`;
 }
-function renderCabinet() {
-  const deptPerf = role => ({ chancellor: ['Economy', S.ind.economy], home: ['Public safety', S.svc.safety], foreign: ['Global influence', S.ind.influence], health: ['Healthcare', S.svc.health], education: ['Education', S.svc.education], defence: ['Global influence', S.ind.influence], transport: ['Transport', S.svc.transport], environment: ['Environment', S.svc.environment] }[role]);
-  const relText = r => (r >= 70 ? 'Close ally' : r >= 50 ? 'Supportive' : r >= 32 ? 'Cool' : 'Hostile');
-  return `<div class="sec-h" style="margin-top:4px"><h2>Cabinet</h2><span class="xs">Party loyalty ${Math.round(S.ind.loyalty)} · ${S.reshuffles.filter(t => S.turn - t < 12).length} changes this year</span></div>
-  <div class="grid g3">${Object.keys(ROLES).map(role => {
-    const p = G.minister(S, role); const [dl, dv] = deptPerf(role);
-    const settling = S.turn - p.since < 3;
-    return `<div class="card minister"><div class="top"><span class="avatar">${initials(p.name)}</span><div><b>${esc(p.name)}</b><div class="xs">${esc(ROLES[role].label)} · ${leanLabel(p.lean)} · ${p.exp} yrs in parliament</div></div></div>
-      ${persLine(p)}
-      <div class="attrs">${attr('Competence', p.comp)}${attr('Loyalty', p.loy)}${attr('Ambition', p.amb)}${attr('Integrity', p.integ)}${attr('Popularity', p.pop)}${attr(esc(dl), dv)}</div>
-      <div class="row between"><span class="rel">Relationship: <b>${relText(p.rel)}</b>${settling ? ' · <span class="chip warn">Settling in</span>' : ''}${p.amb > 75 && p.loy < 45 ? ' · <span class="chip bad">Leadership ambitions</span>' : ''}</span>
-      <button class="btn" data-a="reshuffle" data-v="${role}" ${['campaign', 'preelection'].includes(S.phase) ? 'disabled' : ''}>Reshuffle</button></div></div>`;
-  }).join('')}</div>
-  <div class="sec-h"><h2>The party</h2><span class="xs">Factions react to the tags of your decisions</span></div>
-  <div class="card"><div class="stack">${S.factions.map(f => `<div><div class="row between"><b>${esc(f.name)}</b><span class="xs">${Math.round(f.share * 100)}% of MPs · support ${Math.round(f.support)}</span></div><div class="bar ${tone(f.support)}"><i style="width:${f.support}%"></i></div><div class="xs">Likes ${FACTIONS[f.id].likes.join(', ')} · dislikes ${FACTIONS[f.id].dislikes.join(', ')}</div></div>`).join('')}</div>
-    <p class="xs" style="margin-top:12px">${S.parl.grudges ? `${S.parl.grudges} sacked or overlooked MP${S.parl.grudges > 1 ? 's are' : ' is'} nursing a grudge on the backbenches. ` : ''}Recent parliamentary defeats: ${S.parl.defeats.filter(t => S.turn - t <= 12).length}.</p></div>`;
-}
-function reshuffleSheet(role) {
-  const cur = G.minister(S, role);
-  const cost = G.reshuffleCost(S, cur.id);
-  const cands = [...S.bench.map(id => S.people[id]), ...Object.keys(ROLES).filter(r => r !== role).map(r => G.minister(S, r))];
-  return `<h2>${esc(ROLES[role].label)}</h2><p class="muted">Replace ${esc(cur.name)} from the backbenches, or swap with another cabinet minister.</p>
-    <div class="vote" style="display:block"><b>If you sack ${esc(cur.name)}:</b> <span class="muted">${cost.loyalty < -5 ? 'Party loyalty will fall sharply' : 'Party loyalty will dip'}${cost.approval < -1.5 ? '; voters will see chaos' : cost.approval > 0.5 ? '; voters will welcome it' : ''}${cost.grudge ? '; they will become a backbench critic' : ''}. New ministers need three months to settle in. A reshuffle uses 8 political capital (a swap uses 3); you have ${Math.round(S.surv?.pc ?? 0)}.</span></div>
-    <div>${cands.map(p => `<div class="cand"><span class="avatar">${initials(p.name)}</span><div><b>${esc(p.name)}</b> ${p.role ? `<span class="chip">${esc(ROLES[p.role].label)}</span>` : p.grudge ? '<span class="chip bad">Grudge</span>' : ''}<div class="mini-attrs"><span>Competence ${p.comp}</span><span>Loyalty ${p.loy}</span><span>Ambition ${p.amb}</span><span>Integrity ${p.integ}</span><span>${leanLabel(p.lean)}</span></div>${persLine(p, true)}</div><button class="btn" data-a="appoint" data-role="${role}" data-v="${esc(p.id)}">${p.role ? 'Swap' : 'Appoint'}</button></div>`).join('')}</div>`;
-}
-
-function renderNews() {
-  const H = S.history.slice(-60);
-  const ga = groupApprovals(S);
-  const vi = S.vi;
-  return `<div class="sec-h" style="margin-top:4px"><h2>News & polling</h2><span class="xs">${esc(S.country.name)} · ${esc(G.dateLabel(S))}</span></div>
-  <div class="grid g2">
-    <div class="card"><h3>Voting intention</h3>${H.length > 1 ? lineChart([{ label: S.party.name, color: S.party.colour, values: H.map(h => h.vg) }, { label: S.opp.name, color: S.opp.colour, values: H.map(h => h.vo) }], { min: 0, max: 70, ticks: [0, 20, 40, 60], h: 190, xLabel: i => monthShort(H[i]?.t ?? 0) }) : `<p class="muted">Polling builds up month by month.</p>`}
-      <div class="proj" style="margin-top:12px"><div><span class="label">${esc(S.party.name)}</span><b>${round1(vi.gov)}%</b></div><div><span class="label">${esc(S.opp.name)}</span><b>${round1(vi.opp)}%</b></div><div><span class="label">Others</span><b>${round1(vi.oth)}%</b></div></div>
-      <p class="xs" style="margin-top:8px">Approval is not the same as votes: party loyalties, the opposition’s appeal, credibility and promises kept all count.</p></div>
-    <div class="card"><h3>If an election were held today</h3>${hemicycle(seatColours(S.seatsProj))}<div class="row between xs" style="margin-top:8px"><span>${esc(S.party.name)} <b>${S.seatsProj.gov}</b></span><span>Others <b>${S.seatsProj.oth}</b></span><span>${esc(S.opp.name)} <b>${S.seatsProj.opp}</b></span></div>
-      <div style="margin-top:14px"><div class="row between"><b>${esc(S.opp.name)}</b><span class="xs">Led by ${esc(S.opp.leader)}</span></div><div class="bar ${S.opp.strength > 55 ? 'bad' : S.opp.strength > 42 ? 'warn' : 'good'}"><i style="width:${S.opp.strength}%"></i></div><span class="xs">Opposition strength ${Math.round(S.opp.strength)}</span></div></div>
-  </div>
-  <div class="grid g2" style="margin-top:16px">
-    <div class="card"><h3>How each group sees you</h3><div class="stack" style="margin-top:10px">${Object.entries(GROUPS).map(([g, d]) => `<div><div class="row between xs"><span style="color:var(--ink)">${esc(d.label)}</span><span>Approval ${Math.round(ga[g])} · votes ${Math.round(vi.byGroup[g] / (1 - vi.oth / 100))}%</span></div><div class="bar ${tone(ga[g])}"><i style="width:${ga[g]}%"></i></div></div>`).join('')}</div></div>
-    <div class="card"><h3>Headlines</h3><div class="list">${S.news.slice(0, 24).map(headlineHTML).join('')}</div></div>
-  </div>`;
-}
-
-// ---------- career ----------
-function renderCareer() {
-  const H = S.conf?.hist || [], ex = extremes(S);
-  const best = store.bestFor(S.difficulty, S.id);
-  const mani = G.manifestoDefs(S);
-  const big = [...S.decisions].sort((a, b) => b.impact - a.impact).slice(0, 8).sort((a, b) => a.t - b.t);
-  const tile = (l, v, c = '') => `<div class="ctile"><span class="label">${l}</span><b class="${c}">${v}</b></div>`;
-  return `<div class="sec-h" style="margin-top:4px"><h2>Your premiership</h2></div>
-  <div class="pm-card">${bust(S.pm.look ?? 0, S.party.colour, 64)}<div><b>${esc(S.pm.name)}</b><span class="xs">${esc(S.party.name)}${S.pm.cv ? ` · <em>${esc(S.pm.cv)}</em>` : ''}</span></div></div>
-  <div class="ctiles">
-    ${tile('Time in office', S.turn ? tenureLong(S.turn) : 'First month')}
-    ${tile('Personal best', best ? tenureLong(best.months) : 'None yet')}
-    ${tile('Most fragile', `${esc(ex.weak.label)} ${Math.round(ex.weak.v)}%`, mtone(ex.weak.v))}
-    ${tile('Strongest', `${esc(ex.strong.label)} ${Math.round(ex.strong.v)}%`, mtone(ex.strong.v))}
-  </div>
-  <div class="card" style="margin-top:16px"><h3>Confidence over time</h3>${H.length > 1 ? lineChart(METERS.map(x => ({ label: x.label, color: MCOL[x.k], values: H.map(h => h[x.k]) })), { min: 0, max: 100, ticks: [0, 25, 50, 75, 100], h: 220, w: innerWidth >= 900 ? 1100 : 640, xLabel: i => monthShort(H[i]?.t ?? 0) }) : '<p class="muted">The chart fills in month by month.</p>'}</div>
-  ${S.mode === 'campaign' && !['campaign', 'preelection'].includes(S.phase) ? `<div class="row" style="margin-top:16px"><button class="btn danger" data-a="stepdown">Resign</button>${G.canCallEarly(S) ? '<button class="btn" data-a="early">Call an early election</button>' : ''}<button class="btn" data-a="records">Career records</button></div>` : ''}
-  <div class="grid g2" style="margin-top:16px">
-    <div class="card"><h3>Manifesto promises</h3><div class="stack" style="margin-top:10px">${mani.map(m => { const v = m.measure(S) * 100; return `<div class="row between"><span>${esc(m.label)}</span>${v < 99 && S.termTurn < 12 ? `<span class="chip">Early days</span>` : `<span class="chip ${v >= 99 ? 'good' : v > 40 ? 'warn' : 'bad'}">${v >= 99 ? 'Kept' : v > 40 ? 'On track' : 'At risk'}</span>`}</div>`; }).join('')}</div></div>
-    <div class="card"><h3>Defining decisions</h3><div class="timeline">${big.map(d => `<div><span class="xs">${esc(monthShort(d.t))}</span><span><b>${esc(d.title)}</b><br><span class="muted">${esc(d.choice)}</span></span></div>`).join('') || '<p class="muted">No decisions yet.</p>'}</div></div>
-  </div>
-  <div class="card" style="margin-top:16px"><h3>Elections</h3>${S.termRecords.length ? `<table class="cmp"><thead><tr><th>Term</th><th>Vote</th><th>Seats</th></tr></thead><tbody>${S.termRecords.map(t => `<tr><td>${t.term} · ${t.result === 'won' ? 'Won' : t.result === 'minority' ? 'Hung' : 'Lost'}</td><td>${round1(t.vi.gov)}%</td><td>${t.seats.gov}</td></tr>`).join('')}</tbody></table>` : `<p class="muted">Your first general election is due in ${60 - S.termTurn} months.</p>`}</div>`;
-}
-
-// ---------- sheets: menu, saves, import/export, diagnostics ----------
 function sheetHTML() {
   const sh = ui.sheet;
   let inner = '';
   if (sh.k === 'menu') {
     inner = `<h2>Menu</h2><p class="muted">${esc(S.pm.name)} · ${esc(S.party.name)} · autosaved ${esc(G.dateLabel(S))}</p><div class="stack" style="margin-top:12px">
+      <button class="btn block" data-a="records">Career records</button>
       <button class="btn block" data-a="exit">Save and return to title</button>
       <button class="btn block" data-a="export">Export this save</button>
       <button class="btn block" data-a="theme">Theme: ${esc(themeNow())}</button>
@@ -644,13 +541,14 @@ function sheetHTML() {
       ${G.canCallEarly(S) ? '<button class="btn block" data-a="early">Call an early election</button>' : ''}
       ${S.mode === 'campaign' && !['campaign', 'preelection'].includes(S.phase) ? '<button class="btn block danger" data-a="stepdown">Step down as Prime Minister</button>' : ''}
       <button class="btn block ghost" data-a="closesheet">Close</button></div>`;
-  } else if (sh.k === 'reshuffle') inner = reshuffleSheet(sh.role);
-  else if (sh.k === 'meter') inner = meterSheet(sh.m);
+  } else if (sh.k === 'meter') inner = meterSheet(sh.m);
+  else if (sh.k === 'desk') inner = `<div class="desk-head"><span class="label">${esc(G.dateLabel(S))}</span><button class="btn ghost" data-a="closesheet" aria-label="Close">${icon('close')}</button></div>${mainCard()}`;
+  else if (sh.k === 'surv') inner = survivalHeader();
   else if (sh.k === 'export') inner = `<h2>Export save</h2><p class="muted">Keep this text somewhere safe, or download it as a file. Import it on any device.</p><textarea class="input" id="exp-text" rows="6" readonly style="font:12px ui-monospace,monospace">${esc(store.exportText(S))}</textarea><div class="row" style="margin-top:10px"><button class="btn primary" data-a="copyexport">Copy</button><button class="btn" data-a="download">Download file</button><button class="btn ghost" data-a="closesheet">Close</button></div>`;
   else if (sh.k === 'import') inner = `<h2>Import a save</h2><p class="muted">Choose a save file or paste its text.</p><input type="file" id="imp-file" accept=".json,.txt,application/json" class="input"><textarea class="input" id="imp-text" rows="6" placeholder="Paste save text here" style="margin-top:10px;font:12px ui-monospace,monospace"></textarea><p class="xs" id="imp-err" style="color:var(--bad)"></p><div class="row"><button class="btn primary" data-a="doimport">Import</button><button class="btn ghost" data-a="closesheet">Close</button></div>`;
   else if (sh.k === 'loads') inner = `<h2>Saved careers</h2><div>${store.listSaves().map(x => `<div class="cand"><span class="avatar" style="background:${esc(x.colour)}">${initials(x.pm)}</span><div><b>${esc(x.pm)}</b> <span class="xs">${esc(x.party)}</span><div class="mini-attrs"><span>${esc(x.mode)}</span><span>${esc(x.label || '')}</span><span>${x.ended ? 'Finished' : 'Term ' + x.term}</span></div></div><div class="row"><button class="btn" data-a="continue" data-id="${esc(x.id)}">${x.ended ? 'View' : 'Play'}</button><button class="btn ghost danger" data-a="delsave" data-id="${esc(x.id)}" aria-label="Delete">${icon('close')}</button></div></div>`).join('') || '<p class="muted">No saved careers.</p>'}</div><button class="btn ghost" style="margin-top:10px" data-a="closesheet">Close</button>`;
   else if (sh.k === 'diag') inner = diagHTML();
-  return `<div class="sheet-bg" data-a="bgclose"><div class="sheet" role="dialog" aria-modal="true">${inner}</div></div>`;
+  return `<div class="sheet-bg" data-a="bgclose"><div class="sheet sheet-${esc(sh.k)}" data-k="${esc(sh.k)}" role="dialog" aria-modal="true">${inner}</div></div>`;
 }
 
 function diagHTML() {
@@ -674,7 +572,7 @@ function diagHTML() {
 // ---------- events ----------
 function openCareer(s) {
   S = s; ui.budget = null; ui.elec = null; ui.picks = []; screen = 'game';
-  const h = location.hash.slice(1); view = ['office', 'cabinet', 'news', 'career'].includes(h) ? h : 'office';
+  view = 'office';
   render(); scrollTo(0, 0);
 }
 // Subtle notes for a new personal best and newly unlocked milestones.
@@ -702,7 +600,7 @@ app.addEventListener('click', async ev => {
   switch (a) {
     case 'new': startSetup(t.dataset.mode); break;
     case 'again': { const p = S; startSetup('campaign'); Object.assign(ui.setup, { name: p.pm.name, party: p.party.name, colour: p.party.colour, ideology: p.party.ideology, difficulty: DEFAULT_DIFFICULTY, step: 2 }); renderSetup(); scrollTo(0, 0); break; }
-    case 'records': screen = 'records'; render(); scrollTo(0, 0); break;
+    case 'records': ui.sheet = null; screen = 'records'; render(); scrollTo(0, 0); break;
     case 'backend': screen = 'game'; render(); scrollTo(0, 0); break;
     case 'continue': { const s = store.load(t.dataset.id); ui.sheet = null; if (s) openCareer(s); else toast('That save could not be loaded'); break; }
     case 'loads': ui.sheet = { k: 'loads' }; renderTitle(); app.insertAdjacentHTML('beforeend', sheetHTML()); break;
@@ -712,11 +610,9 @@ app.addEventListener('click', async ev => {
     case 'ver': { ui.verTaps = (ui.verTaps || 0) + 1; if (ui.verTaps >= 5) { ui.diag = !ui.diag; store.pref.set('diag', ui.diag ? '1' : '0'); ui.verTaps = 0; toast(ui.diag ? 'Diagnostics on' : 'Diagnostics off'); renderTitle(); } break; }
     case 'home': screen = 'title'; S = null; ui.sheet = null; history.replaceState(null, '', location.pathname + location.search); render(); break;
     case 'colour': u.colour = v; renderSetup(); break;
-    case 'ideo': u.ideology = v; renderSetup(); break;
     case 'crisis': u.crisis = v; renderSetup(); break;
     case 's2': u.name = document.getElementById('f-name').value; u.party = document.getElementById('f-party').value; u.step = 2; renderSetup(); scrollTo(0, 0); break;
     case 'reroll': u.seed = rand32(); renderSetup(); break;
-    case 's3': u.step = 3; if (u.pickKey !== u.seed + ':' + u.ideology + ':' + u.crisis) { u.picks = autoManifesto(u.preview, u.ideology); u.pickKey = u.seed + ':' + u.ideology + ':' + u.crisis; } renderSetup(); scrollTo(0, 0); break;
     case 'look': u.look = +v; renderSetup(); break;
     case 'rname': u.name = randomIdentity().name; renderSetup(); break;
     case 'rcv': { let c; do c = CVS[Math.floor(Math.random() * CVS.length)]; while (c === u.cv); u.cv = c; renderSetup(); break; }
@@ -724,24 +620,19 @@ app.addEventListener('click', async ev => {
     case 'shuffle': { const daily = u.mode === 'daily'; Object.assign(u, randomIdentity(daily ? { ideology: 'centrist' } : {}));
       if (!daily) u.seed = rand32(); if (u.mode === 'crisis') u.crisis = G.CRISES[Math.floor(Math.random() * G.CRISES.length)].id; autoPicks(); renderSetup(); break; }
     case 'custom': u.step = 1; renderSetup(); scrollTo(0, 0); break;
-    case 'takeoffice': { const s = previewState(); G.startTerm(s, u.picks); ui.setup = null; persist(); openCareer(s); break; }
+    case 'takeoffice': { if (u.step === 1) { u.name = document.getElementById('f-name')?.value ?? u.name; u.party = document.getElementById('f-party')?.value ?? u.party; } const s = previewState(); G.startTerm(s, []); ui.setup = null; persist(); openCareer(s); break; }
     case 'sback': u.step--; renderSetup(); break;
-    case 'pick': { const list = screen === 'setup' ? u.picks : ui.picks; const i = list.indexOf(v); if (i >= 0) list.splice(i, 1); else if (list.length < 5) list.push(v); else toast('Five promises only: remove one first'); render(); break; }
-    case 'enter': { const s = u.preview; G.startTerm(s, u.picks); ui.setup = null; persist(); openCareer(s); break; }
-    case 'newterm': G.startTerm(S, ui.picks); ui.picks = []; persist(); view = 'office'; render(); scrollTo(0, 0); break;
-    case 'nav': view = v; ui.sheet = null; render(); scrollTo(0, 0); break;
+    case 'nav': ui.sheet = null; render(); break;
     case 'selopt': { ui.sel = +v; render(); document.querySelector('.confirm')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); break; }
-    case 'choose': { if (S.phase === 'campaign') G.campaignChoose(S, +v); else G.choose(S, +v); persist(); render(); document.querySelector('.outcome')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); break; }
-    case 'proceed': { const before = { ...S.ind }; const turn = S.turn; G.proceed(S); persist(); render(); if (S.turn !== turn) { monthSummary(before); milestones(); scrollTo(0, 0); } break; }
-    case 'campnext': G.campaignNext(S); persist(); render(); scrollTo(0, 0); break;
-    case 'campaign': G.beginCampaign(S); persist(); render(); break;
+    case 'choose': { if (S.phase === 'campaign') G.campaignChoose(S, +v); else G.choose(S, +v); persist(); render(); deskTop(); break; }
+    case 'proceed': { const before = { ...S.ind }; const turn = S.turn; G.proceed(S); persist(); if (S.turn !== turn) ui.sheet = null; render(); deskTop(); if (S.turn !== turn) { monthSummary(before); milestones(); } break; }
+    case 'campnext': G.campaignNext(S); persist(); render(); deskTop(); break;
+    case 'campaign': G.beginCampaign(S); persist(); render(); deskTop(); break;
     case 'skipcount': if (ui.elec) { ui.elec.k = 450; ui.elec.done = true; clearInterval(ui.elec.timer); ui.elec.timer = null; } render(); break;
-    case 'afterelection': G.afterElection(S); ui.elec = null; ui.picks = []; persist(); render(); scrollTo(0, 0); break;
-    case 'reshuffle': ui.sheet = { k: 'reshuffle', role: v }; render(); break;
+    case 'afterelection': G.afterElection(S); ui.elec = null; ui.sheet = null; if (S.phase === 'manifesto') G.startTerm(S, []); persist(); render(); scrollTo(0, 0); break;
     case 'meter': ui.sheet = { k: 'meter', m: v }; render(); break;
-    case 'tobrief': document.getElementById('o-main')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); break;
-    case 'survopen': { ui.survOpen = true; render(); document.getElementById('surv')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); break; }
-    case 'appoint': { G.reshuffle(S, t.dataset.role, v); ui.sheet = null; persist(); toast('Reshuffle complete'); render(); break; }
+    case 'tobrief': ui.sheet = { k: 'desk' }; ui.sel = null; render(); break;
+    case 'survopen': ui.sheet = { k: 'surv' }; render(); break;
     case 'menu': ui.sheet = { k: 'menu' }; render(); break;
     case 'diag': ui.sheet = { k: 'diag' }; render(); break;
     case 'diagoff': ui.diag = false; store.pref.set('diag', '0'); ui.sheet = null; render(); break;
@@ -765,14 +656,12 @@ app.addEventListener('click', async ev => {
   }
 });
 
-app.addEventListener('toggle', ev => { if (ev.target.id === 'surv') { ui.survOpen = ev.target.open; const m = ev.target.querySelector('.more'); if (m) m.textContent = ui.survOpen ? 'Hide' : 'What’s going on?'; } }, true);
 app.addEventListener('input', ev => {
   const el = ev.target;
   if (el.id === 'f-name' && ui.setup) ui.setup.name = el.value;
   if (el.id === 'f-party' && ui.setup) ui.setup.party = el.value;
 });
 
-addEventListener('hashchange', () => { const h = location.hash.slice(1); if (S && screen === 'game' && ['office', 'cabinet', 'news', 'career'].includes(h) && h !== view) { view = h; render(); } });
 addEventListener('keydown', e => { if (e.key === 'Escape' && ui.sheet) { ui.sheet = null; render(); } });
 
 // ---------- boot ----------

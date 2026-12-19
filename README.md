@@ -5,7 +5,7 @@
 *A political survival comedy. Running a country is easy. Keeping your job is harder.*
 
 A political strategy game in plain HTML, CSS and JavaScript. You lead a fictional country through monthly briefings,
-reshuffles, crises and elections, and try to keep four groups on side: your Cabinet, your Backbenchers, the
+crises and elections, and try to keep four groups on side: your Cabinet, your Backbenchers, the
 Media and the Public. Every country, party, politician and publication is invented.
 
 ## Run it
@@ -29,7 +29,7 @@ shell for offline play, and the manifest makes it installable on phones.
 
 | Mode | What it is |
 |---|---|
-| Campaign | Random country, your party and manifesto, 60-month terms until you lose, are ousted or step down |
+| Campaign | Random country and PM, 60-month terms until you lose, are ousted or step down |
 | Crisis | Start inside one of six crises (recession, debt, healthcare collapse, hung parliament, energy, strikes) with 24 months to reach a goal |
 | Daily Mandate | 12 months from a seed shared by everyone that day; same country, same events, a shareable score |
 

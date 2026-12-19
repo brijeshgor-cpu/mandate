@@ -25,7 +25,7 @@ function runCareer(i) {
   const ideology = ideologies[Math.floor(i / strategies.length) % ideologies.length];
   const difficulty = diffs[Math.floor(i / (strategies.length * ideologies.length)) % diffs.length];
   const s = G.newCareer({ name: 'Auto PM', party: 'Test Party', ideology, difficulty, seed: 50000 + i * 7919 });
-  G.startTerm(s, manifestoFor(s, r, strat));
+  G.startTerm(s, []);
   const st = { strat, ideology, difficulty, elections: 0, won: 0, minority: 0, early: 0, extremes: 0, months: 0, budgetsDefeated: 0 };
   let guard = 0;
   while (s.phase !== 'ended' && guard++ < 6000) {
@@ -42,7 +42,7 @@ function runCareer(i) {
       case 'preelection': G.beginCampaign(s); break;
       case 'campaign': if (s.outcome) G.campaignNext(s); else G.campaignChoose(s, pickOption(s, r, strat, s.queue[s.qi])); break;
       case 'result': st.elections++; if (s.lastElection.result === 'won') st.won++; if (s.lastElection.result === 'minority') st.minority++; G.afterElection(s); break;
-      case 'manifesto': G.startTerm(s, manifestoFor(s, r, strat)); break;
+      case 'manifesto': G.startTerm(s, []); break;
       default: throw new Error('Unknown phase ' + s.phase);
     }
   }
