@@ -40,3 +40,19 @@ export function importText(txt) {
 function migrate(s) { if (!s) return s; s.v = s.v || 1; s.expect ||= null; s.developments ||= []; return s; }
 
 export const pref = { get: k => ls.get('mandate:' + k), set: (k, v) => ls.set('mandate:' + k, v) };
+
+// Survival records: how long each campaign premiership lasted. Kept separately from saves, so
+// deleting a save keeps its record.
+const REC = 'mandate:records';
+export function records() { try { return JSON.parse(ls.get(REC) || '[]'); } catch { return []; } }
+export function bestFor(diff) { return records().filter(r => !diff || r.diff === diff).sort((a, b) => b.months - a.months)[0] || null; }
+export function addRecord(s) {
+  if (s.mode !== 'campaign' || !s.ended) return null;
+  const list = records();
+  const old = list.find(r => r.id === s.id);
+  const prevBest = Math.max(0, ...list.filter(x => x.diff === s.difficulty && x.id !== s.id).map(x => x.months));
+  const r = old || { id: s.id, pm: s.pm.name, party: s.party.name, colour: s.party.colour, months: s.ended.turn, how: s.ended.reason, diff: s.difficulty, title: s.ended.title, legacy: s.ended.score, date: Date.now() };
+  if (!old) { list.push(r); list.sort((a, b) => b.months - a.months); ls.set(REC, JSON.stringify(list.slice(0, 50))); }
+  const same = records().filter(x => x.diff === r.diff);
+  return { r, prevBest, isBest: r.months > prevBest, rank: same.findIndex(x => x.id === r.id) + 1, of: same.length };
+}

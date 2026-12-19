@@ -97,7 +97,7 @@ wordmark, Inter for data. Light and dark themes (system default, manual toggle).
 900px. Progressive disclosure: background, party reaction and minister advice sit behind taps. Reduced motion is
 respected; buttons are 44px+.
 
-## 8. Balance results (1,200 careers, final build)
+## 8. Balance results (v0.1, before the survival redesign; see 8b)
 
 | Strategy | Election win % | Survive 1st term % | Legacy | Months |
 |---|---|---|---|---|
@@ -123,6 +123,22 @@ respected; buttons are 44px+.
   effects isn't required.
 - Popularity-first wins elections but leaves the weakest legacy: the two scores measure different things by design.
 - Fiscal hawks lose more first terms; austerity is politically hard, which matches the brief's "no easy route".
+
+## 8b. Survival design (v0.2)
+
+The score is time in office. A threat score (0–100) combines loyalty (60 − L)×0.9, approval (48 − A)×0.5,
+poll deficit ×0.8, years in office ×7.5, sacked ministers ×2, Commons defeats in the last year ×4 and a
+honeymoon in the first six months of a term, around a base of 40. Above 42 a leadership challenge can come
+any month: chance = 0.45 × ((T − 42)/58)^1.5, capped at 40%. The PM's chance of winning is a logistic of
+(60 − T)/10 less the challenger's popularity.
+
+Results (1,200 bot careers): median tenure 50 months on Standard, 74 on Relaxed, 25 on Brutal; 10th–90th
+percentile 19–83 months overall; 89% of careers end with the party removing the PM; best strategy (balanced)
+66 months median vs random 27. Elections are reached in fewer than half of careers and are won ~88% of the
+time when reached (survivors are strong governments); on Brutal 45%.
+
+Why time weighs so much: without it, a competent government never falls. It is the mechanism that makes
+power temporary; performance decides how long you hold off the inevitable.
 
 ## 9. Adding content
 

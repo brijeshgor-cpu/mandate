@@ -6,7 +6,7 @@ import { CRISES, DAILY } from '../data/modes.js';
 import { newState, suggestManifesto } from './state.js';
 import { econTick, serviceTick, refreshFinances, projectBudget, LIMITS, BUDGET_KEYS } from './economy.js';
 import { cabinetTick, dismiss, appoint, refillBench, minister, makePerson, reshuffleCost } from './cabinet.js';
-import { indicatorTick, oppositionTick, votingIntention, seatsFrom, commonsVote, manifestoScore, manifestoDefs, factionReact, majority } from './politics.js';
+import { indicatorTick, oppositionTick, votingIntention, seatsFrom, commonsVote, manifestoScore, manifestoDefs, factionReact, majority, threat } from './politics.js';
 import { LIB, processPending, pickRandomEvent, renderEvent, resolveEvent, applyFx } from './events.js';
 import { makeNews, roundupNews } from './news.js';
 import { snap, legacyParts, legacyTitle, assessment } from './legacy.js';
@@ -104,6 +104,8 @@ export function endMonth(s) {
   oppositionTick(s, r, D, news);
   const dyn = cabinetTick(s, r);
   if (dyn) s.nextDyn = dyn;
+  const ch = challengeCheck(s, r);
+  if (ch) s.nextDyn = ch;
   refreshFinances(s);
   s.vi = votingIntention(s);
   s.seatsProj = seatsFrom(s, s.vi);
@@ -117,7 +119,8 @@ export function endMonth(s) {
 
   // Survival: repeated defeats or collapse in support bring a confidence vote.
   const recentDefeats = s.parl.defeats.filter(t => s.turn - t <= 12).length;
-  if ((recentDefeats >= 3 || (s.ind.loyalty < 22 && s.ind.approval < 28)) && s.turn - (s.lastConfidence ?? -99) > 9) { s.forceConfidence = true; s.lastConfidence = s.turn; }
+  const th = threat(s);
+  if ((recentDefeats >= 3 || (th.score >= 80 && r.chance(0.2))) && s.turn - (s.lastConfidence ?? -99) > 8 && !s.nextDyn) { s.forceConfidence = true; s.lastConfidence = s.turn; }
 
   if (s.mode === 'crisis' && s.turn >= s.crisis.turns) return finishCrisis(s);
   if (s.mode === 'daily' && s.turn >= s.daily.turns) return endCareer(s, 'daily');
@@ -171,10 +174,10 @@ function doAct(s, act, ctx, result) {
     case 'contest': {
       s.challenges++; s.lastChallenge = s.turn;
       const ch = p || { pop: 55, name: 'The challenger' };
-      const prob = clamp(1 / (1 + Math.exp(-((s.ind.loyalty - 38) / 9 + (s.ind.approval - 40) / 16 - (ch.pop - 55) / 22 + (s.flags.campaignedHard ? 0.4 : 0)))), 0.05, 0.95);
+      const prob = clamp(1 / (1 + Math.exp(-((60 - threat(s).score) / 10 - (ch.pop - 55) / 22 + (s.flags.campaignedHard ? 0.4 : 0)))), 0.05, 0.95);
       s.diag.lastContest = { prob: Math.round(prob * 100), loyalty: Math.round(s.ind.loyalty), approval: Math.round(s.ind.approval), challengerPop: ch.pop };
       if (r.chance(prob)) {
-        s.ind.loyalty = clamp(s.ind.loyalty + 10); s.ind.approval = clamp(s.ind.approval + 2);
+        s.ind.loyalty = clamp(s.ind.loyalty + 6); s.ind.approval = clamp(s.ind.approval + 1);
         if (p) { p.rel = 15; p.grudge = true; if (p.role) { const role = p.role; const rep = s.bench.map(id => s.people[id]).sort((a, b) => b.loy - a.loy)[0]; dismiss(s, role, rep.id, r); } }
         news(`${s.pm.name} sees off leadership challenge`, 'party', 0.6);
         return ` You won the leadership contest (your estimated chance was ${Math.round(prob * 100)}%). ${ch.name} returns to the backbenches.`;
@@ -184,7 +187,7 @@ function doAct(s, act, ctx, result) {
       return ` You lost the leadership contest. ${ch.name} will become Prime Minister.`;
     }
     case 'confidence': {
-      const v = commonsVote(s, r, 0.35);
+      const v = commonsVote(s, r, 0.2);
       if (v.pass) { s.ind.loyalty = clamp(s.ind.loyalty + 6); news(`Government survives confidence vote ${v.ayes}–${v.noes}`, 'party', 0.3); return ` The government survived, ${v.ayes}–${v.noes}.`; }
       news(`Government loses confidence vote; election called`, 'party', -1);
       callElection(s, true, 'confidence');
@@ -403,6 +406,28 @@ export function endCareer(s, reason, successor = null) {
   if (s.mode === 'crisis') s.ended.crisisSuccess = s.crisis.success;
   s.phase = 'ended';
 }
+
+// Survival: the party moves against a weak PM. Monthly chance rises steeply with the threat
+// level. No challenge in the first 6 months, within 6 months of the last contest or in the 3
+// months after an election win.
+export const CHALLENGE = { from: 42, scale: 0.45, pow: 1.5, cooldown: 6 };
+export function challengeChance(s) {
+  const t = threat(s).score;
+  if (s.turn < 6 || s.turn - (s.lastChallenge ?? -99) <= CHALLENGE.cooldown || (s.term > 1 && s.termTurn < 3)) return 0;
+  if (['preelection', 'campaign'].includes(s.phase)) return 0;
+  return t <= CHALLENGE.from ? 0 : Math.min(0.4, Math.pow((t - CHALLENGE.from) / (100 - CHALLENGE.from), CHALLENGE.pow) * CHALLENGE.scale);
+}
+function challengeCheck(s, r) {
+  const p = challengeChance(s);
+  s.diag.challengeChance = Math.round(p * 1000) / 10;
+  if (!p || !r.chance(p)) return null;
+  const pool = [...Object.values(s.cabinet), ...s.bench].map(id => s.people[id]).filter(x => x && (x.rel ?? 50) < 80);
+  if (!pool.length) return null;
+  const rival = pool.sort((a, b) => b.amb * (110 - b.loy) * (b.pop + 20) - a.amb * (110 - a.loy) * (a.pop + 20))[0];
+  s.lastChallenge = s.turn;
+  return { ev: 'dyn-challenge', m: rival.id };
+}
+export { threat };
 
 export function retire(s) { endCareer(s, 'retired'); }
 

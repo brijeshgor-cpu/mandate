@@ -78,6 +78,7 @@ function renderTitle() {
         <button class="btn" data-a="import">Import a save</button>
         <a class="btn" href="help.html">How to play<small>Guide</small></a>
       </div>
+      ${(() => { const R = store.records().slice(0, 3); return R.length ? `<div class="records"><div class="label">Longest in office</div>${R.map((r, i) => `<div class="rec"><span class="n">${i + 1}</span><span class="who"><b>${esc(r.pm)}</b><small>${esc(r.party)} · ${DIFF_NAME[r.diff] || ''}</small></span><b class="t">${tenureShort(r.months)}</b></div>`).join('')}</div>` : ''; })()}
     </div>
     <div class="foot"><span>${LIBRARY_STATS.playable} scenarios · ${LIBRARY_STATS.storylines} storylines · all characters fictional</span>
       <span><button data-a="theme">Theme: ${esc(themeNow())}</button> · <button data-a="ver">v${VERSION}${ui.diag ? ' · diagnostics on' : ''}</button></span></div>
@@ -171,7 +172,7 @@ function renderGame() {
     <header class="topbar"><div class="in">
       <span class="brand">MAND<b>A</b>TE</span>
       <span class="chip party-chip"><span class="party-dot"></span>${esc(S.party.name)}</span>
-      <div class="when"><b>${MONTHS[d.month]} ${d.year}</b><span class="xs">${S.mode === 'crisis' ? `Crisis · month ${S.turn + 1} of ${S.crisis.turns}` : S.mode === 'daily' ? `Daily · month ${S.turn + 1} of ${S.daily.turns}` : `Term ${S.term} · month ${Math.min(60, S.termTurn + 1)} of 60`}</span></div>
+      <div class="when"><b>${MONTHS[d.month]} ${d.year}</b><span class="xs">${S.mode === 'crisis' ? `Crisis · month ${S.turn + 1} of ${S.crisis.turns}` : S.mode === 'daily' ? `Daily · month ${S.turn + 1} of ${S.daily.turns}` : `${S.turn ? tenureShort(S.turn) + ' in office' : 'First month'} · Term ${S.term}`}</span></div>
       ${ui.diag ? `<button class="iconbtn" data-a="diag" aria-label="Diagnostics">${icon('diag')}</button>` : ''}
       <button class="iconbtn" data-a="menu" aria-label="Menu">${icon('menu')}</button>
     </div></header>
@@ -179,6 +180,11 @@ function renderGame() {
   </div>${ui.sheet ? sheetHTML() : ''}`;
   if (location.hash !== '#' + view) history.replaceState(null, '', '#' + view);
 }
+
+// Time in office, the survival score.
+const tenureLong = m => { const y = Math.floor(m / 12), mo = m % 12; return [y ? `${y} year${y > 1 ? 's' : ''}` : '', mo || !y ? `${mo} month${mo === 1 ? '' : 's'}` : ''].filter(Boolean).join(', '); };
+const tenureShort = m => { const y = Math.floor(m / 12), mo = m % 12; return y ? `${y}y ${mo}m` : `${mo}m`; };
+const DIFF_NAME = { easy: 'Relaxed', normal: 'Standard', hard: 'Brutal' };
 
 // ---------- office ----------
 function indicatorTiles() {
@@ -188,7 +194,20 @@ function indicatorTiles() {
     const cls = Math.abs(d) < 0.5 ? 'flat' : d > 0 ? 'up' : 'down';
     return `<div class="ind" title="${esc(IND_LABEL[k])}"><span class="k">${esc(IND_LABEL[k])}</span><span class="v">${Math.round(v)}<span class="d ${cls}">${Math.abs(d) < 0.5 ? '' : signed(d, 0)}</span></span><div class="bar ${tone(v)}"><i style="width:${v}%"></i></div></div>`;
   }).join('')}</div>
-  <div class="strip"><span>Treasury reserves <b>${fmtBn(S.econ.reserves)}</b></span><span>Majority <b>${G.majority(S) > 0 ? G.majority(S) : 'none (' + S.parl.gov + ' seats)'}</b></span><span>Voting intention <b>${Math.round(S.vi.gov)}%</b> vs ${esc(S.opp.name)} <b>${Math.round(S.vi.opp)}%</b></span></div>`;
+  <div class="strip"><span>Treasury reserves <b>${fmtBn(S.econ.reserves)}</b></span><span>Majority <b>${G.majority(S) > 0 ? G.majority(S) : 'none (' + S.parl.gov + ' seats)'}</b></span><span>Voting intention <b>${Math.round(S.vi.gov)}%</b> vs ${esc(S.opp.name)} <b>${Math.round(S.vi.opp)}%</b></span></div>
+  ${S.mode === 'campaign' ? positionHTML() : ''}`;
+}
+// How safe the PM is: the survival meter. Qualitative only, like every other forecast.
+function positionHTML() {
+  const t = G.threat(S), best = store.bestFor(S.difficulty);
+  const reasons = t.why.length ? t.why.slice(0, 3).join(' · ') : 'the party is behind you';
+  const risk = t.score < 42 ? 'No sign of a challenge' : t.score < 55 ? 'Rumblings on the backbenches' : t.score < 72 ? 'A challenge could come any month' : 'A challenge is likely soon';
+  return `<div class="position ${t.tone}">
+    <div class="pos-top"><span class="label">Your position</span><b>${esc(t.level)}</b></div>
+    <div class="pos-bar"><i style="width:${Math.max(4, t.score)}%"></i></div>
+    <div class="pos-why">${esc(risk)}: ${esc(reasons)}.</div>
+    <div class="pos-rec"><span>In office <b>${S.turn ? tenureLong(S.turn) : 'first month'}</b></span>${best ? `<span>Your record (${DIFF_NAME[S.difficulty]}) <b>${tenureLong(best.months)}</b>${S.turn > best.months ? ' <span class="chip good">New record</span>' : ''}</span>` : ''}</div>
+  </div>`;
 }
 
 function renderOffice() {
@@ -354,10 +373,13 @@ function renderEnd() {
   const o = S.origin;
   const rows = [['Growth', pct1(o.growth), pct1(S.econ.growth)], ['Inflation', pct1(o.inflation), pct1(S.econ.inflation)], ['Unemployment', pct1(o.unemployment), pct1(S.econ.unemployment)], ['Debt (% of GDP)', Math.round(o.debtRatio), Math.round(S.econ.debtRatio)],
     ...IND_KEYS.map(k => [IND_LABEL[k], Math.round(o.ind[k]), Math.round(S.ind[k])]), ...SVC_KEYS.map(k => [SVC_LABEL[k], Math.round(o.svc[k]), Math.round(S.svc[k])])];
+  const rec = store.addRecord(S);
   const share = S.mode === 'daily' ? `MANDATE Daily ${S.daily.key}: ${E.dailyScore} points · "${E.title}" · legacy ${E.score}/100` : '';
   app.innerHTML = `<div class="screen setup"><div class="wrap fadein" style="max-width:900px">
     <div class="label">${esc(E.date)} · ${esc({ lost: 'Defeated at the polls', ousted: 'Removed by your party', confidence: 'Lost the confidence of parliament', resigned: 'Resigned', retired: 'Stepped down', crisis: E.crisisSuccess ? 'Crisis resolved' : 'Crisis unresolved', daily: 'Daily Mandate complete' }[E.reason] || '')}</div>
-    <h1 style="margin:6px 0 22px">The verdict of history</h1>
+    <h1 style="margin:6px 0 18px">${S.mode === 'campaign' ? 'Your time is up' : 'The verdict of history'}</h1>
+    ${rec ? `<div class="card tenure-hero"><div class="label">Time in office</div><div class="big">${tenureLong(rec.r.months)}</div>
+      <p class="muted" style="margin:6px 0 0">${rec.isBest ? `<span class="chip good">New personal best</span> ${rec.prevBest ? `Beats your previous record of ${tenureLong(rec.prevBest)} on ${DIFF_NAME[rec.r.diff]}.` : `Your first record on ${DIFF_NAME[rec.r.diff]}.`}` : `Your record on ${DIFF_NAME[rec.r.diff]} is ${tenureLong(rec.prevBest)}. This premiership ranks ${rec.rank} of ${rec.of}.`}</p></div>` : ''}
     <div class="card legacy-hero">${ring(E.score)}<div><div class="label">Legacy</div><h2 style="margin:4px 0 6px">${esc(E.title)}</h2><p class="muted" style="margin:0">${esc(E.sub)}</p>
       ${S.mode === 'crisis' ? `<p style="margin:10px 0 0"><span class="chip ${E.crisisSuccess ? 'good' : 'bad'}">${E.crisisSuccess ? 'Goal met' : 'Goal missed'}</span> <span class="xs">${esc(S.crisis.goal)}</span></p>` : ''}
       ${S.mode === 'daily' ? `<p style="margin:10px 0 0"><b class="num" style="font-size:22px">${E.dailyScore}</b> <span class="muted">points today</span></p>` : ''}</div></div>

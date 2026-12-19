@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.2.0 — survival (2026-12-19)
+The goal is now to stay in power as long as possible (owner's direction).
+- **Threat score** (`politics.js → threat`): party loyalty, polls, approval, years in office, sacked ministers,
+  recent Commons defeats, less a honeymoon. Shown as **Your position** (Secure / Uneasy / Under threat / On the
+  brink) with its reasons.
+- **Leadership challenges come from pressure** (`game.js → challengeChance`): monthly chance rises steeply above
+  threat 42; a rival is the most ambitious, least loyal minister or backbencher. No challenge in the first 6
+  months, within 6 months of the last, or 3 months after an election win. Contest odds follow the threat level.
+- **Confidence votes are survivable** with a working majority (MPs rarely vote down their own government); they
+  were lost 94% of the time.
+- Voter and party fatigue now grow with total years in office, not the term number.
+- **Records:** time in office is the score; personal bests per difficulty, a top-3 on the title screen, "New
+  personal best" on the end screen. Top bar shows time in office.
+- Titles: The Fallen Leader only for short careers; The Great Survivor from 5½ years; new The Shooting Star.
+- Balance (1,200 careers): Standard median 50 months (was 170), Relaxed 74, Brutal 25; 89% end with the party
+  removing the PM; good play lasts about twice as long as poor play.
+
 ## 0.1.1 (2026-12-19)
 - App logo: a seal with a serif M (gold centre, echoing the wordmark's gold A) inside 60 tick marks, one for
   each month of a term. Full icon set: SVG, 192/512 PNG, maskable for Android, a full-bleed Apple touch icon

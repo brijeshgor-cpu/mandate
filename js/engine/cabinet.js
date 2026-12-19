@@ -84,8 +84,7 @@ export function cabinetTick(s, r) {
     cands.push({ ev: 'dyn-scandal', p: scandal, m: p.id });
     if (p.rel < 40) cands.push({ ev: 'dyn-leak', p: (40 - p.rel) / 40 * (100 - p.loy) / 100 * 0.05, m: p.id });
     if (p.rel < 25 && p.amb > 50) cands.push({ ev: 'dyn-resign-threat', p: 0.04, m: p.id });
-    if (s.ind.loyalty < 38 && p.amb > 68 && p.loy < 55 && s.turn - (s.lastChallenge ?? -99) > 12)
-      cands.push({ ev: 'dyn-challenge', p: 0.05 * (38 - s.ind.loyalty) / 8 * (p.amb / 80) * (p.pop / 55), m: p.id });
+    // Leadership challenges are decided in game.js from the overall threat level (challengeCheck).
     if (p.rel > 75 && ap < 42) cands.push({ ev: 'dyn-defends', p: 0.03, m: p.id });
   }
   const a = minister(s, 'chancellor'), b = r.pick(Object.keys(ROLES).filter(x => x !== 'chancellor').map(x => minister(s, x)));

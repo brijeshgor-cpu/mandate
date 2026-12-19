@@ -298,3 +298,23 @@ svg.i { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-widt
 
 a.btn { text-decoration: none; color: inherit; }
 .title .emblem { width: 76px; height: 76px; border-radius: 18px; margin-bottom: 18px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+
+/* Survival: your position, records, time in office */
+.position { margin-top: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 14px 16px; display: grid; gap: 8px; }
+.position .pos-top { display: flex; justify-content: space-between; align-items: baseline; }
+.position .pos-top b { font-family: var(--serif); font-weight: 500; font-size: 20px; }
+.position .pos-bar { height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.position .pos-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--good), var(--warn) 55%, var(--bad)); background-size: 300px 100%; }
+.position.good .pos-top b { color: var(--good); } .position.warn .pos-top b { color: var(--warn); } .position.bad .pos-top b { color: var(--bad); }
+.position.bad { border-color: color-mix(in srgb, var(--bad) 45%, var(--border)); }
+.position .pos-why { font-size: 14px; color: var(--ink-2); }
+.position .pos-rec { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13.5px; color: var(--ink-3); }
+.position .pos-rec b { color: var(--ink); }
+.tenure-hero { text-align: left; margin-bottom: 16px; }
+.tenure-hero .big { font-family: var(--serif); font-size: clamp(34px, 8vw, 52px); line-height: 1.1; margin-top: 4px; }
+.title .records { margin-top: 22px; max-width: 420px; }
+.title .records .label { color: #9AA3B2; margin-bottom: 6px; }
+.title .rec { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.08); }
+.title .rec .n { color: var(--gold-2); font-weight: 700; }
+.title .rec small { display: block; color: #8A93A3; font-size: 12.5px; }
+.title .rec .t { font-variant-numeric: tabular-nums; color: #EDEAE2; }
