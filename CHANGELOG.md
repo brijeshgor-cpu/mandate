@@ -1,6 +1,9 @@
 # Changelog
 
 ## 0.1.1 (2026-12-19)
+- Budget sliders drag smoothly: moving one no longer rebuilds the screen (which replaced the slider under your
+  finger on iPhone); only its value, the amount and the projection update, at most once per frame. Larger
+  thumbs and a gold fill track. (Player feedback.)
 - Decisions are clearer: options sit under a "Your decision · choose one of N" heading, each a lettered card (A–D)
   with a radio dot; tapping selects, and a Confirm button commits, so one stray tap can't make a decision.
   The minister's pick is labelled "Minister's advice". (Player feedback: the options didn't read as choices.)

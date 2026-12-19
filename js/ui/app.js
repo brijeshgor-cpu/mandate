@@ -434,11 +434,11 @@ function budgetPanel() {
   return `<div class="grid g2">
     <div class="card">${Object.keys(LIMITS).map(k => {
       const [lo, hi, step] = LIMITS[k]; const d = b[k] - S.budget[k];
-      return `<div class="slider"><div class="top"><label for="b-${k}"><b>${BUDGET_LABEL[k]}</b> <span class="xs">${unit(k)}</span></label><span class="num"><b>${round1(b[k])}</b> ${Math.abs(d) > 0.01 ? `<span class="delta ${(k.includes('Tax') ? d < 0 : d > 0) ? 'up' : 'down'}">${signed(d)}</span>` : ''}</span></div>
-        ${editing ? `<input type="range" id="b-${k}" data-k="${k}" min="${lo}" max="${hi}" step="${step}" value="${b[k]}">` : `<div class="bar"><i style="width:${(b[k] - lo) / (hi - lo) * 100}%"></i></div>`}
-        <span class="xs">${k.includes('Tax') ? '' : fmtBn(S.econ.gdp * b[k] / 100) + ' a year'}</span></div>`;
+      return `<div class="slider"><div class="top"><label for="b-${k}"><b>${BUDGET_LABEL[k]}</b> <span class="xs">${unit(k)}</span></label><span class="num" id="bv-${k}"><b>${round1(b[k])}</b> ${Math.abs(d) > 0.01 ? `<span class="delta ${(k.includes('Tax') ? d < 0 : d > 0) ? 'up' : 'down'}">${signed(d)}</span>` : ''}</span></div>
+        ${editing ? `<input type="range" id="b-${k}" data-k="${k}" min="${lo}" max="${hi}" step="${step}" value="${b[k]}" style="--p:${((b[k] - lo) / (hi - lo) * 100).toFixed(1)}%">` : `<div class="bar"><i style="width:${(b[k] - lo) / (hi - lo) * 100}%"></i></div>`}
+        <span class="xs" id="ba-${k}">${k.includes('Tax') ? '' : fmtBn(S.econ.gdp * b[k] / 100) + ' a year'}</span></div>`;
     }).join('')}</div>
-    <div class="stack">
+    <div class="stack" id="b-side">
       <div class="card"><h3>${editing ? 'Projected next year' : 'This year'}</h3><div class="proj" style="margin-top:10px"><div><span class="label">Revenue</span><b>${fmtBn(P.revenue)}</b></div><div><span class="label">Spending</span><b>${fmtBn(P.spending)}</b></div><div><span class="label">${P.deficit >= 0 ? 'Deficit' : 'Surplus'}</span><b class="${P.deficitPct > 5 ? 'down' : ''}">${pct1(Math.abs(P.deficitPct))}</b></div><div><span class="label">Debt</span><b>${Math.round(P.debtRatio)}%</b></div></div>
         <p class="xs" style="margin-top:10px">A projection: the economy will respond over the coming months, and spending reaches services gradually.</p></div>
       ${editing ? `<div class="card pc"><h3>What the Treasury expects</h3>
@@ -603,12 +603,31 @@ app.addEventListener('click', async ev => {
   }
 });
 
+// Update only what a slider changes, never the slider itself, so dragging stays smooth (iOS drops a
+// drag if its element is replaced). The side column is rebuilt at most once per frame.
+let budgetFrame = 0;
+function updateBudgetLive(k) {
+  const b = ui.budget, d = b[k] - S.budget[k];
+  const v = document.getElementById('bv-' + k);
+  if (v) v.innerHTML = `<b>${round1(b[k])}</b> ${Math.abs(d) > 0.01 ? `<span class="delta ${(k.includes('Tax') ? d < 0 : d > 0) ? 'up' : 'down'}">${signed(d)}</span>` : ''}`;
+  const a = document.getElementById('ba-' + k);
+  if (a && !k.includes('Tax')) a.textContent = fmtBn(S.econ.gdp * b[k] / 100) + ' a year';
+  if (budgetFrame) return;
+  budgetFrame = requestAnimationFrame(() => {
+    budgetFrame = 0;
+    const side = document.getElementById('b-side');
+    if (!side) return;
+    const tmp = document.createElement('div'); tmp.innerHTML = budgetPanel();
+    const fresh = tmp.querySelector('#b-side'); if (fresh) side.innerHTML = fresh.innerHTML;
+  });
+}
+
 app.addEventListener('input', ev => {
   const el = ev.target;
   if (el.matches('input[type=range][data-k]') && ui.budget) {
     ui.budget[el.dataset.k] = +el.value;
-    const y = scrollY; render(); scrollTo(0, y);
-    document.getElementById(el.id)?.focus();
+    el.style.setProperty('--p', ((el.value - el.min) / (el.max - el.min) * 100).toFixed(1) + '%');
+    updateBudgetLive(el.dataset.k);
   }
   if (el.id === 'f-name' && ui.setup) ui.setup.name = el.value;
   if (el.id === 'f-party' && ui.setup) ui.setup.party = el.value;
