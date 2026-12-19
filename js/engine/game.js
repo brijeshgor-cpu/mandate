@@ -11,6 +11,7 @@ import { initSurvival, survivalTick, threat, raise, turning, spendPC, gainPC, co
 import { LIB, processPending, pickRandomEvent, renderEvent, resolveEvent, applyFx, whoPick } from './events.js';
 import { makeNews, roundupNews } from './news.js';
 import { satireTick } from './wit.js';
+import { initConfidence, meters, logImpact, monthTick } from './confidence.js';
 import { snap, legacyParts, legacyTitle, assessment } from './legacy.js';
 import { LIBRARY } from '../data/scenarios/index.js';
 
@@ -49,6 +50,7 @@ export function startTerm(s, ids) {
   if (s.term > 1) s.honeymoon = 5;
   const news = newsOf(s);
   if (s.term === 1) news(`${s.pm.name} enters office promising "${MANIFESTO.find(m => m.id === ids[0])?.label.toLowerCase()}"`, 'gov', 0.6);
+  if (!s.conf) initConfidence(s);
   beginMonth(s);
 }
 
@@ -77,7 +79,9 @@ export function beginMonth(s) {
     if (ev) { const ctx = { region: r.pick(REGIONS) }; if (ev.who) ctx.m = whoPick(s, ev, r); s.queue.push({ id: ev.id, ctx }); }
   }
   s.queue.forEach(q => { if (!q.ctx.region) q.ctx.region = r.pick(REGIONS); });
-  s.phase = isBudgetMonth(s) ? 'budget' : s.queue.length ? 'brief' : 'quiet';
+  s.phase = s.queue.length ? 'brief' : 'quiet';
+  // The budget is the Chancellor's job now: it happens off stage, and its effect shows on the meters.
+  if (isBudgetMonth(s)) { const before = meters(s); const q = s.phase; submitBudget(s, chancellorBudget(s)); s.phase = q; logImpact(s, before, "The Chancellor's budget"); }
   s.updated = Date.now();
 }
 
@@ -86,7 +90,9 @@ export function currentEvent(s) { const q = s.queue[s.qi]; return q ? renderEven
 export function choose(s, idx) {
   const r = rng(s), D = Dof(s), news = newsOf(s);
   const item = s.queue[s.qi];
+  const before = meters(s);
   const res = resolveEvent(s, r, D, item, idx, news, (act, ctx, result, o) => doAct(s, act, ctx, result, o));
+  res.meters = logImpact(s, before, res.title);
   s.outcome = res;
   if (s.phase === 'brief') s.phase = 'outcome';
   if (s.ended) s.phase = 'ended';
@@ -122,6 +128,7 @@ export function endMonth(s) {
   for (const k of IND_KEYS) note(s, k, s.ind[k] - s.diag.monthStart.ind[k] - s.log.filter(l => l.t === s.turn && l.k === k).reduce((a, l) => a + l.d, 0), 'Monthly drift towards underlying conditions');
   roundupNews(s, r, news, prevVi);
   satireTick(s, news, prevVi);
+  monthTick(s);
   s.history.push({ t: s.turn, ind: Object.fromEntries(IND_KEYS.map(k => [k, Math.round(s.ind[k])])), svc: Object.fromEntries(SVC_KEYS.map(k => [k, Math.round(s.svc[k])])), g: round1(s.econ.growth), i: round1(s.econ.inflation), u: round1(s.econ.unemployment), d: Math.round(s.econ.debtRatio), def: round1(s.econ.deficitPct), vg: round1(s.vi.gov), vo: round1(s.vi.opp), cred: Math.round(s.cred), res: round1(s.econ.reserves) });
   s.turn++; s.termTurn++;
   s.developments = s.developments.filter(d => s.turn - d.t <= 3);
@@ -335,6 +342,18 @@ function budgetControversy(s, b) {
   return clamp(c, 0, 1);
 }
 
+// What a sensible Chancellor does each year without being asked: steady the deficit, spend a little when
+// there is room. (The player no longer sets the budget.)
+export function chancellorBudget(s) {
+  const b = { ...s.budget };
+  const adj = (k, d) => { b[k] = clamp(b[k] + d, LIMITS[k][0], LIMITS[k][1]); };
+  const d = projectBudget(s, b).deficitPct;
+  if (d > 3.5) { adj('incomeTax', 0.5); adj('welfare', -0.2); }
+  else if (d < 1.5) { adj('health', 0.3); adj('education', 0.2); adj('infrastructure', 0.2); }
+  else { adj('health', 0.1); adj('infrastructure', 0.1); }
+  return b;
+}
+
 export function submitBudget(s, b) {
   const r = rng(s), news = newsOf(s), D = Dof(s);
   for (const k in LIMITS) b[k] = clamp(Math.round(b[k] / LIMITS[k][2]) * LIMITS[k][2], LIMITS[k][0], LIMITS[k][1]);
@@ -527,8 +546,9 @@ export function retire(s) { endCareer(s, 'retired'); }
 function consecutiveWins(s) { let n = 0, best = 0; for (const t of s.termRecords) { n = t.result === 'won' || t.result === 'minority' ? n + 1 : 0; best = Math.max(best, n); } return best; }
 
 export function dailyScore(s, L = legacyParts(s)) {
-  const I = s.ind;
-  return Math.round(clamp(L.score * 0.5 + (I.approval + I.economy + I.services + I.stability + I.loyalty + I.influence) / 6 * 0.5) * 10);
+  // Daily Mandate: the average of the four confidence meters at the end of the year, out of 990.
+  const m = meters(s);
+  return Math.round((m.cabinet + m.backbench + m.media + m.public) / 4 * 10);
 }
 
 export function provisionalLegacy(s) { const L = legacyParts(s); const [title, sub] = legacyTitle(s, L, null); return { ...L, title, sub }; }

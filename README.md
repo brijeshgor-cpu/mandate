@@ -5,7 +5,8 @@
 *A political survival comedy. Running a country is easy. Keeping your job is harder.*
 
 A political strategy game in plain HTML, CSS and JavaScript. You lead a fictional country through monthly briefings,
-budgets, reshuffles, crises and elections. Every country, party, politician and publication is invented.
+reshuffles, crises and elections, and try to keep four groups on side: your Cabinet, your Backbenchers, the
+Media and the Public. Every country, party, politician and publication is invented.
 
 ## Run it
 

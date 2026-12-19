@@ -7,7 +7,7 @@ import { initCabinet, refillBench } from './cabinet.js';
 import { initFactions, votingIntention, seatsFrom } from './politics.js';
 import { initSurvival, seedCrises, seedRival } from './survival.js';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export function newState(o) {
   const seed = (o.seed ?? Math.floor(Math.random() * 2 ** 32)) >>> 0;

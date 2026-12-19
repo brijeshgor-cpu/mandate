@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.0.0 — four confidence meters (2026-12-19)
+*Survival, not government management.*
+- **Four confidence meters replace the six indicators:** Cabinet, Backbenchers, Media and Public, each starting at
+  69% for every new Prime Minister. Tap a meter to see its mood, history and every recent decision or monthly
+  development that moved it, with the change (▲ / ▼). Outcome cards list the change to each meter.
+- **Each meter carries its own threat:** a hostile Cabinet leads to an ultimatum or coup, angry Backbenchers to a
+  challenge or confidence vote, a lost Public to defeat at the election, and a hostile Media drags the others down.
+  The end screen names the final straw.
+- **The budget is gone from play.** The Chancellor sets it automatically each year; the economy and public services
+  still run in the background and are felt through the meters. The Treasury and Legacy tabs are removed; Career
+  shows time in office, the meters over time, promises, defining decisions and elections.
+- **Leadership status label replaced** by a red warning line, shown only when your position is genuinely dangerous,
+  so the header never contradicts the meters.
+- **Crisis Mode goals** are now meter targets; the Daily Mandate score is the average final meter × 10 (up to 990).
+- **Engine unchanged underneath:** the meters are a view on the survival engine, so the survival curve holds.
+  4,000 careers each: survive 6 months 84.0 / 82.9%, 1 year 78.8 / 77.9%, 18 months 75.6 / 74.7%, 2 years
+  70.4 / 69.0% (dev / validation), mean 3.9 / 3.8 years.
+- Saves from 1.x load and continue (meters start from 69% at the point of loading). Help guide rewritten.
+
 ## 1.4.0 — political survival comedy (2026-12-19)
 *A political survival comedy. Running a country is easy. Keeping your job is harder.*
 - **Scenario library rewritten and expanded:** 318 scenarios (was 203) and 73 storylines (was 45), about 60% comic,

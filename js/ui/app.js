@@ -11,8 +11,9 @@ import { spark, lineChart, hemicycle, ring } from './charts.js';
 import * as store from './store.js';
 import { statusQuip, comicSummary, shareText } from '../engine/wit.js';
 import { personaOf } from '../data/personas.js';
+import { METERS, meters, moodWord, meterRead, extremes, ENDING_METER, tone as mtone } from '../engine/confidence.js';
 
-const VERSION = '1.4.0';
+const VERSION = '2.0.0';
 const app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const initials = n => esc(String(n).split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase());
@@ -25,6 +26,7 @@ const I = {
   cabinet: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.4 6-5.4s5.4 2 6 5.4"/><circle cx="17.5" cy="9" r="2.4"/><path d="M16 14.6c2.6.1 4.4 1.9 5 4.6"/>',
   treasury: '<path d="M4 10h16M6 10v8M10 10v8M14 10v8M18 10v8M3 21h18M12 3l9 5H3z"/>',
   news: '<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2"/><path d="M7 9h7M7 12.5h7M7 16h4"/>',
+  career: '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>',
   legacy: '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   back: '<path d="M15 5l-7 7 7 7"/>',
@@ -167,12 +169,12 @@ function renderManifestoScreen() {
 
 // ---------- game shell ----------
 function renderGame() {
-  const views = { office: renderOffice, cabinet: renderCabinet, treasury: renderTreasury, news: renderNews, legacy: renderLegacy };
+  const views = { office: renderOffice, cabinet: renderCabinet, news: renderNews, career: renderCareer };
   if (!views[view]) view = 'office';
   const d = dateOf(S);
-  const badge = { treasury: S.phase === 'budget', office: ['brief', 'preelection', 'campaign', 'quiet'].includes(S.phase) && view !== 'office' };
+  const badge = { office: ['brief', 'preelection', 'campaign', 'quiet'].includes(S.phase) && view !== 'office' };
   app.innerHTML = `<div class="shell">
-    <nav class="nav" aria-label="Sections">${[['office', 'Office'], ['cabinet', 'Cabinet'], ['treasury', 'Treasury'], ['news', 'News'], ['legacy', 'Legacy']].map(([k, l]) => `<button data-a="nav" data-v="${k}" ${view === k ? 'aria-current="page"' : ''}>${icon(k)}<span>${l}</span>${badge[k] ? '<i class="badge"></i>' : ''}</button>`).join('')}</nav>
+    <nav class="nav" aria-label="Sections">${[['office', 'Office'], ['cabinet', 'Cabinet'], ['news', 'News'], ['career', 'Career']].map(([k, l]) => `<button data-a="nav" data-v="${k}" ${view === k ? 'aria-current="page"' : ''}>${icon(k)}<span>${l}</span>${badge[k] ? '<i class="badge"></i>' : ''}</button>`).join('')}</nav>
     <header class="topbar"><div class="in">
       <span class="brand">MAND<b>A</b>TE</span>
       <span class="chip party-chip"><span class="party-dot"></span>${esc(S.party.name)}</span>
@@ -190,16 +192,6 @@ const tenureLong = m => { const y = Math.floor(m / 12), mo = m % 12; return [y ?
 const tenureShort = m => { const y = Math.floor(m / 12), mo = m % 12; return y ? `${y}y ${mo}m` : `${mo}m`; };
 
 // ---------- office ----------
-function indicatorTiles() {
-  const prev = S.history[S.history.length - 1]?.ind || null;
-  return `<div class="inds">${IND_KEYS.map(k => {
-    const v = S.ind[k], d = prev ? v - prev[k] : 0;
-    const cls = Math.abs(d) < 0.5 ? 'flat' : d > 0 ? 'up' : 'down';
-    return `<div class="ind" title="${esc(IND_LABEL[k])}"><span class="k">${esc(IND_LABEL[k])}</span><span class="v">${Math.round(v)}<span class="d ${cls}">${Math.abs(d) < 0.5 ? '' : signed(d, 0)}</span></span><div class="bar ${tone(v)}"><i style="width:${v}%"></i></div></div>`;
-  }).join('')}</div>
-  <div class="strip"><span>Treasury reserves <b>${fmtBn(S.econ.reserves)}</b></span><span>Majority <b>${G.majority(S) > 0 ? G.majority(S) : 'none (' + S.parl.gov + ' seats)'}</b></span><span>Voting intention <b>${Math.round(S.vi.gov)}%</b> vs ${esc(S.opp.name)} <b>${Math.round(S.vi.opp)}%</b></span></div>
-`;
-}
 // The survival dashboard: time in office, personal best and leadership status, with the
 // reasons behind it one tap away. Qualitative only: no probabilities of removal.
 const WORDS = {
@@ -216,19 +208,17 @@ function survivalHeader() {
   const crises = V.crises.filter(c => c.stage >= 1).sort((a, b) => b.stage - a.stage);
   const cc = G.cabinetConfidence(S);
   const m = (label, word, tone2, pct) => `<div class="sm"><span>${label}</span><b class="${tone2}">${word}</b>${pct !== undefined ? `<div class="bar ${tone2}"><i style="width:${Math.max(3, pct)}%"></i></div>` : ''}</div>`;
-  return `<details class="surv ${t.tone}" id="surv" ${ui.survOpen ? 'open' : ''}>
+  return `<details class="surv ${t.rank >= 3 ? t.tone : ""}" id="surv" ${ui.survOpen ? 'open' : ''}>
     <summary>
       <div class="tio"><span class="label">Time in office</span><b>${S.turn ? tenureLong(S.turn) : 'First month'}</b><small>${best ? (beat ? '<span class="chip good">New personal best</span>' : `Personal best: ${tenureLong(best.months)}`) : 'Your first premiership'}${V.lameDuck ? ' · <span class="chip">Standing down</span>' : ''}</small></div>
-      <div class="lead"><span class="label">Leadership</span><b>${esc(t.level)}</b><span class="segs" aria-hidden="true">${G.STATUS.map((x, i) => `<i class="${i <= t.rank ? 'on' : ''}"></i>`).join('')}</span><small class="more">${ui.survOpen ? 'Hide' : 'Why?'}</small></div>
+      <div class="lead"><small class="more">${ui.survOpen ? 'Hide' : 'What’s going on?'}</small></div>
       <p class="quip">${esc(statusQuip(S, t))}</p>
+      ${t.rank >= 3 && t.why[0] ? `<p class="danger">${esc(t.why[0])}</p>` : ''}
     </summary>
     <div class="surv-body">
       <ul class="why">${why.map(w => `<li>${esc(w)}</li>`).join('')}</ul>
       <div class="sms">
         ${m('Political capital', `${Math.round(V.pc)} · ${WORDS.pc(V.pc, D.pcMax)}`, V.pc >= D.pcMax * 0.3 ? 'good' : V.pc >= 8 ? 'warn' : 'bad', V.pc / D.pcMax * 100)}
-        ${m('Backbenches', WORDS.bb[V.bbStage], V.bbStage <= 1 ? 'good' : V.bbStage <= 2 ? 'warn' : 'bad')}
-        ${m('Cabinet', WORDS.cab(cc), cc >= 45 ? 'good' : cc >= 32 ? 'warn' : 'bad')}
-        ${m('Credibility', WORDS.cred(S.cred), S.cred >= 46 ? 'good' : S.cred >= 32 ? 'warn' : 'bad')}
         ${m('Fatigue', WORDS.fat(V.fatigue), V.fatigue < 22 ? 'good' : V.fatigue < 35 ? 'warn' : 'bad')}
       </div>
       ${crises.length ? `<div class="crises">${crises.map(c => `<span class="chip ${c.stage >= 4 ? 'bad' : c.stage >= 2 ? 'warn' : ''}">${esc(G.CRISIS_AREAS[c.area].label)} · ${esc(G.STAGES[c.stage].toLowerCase())}</span>`).join('')}</div>` : ''}
@@ -237,8 +227,31 @@ function survivalHeader() {
   </details>`;
 }
 
+// The four confidence meters. Tap one to see what moved it.
+const MCOL = { cabinet: '#8E5BB5', backbench: '#2F7FC1', media: '#C77A2B', public: '#3E9A62' };
+function meterGrid() {
+  const m = meters(S), H = S.conf?.hist || [], prev = H.length > 1 ? H[H.length - 2] : null;
+  return `<div class="meters">${METERS.map(x => {
+    const v = m[x.k], d = prev ? Math.round(v - prev[x.k]) : 0;
+    return `<button class="meter ${mtone(v)}" data-a="meter" data-v="${x.k}" aria-label="${esc(x.label)} ${Math.round(v)} percent">
+      <span class="mk">${esc(x.label)}</span><span class="mv">${Math.round(v)}%${d ? `<i class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'}${Math.abs(d)}</i>` : ''}</span>
+      <span class="mw">${esc(moodWord(v))}</span><span class="bar ${mtone(v)}"><i style="width:${v}%"></i></span></button>`;
+  }).join('')}</div>`;
+}
+function meterSheet(k) {
+  const x = METERS.find(m => m.k === k), v = meters(S)[k];
+  const H = S.conf?.hist || [], log = [...(S.conf?.log[k] || [])].reverse().slice(0, 12);
+  return `<div class="msheet"><div class="row between"><div><span class="label">${esc(x.label)}</span><h2 style="margin:2px 0 0">${esc(moodWord(v))}</h2></div><b class="mbig ${mtone(v)}">${Math.round(v)}%</b></div>
+    <div class="bar ${mtone(v)}" style="margin:10px 0"><i style="width:${v}%"></i></div>
+    <p class="mread">${esc(meterRead(k, v))}</p>
+    ${H.length > 2 ? lineChart([{ label: x.label, color: MCOL[k], values: H.map(h => h[k]) }], { min: 0, max: 100, ticks: [0, 50, 100], h: 140, xLabel: i => monthShort(H[i]?.t ?? 0) }) : ''}
+    <h3 style="margin-top:14px">Recent impact</h3>
+    ${log.length ? `<div class="impacts">${log.map(l => `<div class="imp"><span class="chip ${l.d > 0 ? 'good' : 'bad'}">${l.d > 0 ? '▲ +' : '▼ '}${l.d}</span><span class="ih">${esc(l.h)}</span><span class="xs">${esc(monthShort(l.t))}</span></div>`).join('')}</div>` : '<p class="muted">Nothing has moved this yet. Your decisions will show here.</p>'}
+    <button class="btn ghost" style="margin-top:12px" data-a="closesheet">Close</button></div>`;
+}
+
 function renderOffice() {
-  return `${S.mode === 'campaign' ? survivalHeader() : ''}${indicatorTiles()}
+  return `${S.mode === 'campaign' ? survivalHeader() : ''}${meterGrid()}
   <div class="office-grid">
     <div>${mainCard()}</div>
     <aside class="stack">${sideColumn()}</aside>
@@ -249,11 +262,7 @@ function mainCard() {
   const p = S.phase;
   if (p === 'brief' || (p === 'campaign' && !S.outcome)) return briefingCard();
   if (p === 'outcome' || (p === 'campaign' && S.outcome)) return outcomeCard();
-  if (p === 'budget') return `<div class="card fadein"><div class="meta row"><span class="chip gold">Budget day</span></div><h2 style="margin:8px 0 10px">The annual budget</h2>
-    <p>Once a year the Chancellor presents the budget: taxes and departmental spending for the next twelve months. Changes take months to reach the front line, and big ones need parliament’s support.</p>
-    <p class="muted">${esc(G.minister(S, 'chancellor')?.name || 'The Chancellor')} is waiting in the Treasury.</p>
-    <div class="row" style="margin-top:14px"><button class="btn primary" data-a="nav" data-v="treasury">Open the budget</button><button class="btn" data-a="keepbudget">Keep the current budget</button></div></div>`;
-  if (p === 'quiet') return `<div class="card fadein"><h2 style="margin-bottom:10px">A quiet month in ${esc(S.country.capital)}</h2><p class="muted">No crisis demands your attention. A good moment to review your cabinet or the public finances.</p><button class="btn primary" data-a="proceed">Continue to next month</button></div>`;
+  if (p === 'quiet') return `<div class="card fadein"><h2 style="margin-bottom:10px">A quiet month in ${esc(S.country.capital)}</h2><p class="muted">No crisis demands your attention. A good moment to check on your cabinet, or simply to enjoy it while it lasts.</p><button class="btn primary" data-a="proceed">Continue to next month</button></div>`;
   if (p === 'preelection') return electionBrief();
   if (p === 'manifesto') return `<div class="card"><button class="btn primary" data-a="nav" data-v="office">Choose a manifesto</button></div>`;
   return `<div class="card"><p>Nothing to do. <button class="btn" data-a="proceed">Continue</button></p></div>`;
@@ -312,7 +321,7 @@ function outcomeCard() {
     ${o.vote ? `<div class="vote"><span class="chip ${o.vote.pass ? 'good' : 'bad'}">${o.vote.pass ? 'Passed' : 'Defeated'}</span><span class="num">Ayes ${o.vote.ayes} · Noes ${o.vote.noes}${o.vote.rebels ? ` · ${o.vote.rebels} rebels` : ''}</span></div>` : ''}
     ${o.text ? `<p>${esc(o.text.trim())}</p>` : ''}
     ${camp ? `<div class="chg"><span>Campaign momentum</span><b class="${camp.d >= 0 ? 'up' : 'down'}">${camp.d >= 0 ? 'Gaining' : 'Losing'}</b></div>` : ''}
-    ${main.length ? `<div class="changes">${main.map(line).join('')}</div>` : '<p class="muted">No immediate change. Some effects take time to appear.</p>'}
+    ${o.meters && Object.keys(o.meters).length ? `<div class="changes">${METERS.filter(x => o.meters[x.k]).map(x => `<div class="chg"><span>${esc(x.label)}</span><b class="${o.meters[x.k] > 0 ? 'up' : 'down'}">${o.meters[x.k] > 0 ? '▲ +' : '▼ '}${o.meters[x.k]}</b></div>`).join('')}</div>` : '<p class="muted">No immediate change in confidence. Some effects take time to appear.</p>'}
     ${fac.length ? `<details><summary class="xs">Party reaction</summary><div class="changes">${fac.map(c => `<div class="chg"><span>${esc(c.label)}</span><b class="${c.d > 0 ? 'up' : 'down'}">${c.d > 0 ? 'Pleased' : 'Unhappy'}</b></div>`).join('')}</div></details>` : ''}
     <p class="xs">Not every consequence is visible yet.</p>
     <button class="btn primary" data-a="${S.phase === 'campaign' ? 'campnext' : 'proceed'}">${S.phase === 'campaign' ? (last ? 'Go to the polls' : 'Next campaign decision') : last ? 'End the month' : 'Next briefing'}</button>
@@ -323,9 +332,9 @@ function sideColumn() {
   const devs = S.developments.slice(-4).reverse();
   const news = S.news.slice(0, 4);
   const mani = G.manifestoDefs(S);
-  return `${devs.length ? `<div class="card"><h3 style="margin-bottom:6px">Recent developments</h3><div class="list">${devs.map(d => `<div class="dev"><b>${esc(d.text)}</b>${d.changes?.length ? `<div class="xs">${d.changes.slice(0, 3).map(c => `${esc(c.label)} ${c.money ? '' : signed(c.d, 0)}`).join(' · ')}</div>` : ''}</div>`).join('')}</div></div>` : ''}
+  return `${devs.length ? `<div class="card"><h3 style="margin-bottom:6px">Recent developments</h3><div class="list">${devs.map(d => `<div class="dev"><b>${esc(d.text)}</b></div>`).join('')}</div></div>` : ''}
   <div class="card"><div class="row between"><h3>Headlines</h3><button class="btn ghost xs" data-a="nav" data-v="news">All news</button></div><div class="list">${news.map(headlineHTML).join('') || '<p class="muted">The press is waiting.</p>'}</div></div>
-  <div class="card"><div class="row between"><h3>Manifesto</h3><button class="btn ghost xs" data-a="nav" data-v="legacy">Details</button></div>
+  <div class="card"><div class="row between"><h3>Manifesto</h3><button class="btn ghost xs" data-a="nav" data-v="career">Details</button></div>
     <div class="stack" style="margin-top:8px">${mani.map(m => { const v = m.measure(S) * 100; return `<div><div class="row between xs"><span style="color:var(--ink)">${esc(m.label)}</span><span>${Math.round(v)}%</span></div><div class="bar ${v >= 99 ? 'good' : v > 40 ? 'warn' : 'bad'}"><i style="width:${v}%"></i></div></div>`; }).join('')}</div></div>`;
 }
 const headlineHTML = n => `<div class="headline ${n.kind === 'satire' ? 'satire' : ''}"><span class="src"><span class="dot" style="background:${n.tone > 0.15 ? 'var(--good)' : n.tone < -0.15 ? 'var(--bad)' : 'var(--ink-3)'}"></span>${esc(n.outlet)} · ${esc(monthShort(n.t))}</span><span class="h">${esc(n.h)}</span></div>`;
@@ -349,7 +358,7 @@ function electionBrief() {
     </div>
     <div class="grid g2" style="margin-top:16px">
       <div><h3>Manifesto record</h3><div class="stack" style="margin-top:8px">${b.manifesto.map(m => `<div><div class="row between xs"><span style="color:var(--ink)">${esc(m.label)}</span><span>${m.p >= 0.999 ? 'Delivered' : Math.round(m.p * 100) + '%'}</span></div><div class="bar ${m.p >= 0.999 ? 'good' : m.p > 0.4 ? 'warn' : 'bad'}"><i style="width:${m.p * 100}%"></i></div></div>`).join('')}</div></div>
-      <div><h3>The economy</h3><div class="proj" style="margin-top:8px"><div><span class="label">Growth</span><b>${pct1(b.economy.growth)}</b></div><div><span class="label">Inflation</span><b>${pct1(b.economy.inflation)}</b></div><div><span class="label">Jobless</span><b>${pct1(b.economy.unemployment)}</b></div><div><span class="label">Debt</span><b>${Math.round(b.economy.debtRatio)}%</b></div></div>
+      <div><h3>Confidence going into the campaign</h3>${meterGrid()}
         <p class="xs" style="margin-top:10px">Opposition strength: ${Math.round(b.opp.strength)} / 100 under ${esc(b.opp.leader)}.</p></div>
     </div>
     ${b.achievements.length ? `<h3 style="margin-top:16px">Defining decisions</h3><div class="list">${b.achievements.map(d => `<div class="xs"><b style="color:var(--ink)">${esc(d.title)}</b> · ${esc(d.choice)}</div>`).join('')}</div>` : ''}
@@ -385,7 +394,7 @@ function renderElection() {
       <p class="decl" style="margin-top:12px">${lastDecl}</p>
     </div>
     ${E.done ? `<div class="card fadein" style="margin-top:16px"><div class="proj"><div style="background:transparent"><span class="label">Vote share</span><b>${round1(le.vi.gov)}%</b></div><div style="background:transparent"><span class="label">${esc(S.opp.name)}</span><b>${round1(le.vi.opp)}%</b></div><div style="background:transparent"><span class="label">Others</span><b>${round1(le.vi.oth)}%</b></div><div style="background:transparent"><span class="label">Seats change</span><b>${signed(le.seats.gov - le.prevGov, 0)}</b></div></div>
-      <button class="btn gold" style="margin-top:14px" data-a="afterelection">${le.result === 'lost' ? 'See your legacy' : 'Form a government'}</button></div>`
+      <button class="btn gold" style="margin-top:14px" data-a="afterelection">${le.result === 'lost' ? 'See how it ended' : 'Form a government'}</button></div>`
       : `<div class="row" style="margin-top:16px"><button class="btn" style="color:#EDEAE2;border-color:#2E4260;background:transparent" data-a="skipcount">Skip to the result</button></div>`}
   </div></div>`;
   if (!E.done && !E.timer) {
@@ -405,7 +414,7 @@ function renderEnd() {
   const rec = store.addRecord(S);
   if (got.length) setTimeout(() => toasts(got.map(a => `Achievement unlocked: ${a.name}`)), 400);
   const st = E.stats || {};
-  const share = S.mode === 'daily' ? `MANDATE Daily ${S.daily.key}: ${E.dailyScore} points · "${E.title}" · legacy ${E.score}/100` : S.mode === 'campaign' ? shareText(S, rec) : '';
+  const share = S.mode === 'daily' ? `MANDATE Daily ${S.daily.key}: ${E.dailyScore} points · "${E.title}"` : S.mode === 'campaign' ? shareText(S, rec) : '';
   const campaign = S.mode === 'campaign';
   const who = { ousted_cab: `${E.successor} led a cabinet-backed challenge and won.`, ousted_bb: `${E.successor} rallied the backbenches and won the leadership contest.`, confidence: `Parliament withdrew its confidence, and ${E.successor} formed a government.`, lost: `The voters chose ${E.successor || 'the opposition'}.`, lost_conf: 'A lost confidence vote forced an election, and the voters chose change.', stooddown: 'You kept your promise and handed over at the election.' }[E.detail] || '';
   const ach = store.ACHIEVEMENTS.filter(a => a.check(S, { best: rec?.prevBest || 0 }));
@@ -419,7 +428,7 @@ function renderEnd() {
         <div><dt>Reason for departure</dt><dd>${esc(E.why || '')}</dd></div>
         <div><dt>Elections won</dt><dd>${st.elections ?? 0}</dd></div>
         <div><dt>Leadership challenges survived</dt><dd>${st.challengesWon ?? 0}</dd></div>
-        <div><dt>Legacy score</dt><dd>${E.score}/100</dd></div>
+        ${ENDING_METER[E.detail] ? `<div><dt>The final straw</dt><dd>${esc(METERS.find(x => x.k === ENDING_METER[E.detail]).label)}</dd></div>` : ''}
       </dl>
       <div class="end-actions"><button class="btn primary" data-a="again">Start new career</button><button class="btn" data-a="records">View career records</button></div>
     </div>
@@ -428,17 +437,31 @@ function renderEnd() {
       ${E.factors?.length ? `<h4>Turning points</h4><ol class="tps">${E.factors.map(f => `<li>${esc(f)}</li>`).join('')}</ol>` : ''}
       ${ach.length ? `<h4>Milestones this career</h4><div class="row" style="flex-wrap:wrap;gap:6px">${ach.map(a => `<span class="chip gold">${esc(a.name)}</span>`).join('')}</div>` : ''}</div>`
     : `<div class="label">${esc(E.date)} · ${esc(E.why || '')}</div><h1 style="margin:6px 0 18px">The verdict of history</h1>`}
-    <div class="card legacy-hero">${ring(E.score)}<div><div class="label">Legacy</div><h2 style="margin:4px 0 6px">${esc(E.title)}</h2><p class="muted" style="margin:0">${esc(E.sub)}</p>
+    ${!campaign ? `<div class="card"><div class="label">History's verdict</div><h2 style="margin:4px 0 6px">${esc(modeVerdict(E)[0])}</h2><p class="muted" style="margin:0">${esc(modeVerdict(E)[1])}</p>
       ${S.mode === 'crisis' ? `<p style="margin:10px 0 0"><span class="chip ${E.crisisSuccess ? 'good' : 'bad'}">${E.crisisSuccess ? 'Goal met' : 'Goal missed'}</span> <span class="xs">${esc(S.crisis.goal)}</span></p>` : ''}
-      ${S.mode === 'daily' ? `<p style="margin:10px 0 0"><b class="num" style="font-size:22px">${E.dailyScore}</b> <span class="muted">points today</span></p>` : ''}</div></div>
-    <div class="card"><h3>Historical assessment</h3><p style="font-family:var(--serif);font-size:18px;line-height:1.55;margin-top:10px">${esc(E.text)}</p></div>
-    <div class="grid g2" style="margin-top:16px">
-      <div class="card"><h3>How the legacy score was built</h3><div class="stack" style="margin-top:10px">${Object.entries(E.parts).map(([k, v]) => `<div><div class="row between xs"><span style="color:var(--ink)">${esc(PART_LABEL[k])}</span><span>${Math.round(v)}</span></div><div class="bar ${tone(v)}"><i style="width:${v}%"></i></div></div>`).join('')}</div><p class="xs" style="margin-top:10px">50 means the country is where you found it. Popularity and election wins are not part of the score.</p></div>
-      <div class="card"><h3>The country, then and now</h3><table class="cmp" style="margin-top:8px"><thead><tr><th></th><th>Took office</th><th>Left office</th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r[0])}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table></div>
-    </div>
+      ${S.mode === 'daily' ? `<p style="margin:10px 0 0"><b class="num" style="font-size:22px">${E.dailyScore}</b> <span class="muted">points today</span></p>` : ''}</div>` : ''}
+    <div class="card"><h3>Confidence when you left</h3>${endMeters()}</div>
     ${share ? `<div class="card"><h3>Share your result</h3><pre class="share-card" id="share-text">${esc(share)}</pre><button class="btn" data-a="copyshare">Copy</button></div>` : ''}
     <div class="sticky-actions"><button class="btn" data-a="home">Title screen</button><button class="btn primary" data-a="${campaign ? 'again' : 'new'}" data-mode="${esc(S.mode === 'crisis' ? 'crisis' : 'campaign')}">${campaign ? 'Start new career' : 'New career'}</button></div>
   </div></div>`;
+}
+
+// Crisis and Daily runs have a fixed length, so the verdict reads the meters, not the career length.
+function modeVerdict(E) {
+  const m = meters(S), v = METERS.map(x => m[x.k]), avg = v.reduce((a, b) => a + b, 0) / 4, lo = Math.min(...v);
+  const low = METERS[v.indexOf(lo)].label;
+  if (ENDING_METER[E.detail]) return ['Removed before the end', `The ${METERS.find(x => x.k === ENDING_METER[E.detail]).label.toLowerCase()} got you first.`];
+  if (lo >= 60) return ['The Safe Pair of Hands', 'Everyone is still speaking to you. Nobody quite knows how.'];
+  if (avg >= 60 && lo >= 45) return ['The Steady Hand', 'No disasters, and nobody plotting. Openly.'];
+  if (lo < 25) return ['Survived, Technically', `You made it to the end. The ${low.toLowerCase()} would rather you hadn't.`];
+  if (avg < 45) return ['Hanging On', 'Still in the building, but only just.'];
+  return ['The Juggler', 'Some groups happy, some plotting, nobody sure what happens next.'];
+}
+
+function endMeters() {
+  const m = meters(S), H = S.conf?.hist || [];
+  return `<div class="stack" style="margin-top:10px">${METERS.map(x => `<div><div class="row between"><span>${esc(x.label)}</span><b class="${mtone(m[x.k])}">${Math.round(m[x.k])}% · ${esc(moodWord(m[x.k]))}</b></div><div class="bar ${mtone(m[x.k])}"><i style="width:${m[x.k]}%"></i></div></div>`).join('')}</div>
+    ${H.length > 2 ? `<div style="margin-top:12px">${lineChart(METERS.map(x => ({ label: x.label, color: MCOL[x.k], values: H.map(h => h[x.k]) })), { min: 0, max: 100, ticks: [0, 50, 100], h: 170, xLabel: i => monthShort(H[i]?.t ?? 0) })}</div>` : ''}`;
 }
 
 // ---------- career records ----------
@@ -455,14 +478,13 @@ function renderRecords() {
       ${tile('Average premiership', tenureLong(Math.round(st.avg)), `${st.careers} career${st.careers === 1 ? '' : 's'}`)}
       ${tile('Total time in office', tenureLong(st.total))}
       ${tile('Most elections won', st.elections?.elections || 0, who(st.elections))}
-      ${tile('Highest legacy', st.legacy ? st.legacy.legacy + '/100' : '–', who(st.legacy))}
       ${tile('Most challenges survived', st.challenges?.challengesWon || 0, who(st.challenges))}
       ${tile('Most promises delivered', st.pledges?.pledges || 0, who(st.pledges))}
       ${tile('Highest approval', st.approval ? st.approval.peakApproval + '%' : '–', who(st.approval))}
       ${tile('Best economic recovery', st.recovery?.recovery ? '+' + st.recovery.recovery + ' pts' : '–', who(st.recovery))}
       ${tile('Most common exit', esc(st.common?.reason || '–'), st.common ? `${st.common.n} of ${st.careers}` : '')}
     </div>
-    <div class="card" style="margin-top:16px"><h3>Ten longest premierships</h3><div class="lb">${st.top.map((r, i) => `<div class="lbr"><span class="n">${i + 1}</span><span class="who"><b>${esc(r.pm)}</b><small><span class="party-dot" style="background:${esc(r.colour || '#888')}"></span>${esc(r.party)}</small></span><span class="t"><b>${tenureLong(r.months)}</b><small>${r.elections || 0} election${r.elections === 1 ? '' : 's'} won · legacy ${r.legacy ?? '–'} · ${esc(r.why || r.how || '')}</small></span></div>`).join('')}</div></div>`}
+    <div class="card" style="margin-top:16px"><h3>Ten longest premierships</h3><div class="lb">${st.top.map((r, i) => `<div class="lbr"><span class="n">${i + 1}</span><span class="who"><b>${esc(r.pm)}</b><small><span class="party-dot" style="background:${esc(r.colour || '#888')}"></span>${esc(r.party)}</small></span><span class="t"><b>${tenureLong(r.months)}</b><small>${r.elections || 0} election${r.elections === 1 ? '' : 's'} won · ${esc(r.why || r.how || '')}</small></span></div>`).join('')}</div></div>`}
     <div class="card" style="margin-top:16px"><h3>Milestones</h3><p class="xs">Unlocked once, across all careers. They never make the next career easier.</p><div class="achs">${store.ACHIEVEMENTS.map(a => `<div class="ach ${have[a.id] ? 'on' : ''}"><b>${esc(a.name)}</b><small>${esc(a.desc)}</small>${have[a.id] ? `<small class="by">${esc(have[a.id].pm)}</small>` : ''}</div>`).join('')}</div></div>
   </div></div>`;
 }
@@ -503,60 +525,6 @@ function reshuffleSheet(role) {
     <div>${cands.map(p => `<div class="cand"><span class="avatar">${initials(p.name)}</span><div><b>${esc(p.name)}</b> ${p.role ? `<span class="chip">${esc(ROLES[p.role].label)}</span>` : p.grudge ? '<span class="chip bad">Grudge</span>' : ''}<div class="mini-attrs"><span>Competence ${p.comp}</span><span>Loyalty ${p.loy}</span><span>Ambition ${p.amb}</span><span>Integrity ${p.integ}</span><span>${leanLabel(p.lean)}</span></div>${persLine(p, true)}</div><button class="btn" data-a="appoint" data-role="${role}" data-v="${esc(p.id)}">${p.role ? 'Swap' : 'Appoint'}</button></div>`).join('')}</div>`;
 }
 
-// ---------- treasury ----------
-function renderTreasury() {
-  const e = S.econ, H = S.history.slice(-36);
-  const st = (label, val, key, color, note = '') => `<div class="card stat"><span class="label">${label}</span><b>${val}</b>${key ? spark(H.map(h => h[key]), color) : ''}${note ? `<span class="xs">${note}</span>` : ''}</div>`;
-  const nextBudget = (() => { let t = S.turn; while (t % 12 !== 3 || t === 0) t++; const m = (S.startMonth + t) % 12; return `${MONTHS[m]} ${S.startYear + Math.floor((S.startMonth + t) / 12)}`; })();
-  return `<div class="sec-h" style="margin-top:4px"><h2>Treasury</h2><span class="xs">Figures in billions of crowns, annual rates</span></div>
-  <div class="stats">
-    ${st('GDP growth', pct1(e.growth), 'g', 'var(--good)')}
-    ${st('Inflation', pct1(e.inflation), 'i', 'var(--warn)')}
-    ${st('Unemployment', pct1(e.unemployment), 'u', 'var(--bad)')}
-    ${st('National debt', Math.round(e.debtRatio) + '% of GDP', 'd', 'var(--info)', fmtBn(e.debt))}
-    ${st(e.deficit >= 0 ? 'Budget deficit' : 'Budget surplus', pct1(Math.abs(e.deficitPct)) + ' of GDP', 'def', 'var(--gold)', fmtBn(Math.abs(e.deficit)) + ' a year')}
-    ${st('Treasury reserves', fmtBn(e.reserves), 'res', 'var(--gold)', 'Pays for emergencies; beyond it, you borrow')}
-  </div>
-  <div class="grid g2" style="margin-top:16px">
-    <div class="card"><h3>Government finances</h3><table class="cmp" style="margin-top:8px"><tbody>
-      <tr><td>Revenue</td><td>${fmtBn(e.revenue)}</td></tr><tr><td>Spending</td><td>${fmtBn(e.spending)}</td></tr><tr><td>of which debt interest</td><td>${fmtBn(e.interest)}</td></tr>
-      <tr><td>Ongoing commitments from decisions</td><td>${fmtBn(S.commitments.reduce((a, c) => a + c.bn, 0))}</td></tr><tr><td>GDP</td><td>${fmtBn(e.gdp)}</td></tr>
-      <tr><td>Central bank rate</td><td>${pct1(e.rate)}</td></tr><tr><td>Average cost of government borrowing</td><td>${pct1(e.avgRate)}</td></tr>
-      <tr><td>Business confidence</td><td>${Math.round(e.confidence)}</td></tr></tbody></table>
-      ${e.premium > 1 ? `<p class="xs" style="margin-top:10px;color:var(--bad)">Markets are charging a risk premium of ${round1(e.premium)} points on new borrowing.</p>` : ''}</div>
-    <div class="card"><h3>Economy over time</h3>${H.length > 1 ? lineChart([{ label: 'Growth', color: 'var(--good)', values: H.map(h => h.g) }, { label: 'Inflation', color: 'var(--warn)', values: H.map(h => h.i) }, { label: 'Unemployment', color: 'var(--bad)', values: H.map(h => h.u) }], { min: Math.min(-2, ...H.map(h => Math.min(h.g, h.i))), max: Math.max(10, ...H.map(h => Math.max(h.i, h.u))), ticks: [0, 5, 10], h: 180, xLabel: i => monthShort(H[i]?.t ?? 0) }) : '<p class="muted">History builds up month by month.</p>'}</div>
-  </div>
-  <div class="sec-h"><h2>${S.phase === 'budget' ? 'Budget day' : 'The budget'}</h2><span class="xs">${S.phase === 'budget' ? 'Set taxes and spending for the year' : 'Next budget: ' + nextBudget}</span></div>
-  ${budgetPanel()}`;
-}
-function budgetPanel() {
-  const editing = S.phase === 'budget';
-  if (editing && !ui.budget) ui.budget = { ...S.budget };
-  const b = editing ? ui.budget : S.budget;
-  const rv = editing ? G.budgetReview(S, b) : null;
-  const P = rv ? rv.P : G.projectBudget(S, b);
-  const unit = k => (k === 'incomeTax' || k === 'corpTax' ? '% rate' : '% of GDP');
-  return `<div class="grid g2">
-    <div class="card">${Object.keys(LIMITS).map(k => {
-      const [lo, hi, step] = LIMITS[k]; const d = b[k] - S.budget[k];
-      return `<div class="slider"><div class="top"><label for="b-${k}"><b>${BUDGET_LABEL[k]}</b> <span class="xs">${unit(k)}</span></label><span class="num" id="bv-${k}"><b>${round1(b[k])}</b> ${Math.abs(d) > 0.01 ? `<span class="delta ${(k.includes('Tax') ? d < 0 : d > 0) ? 'up' : 'down'}">${signed(d)}</span>` : ''}</span></div>
-        ${editing ? `<input type="range" id="b-${k}" data-k="${k}" min="${lo}" max="${hi}" step="${step}" value="${b[k]}" style="--p:${((b[k] - lo) / (hi - lo) * 100).toFixed(1)}%">` : `<div class="bar"><i style="width:${(b[k] - lo) / (hi - lo) * 100}%"></i></div>`}
-        <span class="xs" id="ba-${k}">${k.includes('Tax') ? '' : fmtBn(S.econ.gdp * b[k] / 100) + ' a year'}</span></div>`;
-    }).join('')}</div>
-    <div class="stack" id="b-side">
-      <div class="card"><h3>${editing ? 'Projected next year' : 'This year'}</h3><div class="proj" style="margin-top:10px"><div><span class="label">Revenue</span><b>${fmtBn(P.revenue)}</b></div><div><span class="label">Spending</span><b>${fmtBn(P.spending)}</b></div><div><span class="label">${P.deficit >= 0 ? 'Deficit' : 'Surplus'}</span><b class="${P.deficitPct > 5 ? 'down' : ''}">${pct1(Math.abs(P.deficitPct))}</b></div><div><span class="label">Debt</span><b>${Math.round(P.debtRatio)}%</b></div></div>
-        <p class="xs" style="margin-top:10px">A projection: the economy will respond over the coming months, and spending reaches services gradually.</p></div>
-      ${editing ? `<div class="card pc"><h3>What the Treasury expects</h3>
-        ${rv.pros.length ? `<ul>${rv.pros.map(x => `<li><span class="up">+</span>${esc(x)}</li>`).join('')}</ul>` : ''}
-        ${rv.cons.length ? `<ul>${rv.cons.map(x => `<li><span class="down">−</span>${esc(x)}</li>`).join('')}</ul>` : ''}
-        ${!rv.pros.length && !rv.cons.length ? '<p class="muted">No significant changes.</p>' : ''}
-        <p class="xs">${rv.controversy > 0.15 ? `Needs a parliamentary vote: ${rv.controversy > 0.5 ? 'a serious rebellion is likely' : 'some MPs may rebel'}.` : 'Uncontroversial: no rebellion expected.'}</p>
-        <div class="row" style="margin-top:6px"><button class="btn primary" data-a="submitbudget">Present to parliament</button><button class="btn" data-a="resetbudget">Reset</button></div></div>` : ''}
-      ${S.commitments.length ? `<div class="card"><h3>Commitments from decisions</h3><div class="list">${S.commitments.slice(0, 8).map(c => `<div class="row between xs"><span style="color:var(--ink)">${esc(c.why.split(':')[0])}</span><span>${fmtBn(c.bn)}/yr · ${c.months} mo left</span></div>`).join('')}</div></div>` : ''}
-    </div></div>`;
-}
-
-// ---------- news ----------
 function renderNews() {
   const H = S.history.slice(-60);
   const ga = groupApprovals(S);
@@ -575,26 +543,27 @@ function renderNews() {
   </div>`;
 }
 
-// ---------- legacy ----------
-function renderLegacy() {
-  const L = G.provisionalLegacy(S);
-  const H = S.history;
+// ---------- career ----------
+function renderCareer() {
+  const H = S.conf?.hist || [], ex = extremes(S);
+  const best = store.bestFor(S.difficulty, S.id);
   const mani = G.manifestoDefs(S);
-  const big = [...S.decisions].sort((a, b) => b.impact - a.impact).slice(0, 10).sort((a, b) => a.t - b.t);
-  const refs = S.termRecords.map(t => ({ i: Math.max(0, H.findIndex(h => h.t >= t.end - 1)), label: 'Election' }));
-  return `<div class="sec-h" style="margin-top:4px"><h2>Legacy</h2><span class="xs">Provisional: history is still being written</span></div>
-  <div class="card legacy-hero">${ring(L.score)}<div><div class="label">If you left office today</div><h2 style="margin:4px 0 6px">${esc(L.title)}</h2><p class="muted">${esc(L.sub)}</p>
-    ${S.mode === 'campaign' && !['campaign', 'preelection'].includes(S.phase) ? `<div class="row"><button class="btn" data-a="stepdown">Step down</button>${G.canCallEarly(S) ? '<button class="btn" data-a="early">Call an early election</button>' : ''}</div>` : ''}</div></div>
-  <div class="grid g2" style="margin-top:16px">
-    <div class="card"><h3>Legacy components</h3><div class="stack" style="margin-top:10px">${Object.entries(L.parts).map(([k, v]) => `<div><div class="row between xs"><span style="color:var(--ink)">${esc(PART_LABEL[k])}</span><span>${Math.round(v)}</span></div><div class="bar ${tone(v)}"><i style="width:${v}%"></i></div></div>`).join('')}</div></div>
-    <div class="card"><h3>Manifesto progress</h3><div class="stack" style="margin-top:10px">${mani.map(m => { const v = m.measure(S) * 100; return `<div><div class="row between"><b style="font-size:15px">${esc(m.label)}</b><span class="chip ${v >= 99 ? 'good' : v > 40 ? 'warn' : 'bad'}">${v >= 99 ? 'Delivered' : Math.round(v) + '%'}</span></div><div class="xs">${esc(m.detail)}</div><div class="bar ${v >= 99 ? 'good' : v > 40 ? 'warn' : 'bad'}" style="margin-top:4px"><i style="width:${v}%"></i></div></div>`; }).join('')}</div></div>
+  const big = [...S.decisions].sort((a, b) => b.impact - a.impact).slice(0, 8).sort((a, b) => a.t - b.t);
+  const tile = (l, v, c = '') => `<div class="ctile"><span class="label">${l}</span><b class="${c}">${v}</b></div>`;
+  return `<div class="sec-h" style="margin-top:4px"><h2>Your premiership</h2><span class="xs">${esc(S.pm.name)} · ${esc(S.party.name)}</span></div>
+  <div class="ctiles">
+    ${tile('Time in office', S.turn ? tenureLong(S.turn) : 'First month')}
+    ${tile('Personal best', best ? tenureLong(best.months) : 'None yet')}
+    ${tile('Most fragile', `${esc(ex.weak.label)} ${Math.round(ex.weak.v)}%`, mtone(ex.weak.v))}
+    ${tile('Strongest', `${esc(ex.strong.label)} ${Math.round(ex.strong.v)}%`, mtone(ex.strong.v))}
   </div>
-  <div class="card" style="margin-top:16px"><h3>The nation over time</h3>${H.length > 1 ? lineChart([{ label: 'Approval', color: 'var(--gold)', values: H.map(h => h.ind.approval) }, { label: 'Economy', color: 'var(--good)', values: H.map(h => h.ind.economy) }, { label: 'Public services', color: 'var(--info)', values: H.map(h => h.ind.services) }, { label: 'Stability', color: 'var(--ink-3)', values: H.map(h => h.ind.stability), dash: true }], { h: 240, w: innerWidth >= 900 ? 1100 : 640, xLabel: i => monthShort(H[i]?.t ?? 0), refs }) : '<p class="muted">History builds up month by month.</p>'}</div>
+  <div class="card" style="margin-top:16px"><h3>Confidence over time</h3>${H.length > 1 ? lineChart(METERS.map(x => ({ label: x.label, color: MCOL[x.k], values: H.map(h => h[x.k]) })), { min: 0, max: 100, ticks: [0, 25, 50, 75, 100], h: 220, w: innerWidth >= 900 ? 1100 : 640, xLabel: i => monthShort(H[i]?.t ?? 0) }) : '<p class="muted">The chart fills in month by month.</p>'}</div>
+  ${S.mode === 'campaign' && !['campaign', 'preelection'].includes(S.phase) ? `<div class="row" style="margin-top:16px"><button class="btn danger" data-a="stepdown">Resign</button>${G.canCallEarly(S) ? '<button class="btn" data-a="early">Call an early election</button>' : ''}<button class="btn" data-a="records">Career records</button></div>` : ''}
   <div class="grid g2" style="margin-top:16px">
-    <div class="card"><h3>Defining decisions</h3><div class="timeline">${big.map(d => `<div><span class="xs">${esc(monthShort(d.t))}</span><span><b>${esc(d.title)}</b><br><span class="muted">${esc(d.choice)}</span>${d.passed === false ? ' <span class="chip bad">Defeated</span>' : ''}</span></div>`).join('') || '<p class="muted">No decisions yet.</p>'}</div></div>
-    <div class="card"><h3>Elections</h3>${S.termRecords.length ? `<table class="cmp"><thead><tr><th>Term</th><th>Vote</th><th>Seats</th><th>Promises</th></tr></thead><tbody>${S.termRecords.map(t => `<tr><td>${t.term} · ${t.result === 'won' ? 'Won' : t.result === 'minority' ? 'Hung' : 'Lost'}</td><td>${round1(t.vi.gov)}%</td><td>${t.seats.gov}</td><td>${Math.round(t.manifesto * 100)}%</td></tr>`).join('')}</tbody></table>` : `<p class="muted">Your first general election is due in ${60 - S.termTurn} months.</p>`}
-      <p class="xs" style="margin-top:10px">${S.scandals} scandal${S.scandals === 1 ? '' : 's'} · ${S.challenges} leadership challenge${S.challenges === 1 ? '' : 's'} · credibility ${Math.round(S.cred)}</p></div>
-  </div>`;
+    <div class="card"><h3>Manifesto promises</h3><div class="stack" style="margin-top:10px">${mani.map(m => { const v = m.measure(S) * 100; return `<div class="row between"><span>${esc(m.label)}</span><span class="chip ${v >= 99 ? 'good' : v > 40 ? 'warn' : 'bad'}">${v >= 99 ? 'Kept' : v > 40 ? 'On track' : 'At risk'}</span></div>`; }).join('')}</div></div>
+    <div class="card"><h3>Defining decisions</h3><div class="timeline">${big.map(d => `<div><span class="xs">${esc(monthShort(d.t))}</span><span><b>${esc(d.title)}</b><br><span class="muted">${esc(d.choice)}</span></span></div>`).join('') || '<p class="muted">No decisions yet.</p>'}</div></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h3>Elections</h3>${S.termRecords.length ? `<table class="cmp"><thead><tr><th>Term</th><th>Vote</th><th>Seats</th></tr></thead><tbody>${S.termRecords.map(t => `<tr><td>${t.term} · ${t.result === 'won' ? 'Won' : t.result === 'minority' ? 'Hung' : 'Lost'}</td><td>${round1(t.vi.gov)}%</td><td>${t.seats.gov}</td></tr>`).join('')}</tbody></table>` : `<p class="muted">Your first general election is due in ${60 - S.termTurn} months.</p>`}</div>`;
 }
 
 // ---------- sheets: menu, saves, import/export, diagnostics ----------
@@ -611,6 +580,7 @@ function sheetHTML() {
       ${S.mode === 'campaign' && !['campaign', 'preelection'].includes(S.phase) ? '<button class="btn block danger" data-a="stepdown">Step down as Prime Minister</button>' : ''}
       <button class="btn block ghost" data-a="closesheet">Close</button></div>`;
   } else if (sh.k === 'reshuffle') inner = reshuffleSheet(sh.role);
+  else if (sh.k === 'meter') inner = meterSheet(sh.m);
   else if (sh.k === 'export') inner = `<h2>Export save</h2><p class="muted">Keep this text somewhere safe, or download it as a file. Import it on any device.</p><textarea class="input" id="exp-text" rows="6" readonly style="font:12px ui-monospace,monospace">${esc(store.exportText(S))}</textarea><div class="row" style="margin-top:10px"><button class="btn primary" data-a="copyexport">Copy</button><button class="btn" data-a="download">Download file</button><button class="btn ghost" data-a="closesheet">Close</button></div>`;
   else if (sh.k === 'import') inner = `<h2>Import a save</h2><p class="muted">Choose a save file or paste its text.</p><input type="file" id="imp-file" accept=".json,.txt,application/json" class="input"><textarea class="input" id="imp-text" rows="6" placeholder="Paste save text here" style="margin-top:10px;font:12px ui-monospace,monospace"></textarea><p class="xs" id="imp-err" style="color:var(--bad)"></p><div class="row"><button class="btn primary" data-a="doimport">Import</button><button class="btn ghost" data-a="closesheet">Close</button></div>`;
   else if (sh.k === 'loads') inner = `<h2>Saved careers</h2><div>${store.listSaves().map(x => `<div class="cand"><span class="avatar" style="background:${esc(x.colour)}">${initials(x.pm)}</span><div><b>${esc(x.pm)}</b> <span class="xs">${esc(x.party)}</span><div class="mini-attrs"><span>${esc(x.mode)}</span><span>${esc(x.label || '')}</span><span>${x.ended ? 'Finished' : 'Term ' + x.term}</span></div></div><div class="row"><button class="btn" data-a="continue" data-id="${esc(x.id)}">${x.ended ? 'View' : 'Play'}</button><button class="btn ghost danger" data-a="delsave" data-id="${esc(x.id)}" aria-label="Delete">${icon('close')}</button></div></div>`).join('') || '<p class="muted">No saved careers.</p>'}</div><button class="btn ghost" style="margin-top:10px" data-a="closesheet">Close</button>`;
@@ -639,7 +609,7 @@ function diagHTML() {
 // ---------- events ----------
 function openCareer(s) {
   S = s; ui.budget = null; ui.elec = null; ui.picks = []; screen = 'game';
-  const h = location.hash.slice(1); view = ['office', 'cabinet', 'treasury', 'news', 'legacy'].includes(h) ? h : 'office';
+  const h = location.hash.slice(1); view = ['office', 'cabinet', 'news', 'career'].includes(h) ? h : 'office';
   render(); scrollTo(0, 0);
 }
 // Subtle notes for a new personal best and newly unlocked milestones.
@@ -653,8 +623,10 @@ function milestones() {
 }
 function monthSummary(before) {
   if (!before || !S.history.length || S.ended) return;
-  const a = Math.round(S.ind.approval - before.approval), ec = Math.round(S.ind.economy - before.economy);
-  toast(`${G.dateLabel(S)} · approval ${a >= 0 ? '+' : ''}${a} · economy ${ec >= 0 ? '+' : ''}${ec}`);
+  const H = S.conf?.hist || [], a = H[H.length - 2], b = H[H.length - 1];
+  if (!a || !b) return;
+  const parts = METERS.map(x => [x.label, Math.round(b[x.k] - a[x.k])]).filter(([, d]) => d).map(([l, d]) => `${l} ${d > 0 ? '+' : ''}${d}`);
+  toast(`${G.dateLabel(S)}${parts.length ? ' · ' + parts.join(' · ') : ' · confidence steady'}`);
 }
 
 app.addEventListener('click', async ev => {
@@ -692,10 +664,8 @@ app.addEventListener('click', async ev => {
     case 'campaign': G.beginCampaign(S); persist(); render(); break;
     case 'skipcount': if (ui.elec) { ui.elec.k = 450; ui.elec.done = true; clearInterval(ui.elec.timer); ui.elec.timer = null; } render(); break;
     case 'afterelection': G.afterElection(S); ui.elec = null; ui.picks = []; persist(); render(); scrollTo(0, 0); break;
-    case 'keepbudget': G.submitBudget(S, { ...S.budget }); ui.budget = null; persist(); render(); break;
-    case 'resetbudget': ui.budget = { ...S.budget }; render(); break;
-    case 'submitbudget': { const res = G.submitBudget(S, { ...ui.budget }); ui.budget = null; persist(); toast(res.markets ? 'Budget pulled: markets would not fund it' : res.pass ? 'Budget passed' : `Budget defeated (${res.vote.ayes}–${res.vote.noes})`); view = 'office'; render(); scrollTo(0, 0); break; }
     case 'reshuffle': ui.sheet = { k: 'reshuffle', role: v }; render(); break;
+    case 'meter': ui.sheet = { k: 'meter', m: v }; render(); break;
     case 'appoint': { G.reshuffle(S, t.dataset.role, v); ui.sheet = null; persist(); toast('Reshuffle complete'); render(); break; }
     case 'menu': ui.sheet = { k: 'menu' }; render(); break;
     case 'diag': ui.sheet = { k: 'diag' }; render(); break;
@@ -720,38 +690,14 @@ app.addEventListener('click', async ev => {
   }
 });
 
-// Update only what a slider changes, never the slider itself, so dragging stays smooth (iOS drops a
-// drag if its element is replaced). The side column is rebuilt at most once per frame.
-let budgetFrame = 0;
-function updateBudgetLive(k) {
-  const b = ui.budget, d = b[k] - S.budget[k];
-  const v = document.getElementById('bv-' + k);
-  if (v) v.innerHTML = `<b>${round1(b[k])}</b> ${Math.abs(d) > 0.01 ? `<span class="delta ${(k.includes('Tax') ? d < 0 : d > 0) ? 'up' : 'down'}">${signed(d)}</span>` : ''}`;
-  const a = document.getElementById('ba-' + k);
-  if (a && !k.includes('Tax')) a.textContent = fmtBn(S.econ.gdp * b[k] / 100) + ' a year';
-  if (budgetFrame) return;
-  budgetFrame = requestAnimationFrame(() => {
-    budgetFrame = 0;
-    const side = document.getElementById('b-side');
-    if (!side) return;
-    const tmp = document.createElement('div'); tmp.innerHTML = budgetPanel();
-    const fresh = tmp.querySelector('#b-side'); if (fresh) side.innerHTML = fresh.innerHTML;
-  });
-}
-
 app.addEventListener('toggle', ev => { if (ev.target.id === 'surv') { ui.survOpen = ev.target.open; const m = ev.target.querySelector('.more'); if (m) m.textContent = ui.survOpen ? 'Hide' : 'Why?'; } }, true);
 app.addEventListener('input', ev => {
   const el = ev.target;
-  if (el.matches('input[type=range][data-k]') && ui.budget) {
-    ui.budget[el.dataset.k] = +el.value;
-    el.style.setProperty('--p', ((el.value - el.min) / (el.max - el.min) * 100).toFixed(1) + '%');
-    updateBudgetLive(el.dataset.k);
-  }
   if (el.id === 'f-name' && ui.setup) ui.setup.name = el.value;
   if (el.id === 'f-party' && ui.setup) ui.setup.party = el.value;
 });
 
-addEventListener('hashchange', () => { const h = location.hash.slice(1); if (S && screen === 'game' && ['office', 'cabinet', 'treasury', 'news', 'legacy'].includes(h) && h !== view) { view = h; render(); } });
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if (S && screen === 'game' && ['office', 'cabinet', 'news', 'career'].includes(h) && h !== view) { view = h; render(); } });
 addEventListener('keydown', e => { if (e.key === 'Escape' && ui.sheet) { ui.sheet = null; render(); } });
 
 // ---------- boot ----------

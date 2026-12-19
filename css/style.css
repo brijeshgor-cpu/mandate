@@ -368,3 +368,30 @@ a.btn { text-decoration: none; color: inherit; }
 .plog { margin: 6px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.35; }
 .plog li { margin: 2px 0; }
 .share-card { white-space: pre-wrap; font-family: var(--serif); font-size: 16px; line-height: 1.5; background: var(--surface-2); border-radius: 10px; padding: 14px 16px; margin: 10px 0 12px; }
+
+/* v2.0 the four confidence meters */
+.meters { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 14px 0 16px; }
+@media (min-width: 900px) { .meters { grid-template-columns: repeat(4, 1fr); } }
+.meter { text-align: left; background: var(--surface); border: 1px solid var(--line, rgba(0,0,0,.08)); border-radius: 16px; padding: 14px 14px 12px; display: grid; gap: 4px; cursor: pointer; font: inherit; color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+.meter:hover { border-color: var(--gold); }
+.meter .mk { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+.meter .mv { font-family: var(--serif); font-size: 32px; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.meter .mv i { font-style: normal; font-family: var(--sans); font-size: 12px; margin-left: 6px; vertical-align: middle; }
+.meter .mv i.up { color: var(--good); } .meter .mv i.down { color: var(--bad); }
+.meter .mw { font-size: 13px; color: var(--ink-2); }
+.meter.bad .mv { color: var(--bad); }
+.meter .bar { margin-top: 4px; }
+.msheet .mbig { font-family: var(--serif); font-size: 40px; }
+.msheet .mbig.good { color: var(--good); } .msheet .mbig.warn { color: var(--warn); } .msheet .mbig.bad { color: var(--bad); }
+.mread { background: var(--surface-2); border-radius: 10px; padding: 10px 12px; margin: 6px 0 10px; }
+.impacts { display: grid; gap: 6px; margin-top: 8px; }
+.imp { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; background: var(--surface-2); border-radius: 10px; padding: 8px 10px; }
+.imp .chip { min-width: 54px; justify-content: center; text-align: center; }
+.imp .ih { font-size: 14px; line-height: 1.3; }
+.ctiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+@media (min-width: 900px) { .ctiles { grid-template-columns: repeat(4, 1fr); } }
+.ctile { background: var(--surface); border-radius: 14px; padding: 12px 14px; display: grid; gap: 4px; border: 1px solid var(--line, rgba(0,0,0,.08)); }
+.ctile b { font-family: var(--serif); font-size: 20px; }
+.ctile b.good { color: var(--good); } .ctile b.warn { color: var(--warn); } .ctile b.bad { color: var(--bad); }
+.key { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
+.surv .danger { grid-column: 1 / -1; margin: 6px 0 0; color: var(--bad); font-weight: 600; font-size: 14px; }

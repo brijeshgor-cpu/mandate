@@ -1,5 +1,6 @@
 // Save slots in localStorage: an index of careers plus one key per career.
 // Every call is guarded: storage can be missing or full (private mode, sandboxed frames).
+import { initConfidence } from '../engine/confidence.js';
 import { choosePersona } from '../data/personas.js';
 import { SAVE_VERSION } from '../engine/state.js';
 import { initSurvival } from '../engine/survival.js';
@@ -50,6 +51,9 @@ function migrate(s) {
   if (s.ended && !s.ended.detail) { s.ended.detail = s.ended.reason; s.ended.factors ||= []; s.ended.stats ||= { elections: s.termRecords.filter(t => t.result !== 'lost').length, challengesWon: 0, challenges: s.challenges || 0, pledges: 0, peakApproval: Math.round(s.ind.approval), recovery: 0 }; }
   // v3 (comedy update): every minister gets a personality, chosen from their traits.
   for (const id in s.people || {}) { const p = s.people[id]; if (!p.pers) { let h = 2166136261; for (const ch of id + p.name) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); p.pers = choosePersona(p, () => { h = Math.imul(h ^ (h >>> 15), 2246822507); return (h >>> 0) / 4294967296; }); p.hist ||= {}; } }
+  // v4 (confidence meters): older careers start their meters at 69% from where they are now; the budget is automatic.
+  if (!s.conf && s.ind && !s.ended) initConfidence(s);
+  if (s.phase === 'budget') s.phase = s.queue?.length ? 'brief' : 'quiet';
   s.v = SAVE_VERSION;
   return s;
 }

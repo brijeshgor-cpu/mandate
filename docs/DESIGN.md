@@ -223,3 +223,24 @@ What changed: see `docs/COMEDY.md` (the writing guide and schema) and the 1.4.0 
 the joke is about politicians and institutions, never people in difficulty; the funny option is not always the
 worst and the sensible one sometimes backfires; every option has a real effect; the satire layer reads the
 state and uses its own hash, so text can never change the balance.
+
+## Confidence meters (2.0)
+
+The four meters (`js/engine/confidence.js`) are a **derived view**, not new state the engine reacts to. Each is
+`clamp(69 + raw − base, 1, 99)`, where `raw` is a mix of existing survival inputs and `base` is its value when the
+career started, so every PM starts at 69%:
+
+| Meter | Raw inputs | Linked ending |
+|---|---|---|
+| Cabinet | cabinet confidence (capped), plot stage, rival threat, feud, recent resignations | ultimatum, coup |
+| Backbenchers | party loyalty, backbench unrest and stage, recent Commons defeats | challenge, confidence vote |
+| Media | credibility, recent scandals | none directly; feeds the others through the engine |
+| Public | approval, poll gap to the opposition | election defeat |
+
+Why a view: the survival curve was tuned on the engine (82/78/75/70% at 6/12/18/24 months). Driving removal from
+new meter rules would have meant retuning from scratch; reading the meters from the engine keeps the curve and
+keeps the meters honest, because they fall before the ending they are linked to (checked on simulated endings).
+Every decision logs the change per meter (`logImpact`), and each month logs drift with a reason (`monthTick`).
+
+The budget is set automatically (`chancellorBudget`: tighten when the deficit is over 3.5% of GDP, spend a little
+when under 1.5%), because the game is about staying in power, not running the Treasury. The economy still runs.
