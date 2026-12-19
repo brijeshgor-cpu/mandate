@@ -140,7 +140,7 @@ time when reached (survivors are strong governments); on Brutal 45%.
 Why time weighs so much: without it, a competent government never falls. It is the mechanism that makes
 power temporary; performance decides how long you hold off the inevitable.
 
-## 8c. Survival engine (v1.1)
+## 8c. Survival engine (v1.1–1.2)
 
 v0.2's threat score added 7.5 points per year in office, which made a hard wall (10-year survival 0%) and
 broke the rule that nobody is removed for time alone. v1.1 replaces it with `js/engine/survival.js`.
@@ -168,32 +168,38 @@ they differ in what they cost afterwards).
 **Difficulty** changes inheritance, drift, noise, opposition, tolerance (`tol`), crisis escalation (`esc`),
 challenge appetite (`chal`), capital cap and regeneration. Nothing is time-gated.
 
-**Results** (`test/survival.mjs`, bots across 9 strategies; dev seeds 50,000+, validation seeds 9,000,000+;
-saved in `test/survival-dev.json` and `test/survival-val.json`).
+**The leadership race (v1.2).** Standard is tuned to the owner's reference curve (82% / 77.5% / 74% / 71%
+surviving 6 / 12 / 18 / 24 months). With probability `rival` the runner-up starts with a plot at stage
+`feudStage` and a feud of `feud` points: their plot threshold is pS − feud, their monthly advance gets
++feud/60, a knocked-back plot recovers with chance feud/30, and the PM's contest logit loses feud/10. The feud
+decays by `feudFade` a month, ends on a won contest, and falls 30% if the rival is promoted. Other plots
+can't form before month `settle`. `base` shifts the threat score; `fatigue` scales fatigue growth.
 
-| Standard | Target | v0.1 (1,500) | v0.2 (1,500) | v1.1 dev (2,520) | v1.1 val (2,520) |
-|---|---|---|---|---|---|
-| Mean years | 3–4 | 12.3 | 4.2 | 3.9 | 4.0 |
-| Survive 1 year | 85–95% | 100% | 98.4% | 93.9% | 93.9% |
-| 2 years | 60–75% | 98.8% | 88.6% | 74.7% | 74.0% |
-| 3 years | 40–55% | 97.4% | 73.6% | 54.3% | 54.8% |
-| 5 years | 20–30% | 95.6% | 34.2% | 28.4% | 30.4% |
-| 10 years | 3–8% | 73.8% | 0% | 4.9% | 5.0% |
-| 15 years | < 1% | 47.6% | 0% | 0.4% | 0.2% |
-| Re-election when reached | | 62% | 78% | 47% | 50% |
-| Challenges per career | | 0.08 | 1.4 | 1.56 | 1.61 |
+**Results** (`test/survival.mjs`, 9 bot strategies; dev seeds 50,000+, validation seeds 9,000,000+; saved in
+`test/survival-dev.json` and `test/survival-val.json`).
 
-Other difficulties (dev): Casual mean 6.8 years, 5-year 62%, 10-year 21%; Hard 2.2 years, 1-year 75%,
-5-year 9%; Westminster 1.5 years, 1-year 57%, 5-year 3%. Endings (all difficulties): backbench challenge
-49%, cabinet-backed challenge 23%, general election 14%, election forced by no confidence 12%, resignation
-2%. Standard by strategy (mean years, dev/val): balanced 5.7/5.6, skilled adaptive 5.4/5.8, hints-only
-4.8/5.2, popularity 4.4/4.7, survival 3.8/4.0, services 3.2/3.3, manifesto 3.1/2.9, economy-first 2.8/2.6,
-random 1.7/1.7.
+| Standard | Reference | v0.1 | v0.2 | v1.1 | v1.2 dev | v1.2 val |
+|---|---|---|---|---|---|---|
+| Survive 6 months | 82.4% | — | — | — | 82.9% | 81.4% |
+| 1 year | 77.5% | 100% | 98.4% | 93.9% | 78.1% | 76.8% |
+| 18 months | 73.8% | — | — | — | 75.5% | 74.0% |
+| 2 years | 70.6% | 98.8% | 88.6% | 74.7% | 69.8% | 68.0% |
+| 3 years | | 97.4% | 73.6% | 54.3% | 54.8% | 52.3% |
+| 5 years | | 95.6% | 34.2% | 28.4% | 34.1% | 31.3% |
+| 10 years | | 73.8% | 0% | 4.9% | 6.9% | 6.3% |
+| 15 years | | 47.6% | 0% | 0.4% | 0.8% | 0.6% |
+| Mean tenure | 2 y 11 m | 12.3 y | 4.2 y | 3.9 y | 3.8 y | 3.7 y |
 
-Known issues: validation 5-year survival (30.4%) sits on the top edge of its band and 2- and 3-year
-survival near their upper edges (not re-tuned on validation data); the skilled adaptive bot is only level
-with the balanced one; Casual is generous; the election win rate by ideology varies 43–57% in 1,200-career
-runs (tenure varies only 44–51 months, so probably noise; re-check on a larger sample).
+Other difficulties (dev, survive 1 year / 5 years / mean): Casual 94.5% / 63% / 6.2 y; Hard 62.5% / 16% /
+2.4 y; Westminster 43.8% / 5% / 1.4 y. Endings: backbench challenge 41%, cabinet-backed challenge 25%,
+general election 20%, no-confidence election 11%. Standard by strategy (1 year, 5 years, dev): skilled
+adaptive 89% / 54%, balanced 86% / 55%, popularity 78% / 48%, survival 91% / 35%, random 64% / 1%.
+Contest responses win 45–54% each (no dominant option).
+
+Known gaps: the mean is longer than the reference (3.8 vs 2.9 years). Matching both the 2-year figure and
+that mean would force nearly every career to end in years 2–5 and remove the long tail (the reference
+game reports a record of 157 years), so the survival checkpoints were matched and the mean left. The bots
+can't play as well as a good human, so real players should last longer than these figures.
 
 ## 9. Adding content
 

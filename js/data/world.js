@@ -114,8 +114,12 @@ export const OUTLETS = [
 export const DIFFICULTY = {
   // tol: how much failure the party tolerates · esc: how fast problems escalate · chal: how readily
   // rivals move · pcMax/pcRegen: political capital · opp: how aggressive the opposition is
-  easy:   { label: 'Casual',      start: +6, drift: 0.85, noise: 0.8,  oppBase: 46, tol: 1.1,  esc: 0.85, chal: 0.85, pcMax: 100, pcRegen: 1.2, opp: 0.85, desc: 'Forgiving colleagues, slower crises and more chances to recover.' },
-  normal: { label: 'Standard',    start: 0,  drift: 1.0,  noise: 1.0,  oppBase: 50, tol: 1.0,  esc: 1.0,  chal: 1.0, pcMax: 100, pcRegen: 1.0,  opp: 1.0,  desc: 'Challenging but fair. Most premierships last a few years.' },
-  hard:   { label: 'Hard',        start: -4, drift: 1.1, noise: 1.1,  oppBase: 53, tol: 0.95, esc: 1.1,  chal: 1.1, pcMax: 90,  pcRegen: 0.9, opp: 1.15, desc: 'A weaker inheritance, a stronger opposition and less patience for failure.' },
-  westminster: { label: 'Westminster', start: -6, drift: 1.15, noise: 1.2, oppBase: 55, tol: 0.9, esc: 1.2, chal: 1.25, pcMax: 75, pcRegen: 0.8, opp: 1.3, desc: 'Ruthless rivals, scarce political capital and a party that never forgets.' },
+  // rival/feud/feudFade/feudStage: chance the runner-up in the leadership race starts out organising against
+  // you, how much lower their bar for a plot is, how fast the feud fades each month and how far their plot
+  // has got on day one · base: shifts the threat score · settle: months before other plots can form ·
+  // fatigue: how fast the country tires of you
+  easy:   { label: 'Casual',      start: +4, drift: 0.9,  noise: 0.9,  oppBase: 48, tol: 1.0,  esc: 0.9,  chal: 0.3,  pcMax: 100, pcRegen: 1.1, opp: 0.9,  base: -12, settle: 12, fatigue: 1.0, rival: 0.4,  feud: 45, feudFade: 0.84, feudStage: 3, desc: 'A kinder inheritance and a party willing to give you time.' },
+  normal: { label: 'Standard',    start: 0,  drift: 1.0,  noise: 1.0,  oppBase: 50, tol: 1.0,  esc: 1.0,  chal: 0.35, pcMax: 100, pcRegen: 1.0, opp: 1.0,  base: -8,  settle: 12, fatigue: 1.0, rival: 0.72, feud: 55, feudFade: 0.84, feudStage: 3, desc: 'Survive your leadership rival in the first months and you may last for years.' },
+  hard:   { label: 'Hard',        start: 0, drift: 1.1,  noise: 1.1,  oppBase: 53, tol: 1.0,  esc: 1.1,  chal: 0.4, pcMax: 90,  pcRegen: 0.9, opp: 1.15, base: -9,  settle: 12,  fatigue: 1.1, rival: 0.8, feud: 55, feudFade: 0.86, feudStage: 3, desc: 'Less political capital, a stronger opposition and faster crises.' },
+  westminster: { label: 'Westminster', start: -2, drift: 1.15, noise: 1.2, oppBase: 55, tol: 1.0, esc: 1.2, chal: 0.5, pcMax: 75, pcRegen: 0.8, opp: 1.3, base: -8, settle: 9, fatigue: 1.2, rival: 0.9, feud: 55, feudFade: 0.86, feudStage: 3, desc: 'Ruthless rivals, scarce political capital and a party that never forgets.' },
 };

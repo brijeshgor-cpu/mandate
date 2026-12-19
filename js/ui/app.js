@@ -10,7 +10,7 @@ import { LIBRARY_STATS } from '../data/scenarios/index.js';
 import { spark, lineChart, hemicycle, ring } from './charts.js';
 import * as store from './store.js';
 
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const initials = n => esc(String(n).split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase());

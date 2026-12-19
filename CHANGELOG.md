@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.2.0 — survival curve matched to the reference (2026-12-19)
+Standard is tuned to the owner's reference curve (82% survive six months, 78% a year, 74% eighteen months,
+71% two years).
+- **The leadership race you won:** on most careers the runner-up starts out organising against you
+  (`seedRival`): their plot begins well advanced, needs less discontent to move, their supporters regroup
+  when you knock it back, and the contest leans their way. The feud fades month by month, ends if you beat
+  them in a contest, and weakens if you bring them into a bigger job. Your first months are the most
+  dangerous; survive them and you can last for years.
+- **Settling-in period:** other plots form only after the first months (12 on Standard), so the early danger
+  comes from the rival, not general discontent.
+- New difficulty settings: `base` (threat offset), `settle`, `fatigue`, `rival`, `feud`, `feudFade`,
+  `feudStage`. Casual, Hard and Westminster re-spaced around Standard.
+- Results (10,000 careers each, development / validation seeds), Standard: survive 6 months 82.9 / 81.4%,
+  1 year 78.1 / 76.8%, 18 months 75.5 / 74.0%, 2 years 69.8 / 68.0%, 5 years 34 / 31%, 10 years 6.9 / 6.3%;
+  mean 3.8 / 3.7 years. Year one: Casual 95%, Hard 63%, Westminster 42%.
+- `test/survival.mjs` adds 6- and 18-month survival, exits by quarter, and `--override` for tuning.
+
 ## 1.1.0 — political survival and replayability (2026-12-19)
 Careers now end the way real premierships do: from pressure that builds, not from a clock. Nothing removes
 the PM for time in office alone; the v0.2 "years in office" threat term is gone.

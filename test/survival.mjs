@@ -16,6 +16,8 @@ const SEED0 = SET === 'val' ? 9_000_000 : 50_000; // validation seeds never used
 const MAX = 240;
 const strategies = Object.keys(STRATEGIES);
 const ideologies = ['progressive', 'centreleft', 'centrist', 'centreright', 'conservative'];
+// --override '{"tol":0.9}' changes the --diff difficulty's settings in memory (tuning only)
+const OVR = arg('--override', null); if (OVR && ONLY) Object.assign(G.DIFFICULTY[ONLY], JSON.parse(OVR));
 const diffs = ONLY ? [ONLY] : Object.keys(G.DIFFICULTY || { easy: 1, normal: 1, hard: 1 });
 
 const mani = (s, r, st) => (st === 'random' || st === 'manifesto' || !MANIFESTO_PREF[st]) ? r.shuffle(MANIFESTO.map(m => m.id)).slice(0, 5) : MANIFESTO_PREF[st];
@@ -62,7 +64,7 @@ function summary(rows) {
   const cs = rows.reduce((a, r) => a + (r.crises || 0), 0), cr = rows.reduce((a, r) => a + (r.crisesResolved || 0), 0);
   return {
     n: rows.length, meanYears: f1(mean(m) / 12), medianYears: f1(med(m) / 12),
-    survive1y: pc(rows, r => r.months >= 12), survive2y: pc(rows, r => r.months >= 24), survive3y: pc(rows, r => r.months >= 36),
+    survive6m: pc(rows, r => r.months >= 6), survive1y: pc(rows, r => r.months >= 12), survive18m: pc(rows, r => r.months >= 18), survive2y: pc(rows, r => r.months >= 24), survive3y: pc(rows, r => r.months >= 36),
     fullTerm5y: pc(rows, r => r.months >= 60), survive10y: pc(rows, r => r.months >= 120), survive15y: pc(rows, r => r.months >= 180),
     reachedElection: pc(rows, r => r.elections > 0), reElection: el ? f1(100 * won / el) : null,
     challengesPerCareer: f1(ch / rows.length * 10) / 10, challengeSuccess: ch ? f1(100 * lostCh / ch) : null,
@@ -73,12 +75,14 @@ const t0 = Date.now();
 const res = []; for (let i = 0; i < N; i++) res.push(run(i));
 const by = k => { const o = {}; for (const r of res) (o[r[k]] ||= []).push(r); return o; };
 const hist = {}; for (const r of res) { const y = Math.min(15, Math.floor(r.months / 12)); hist[y] = (hist[y] || 0) + 1; }
+const quarters = {}; for (const r of res) { const q = Math.min(40, Math.floor(r.months / 3)); const k = q * 3 + (r.base === 'ousted' ? '' : ':' + r.reason); quarters[k] = (quarters[k] || 0) + 1; }
 const out = {
   set: SET, careers: N, seconds: f1((Date.now() - t0) / 1000),
   overall: summary(res),
   byDifficulty: Object.fromEntries(Object.entries(by('difficulty')).map(([k, v]) => [k, summary(v)])),
   byStrategy: Object.fromEntries(Object.entries(by('strat')).map(([k, v]) => [STRATEGIES[k].label, summary(v)])),
   standardByStrategy: Object.fromEntries(Object.entries(by('strat')).map(([k, v]) => [STRATEGIES[k].label, summary(v.filter(r => r.difficulty === 'normal'))])),
+  quarters,
   yearsHistogram: Object.fromEntries(Object.entries(hist).map(([y, n]) => [(+y === 15 ? '15+' : y + '–' + (+y + 1)), f1(100 * n / N)])),
   endings: Object.fromEntries(Object.entries(by('reason')).map(([k, v]) => [k, f1(100 * v.length / N)]).sort((a, b) => b[1] - a[1])),
 };

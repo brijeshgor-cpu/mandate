@@ -19,6 +19,18 @@ export function seedCrises(s) {
   for (const area in CRISIS_AREAS) { const p = CRISIS_AREAS[area].pressure(s); if (p > 0.2) { V.crises.push({ area, stage: p > 1.1 ? 3 : p > 0.6 ? 2 : 1, t: 0, peak: 1, held: -1 }); V.crisesStarted++; } }
 }
 
+// The leadership race you won: on harder settings the runner-up starts out organising against you.
+// The feud is a lower bar for their plot; it fades as the party settles, and ends if you win a contest
+// or bring them inside. Survive the first year or two and the danger passes.
+export function seedRival(s, r) {
+  const D = Dof(s), V = s.surv;
+  if (s.mode !== 'campaign' || !D.feud || !r.chance(D.rival ?? 0)) return;
+  const rv = strongestRival(s); if (!rv) return;
+  rv.grudge = true; rv.amb = clamp(rv.amb + 8); rv.rel = clamp((rv.rel ?? 60) - 12);
+  V.feud = D.feud; V.feudPid = rv.id; V.plot = { pid: rv.id, stage: D.feudStage ?? 1, t: 0 };
+  turning(s, `You beat ${rv.name} for the party leadership, and they never accepted it`, 1);
+}
+
 export function initSurvival(s) {
   s.surv = {
     pc: 50, fatigue: 0, bb: 28, bbStage: 0, bbPeak: 0, plot: null, crises: [], crisesStarted: 0, crisesResolved: 0,
@@ -158,7 +170,7 @@ export function threat(s) {
     honeymoon: s.termTurn < 4 ? -(4 - s.termTurn) * 2 / s.term : 0,
   };
   let sum = 0; for (const k in parts) sum += parts[k];
-  const score = clamp(T.base + sum / D.tol);
+  const score = clamp(T.base + (D.base ?? 0) + sum / D.tol);
   const lvl = [...STATUS].reverse().find(l => score >= l[0]);
   return { score, level: lvl[1], tone: lvl[2], rank: STATUS.indexOf(lvl), why: reasons(s, parts, { gap, maj, rv }), parts };
 }
@@ -170,6 +182,7 @@ function reasons(s, P, x) {
   const BB = ['', 'Backbench MPs are criticising the government in public', 'Backbenchers are threatening to vote against legislation', 'Rebel MPs are demanding policy U-turns', 'MPs are openly calling for you to go', 'Backbenchers are collecting names for a leadership challenge'];
   add(P.backbench + P.loyalty * 0.4 + 1, V.bbStage ? BB[V.bbStage] : I.loyalty < 48 ? `Growing dissatisfaction among ${s.party.name} MPs` : '');
   const rv = V.plot && s.people[V.plot.pid];
+  if (V.feud >= 3 && s.people[V.feudPid]) add(3 + V.feud / 3, `${s.people[V.feudPid].name}, who lost the leadership race to you, still has supporters`);
   if (rv) add(P.plot + 3, [, 'Anonymous briefings against you are appearing in the press', `${rv.name} is distancing themselves from government policy`, `Backbench MPs are organising behind ${rv.name}`, `Cabinet ministers are privately discussing replacing you with ${rv.name}`, `${rv.name} has the names to force a contest`][V.plot.stage]);
   for (const role in s.cabinet) { const p = s.people[s.cabinet[role]]; if (p && p.rel < 28) add(4 + (role === 'chancellor' ? 2 : 0), `${p.name}, the ${ROLES[role].label}, is considering resignation`); }
   if (x.gap > 2) add(P.polls, `The ${s.opp.name} leads by ${Math.round(x.gap)} points`);
@@ -194,6 +207,7 @@ export function survivalTick(s, r, news) {
   const D = Dof(s), V = s.surv || initSurvival(s), I = s.ind;
   const campaign = s.mode === 'campaign';
   V.apHist.push(I.approval); if (V.apHist.length > 13) V.apHist.shift();
+  if (V.feud) { V.feud *= D.feudFade ?? 0.93; if (V.feud < 1 || !s.people[V.feudPid]) V.feud = 0; }
   V.peakApproval = Math.max(V.peakApproval, I.approval);
   V.trough = Math.min(V.trough, I.economy); V.recovery = Math.max(V.recovery, I.economy - V.trough);
 
@@ -212,7 +226,7 @@ export function survivalTick(s, r, news) {
   // Leadership fatigue: a little every month, more for controversy, broken trust and stagnation,
   // less when the government is visibly delivering.
   const H = s.history, then = H.length >= 12 ? H[H.length - 12] : null;
-  let df = T.fatBase + (s.term - 1) * 0.12;
+  let df = (T.fatBase + (s.term - 1) * 0.12) * (D.fatigue ?? 1);
   const neg = s.log.filter(l => l.t === s.turn && l.k === 'approval' && l.d < 0 && !/drift/i.test(l.c)).reduce((a, l) => a + l.d, 0);
   df += Math.min(2.5, -neg * 0.12);
   if (s.cred < 42) df += (42 - s.cred) * 0.025;
@@ -262,22 +276,29 @@ export function survivalTick(s, r, news) {
 function plotTick(s, r, D, news, th) {
   const V = s.surv, sc = th.score;
   if (V.lameDuck || s.phase === 'preelection' || s.phase === 'campaign') return;
-  if (s.turn < 3 || (s.term > 1 && s.termTurn < 3) || s.turn - (s.lastChallenge ?? -99) <= 4) return;
   if (V.plot && !s.people[V.plot.pid]) V.plot = null;
+  const feudOn = V.feud > 0 && (!V.plot || V.plot.pid === V.feudPid) && s.people[V.feudPid];
+  if (s.turn < (feudOn ? 1 : D.settle ?? 3) || (s.term > 1 && s.termTurn < 3) || s.turn - (s.lastChallenge ?? -99) <= 4) return;
+  const pS = T.pS - (feudOn ? V.feud : 0);
   if (!V.plot) {
-    if (sc >= T.pS && r.chance(((sc - T.pS) / (100 - T.pS)) * T.plotStart * D.chal)) {
-      const rv = strongestRival(s); if (!rv) return;
+    if (sc >= pS && r.chance(((sc - pS) / (100 - pS)) * T.plotStart * D.chal)) {
+      const rv = feudOn ? s.people[V.feudPid] : strongestRival(s); if (!rv) return;
       V.plot = { pid: rv.id, stage: 1, t: s.turn };
       news(r.pick([`"The PM has to go," says unnamed minister`, `Senior figures privately question ${s.pm.name}'s future`, `Whispers grow about ${s.pm.name}'s leadership`]), 'party', -0.5);
     }
     return;
   }
   const P = V.plot, rv = s.people[P.pid];
+  P.hi = Math.max(P.hi || 0, P.stage);
   if (P.stage >= 5) return;
-  if (sc < T.pS - 4) { if (r.chance(0.3)) { P.stage--; if (P.stage <= 0) { V.plot = null; news('Leadership speculation fades', 'party', 0.3); } } return; }
-  if (sc < T.pS) return;
-  let ch = ((sc - T.pS) / (100 - T.pS)) * T.plotAdv * D.chal + (V.bbStage >= 4 ? 0.15 : 0) + clamp((rv.amb - 60) / 200, -0.1, 0.15);
+  // A defeated leadership rival's supporters are loyal to them, not to you: knock the plot back and
+  // they regroup, until the feud fades or you bring the rival inside.
+  if (feudOn && P.stage < P.hi && r.chance(V.feud / 30)) { P.stage = P.hi; news(`${rv.name}'s supporters regroup`, 'party', -0.3); }
+  if (sc < pS - 4) { if (r.chance(0.3)) { P.stage--; if (P.stage <= 0) { V.plot = null; news('Leadership speculation fades', 'party', 0.3); } } return; }
+  if (sc < pS) return;
+  let ch = ((sc - pS) / (100 - pS)) * T.plotAdv * D.chal + (V.bbStage >= 4 ? 0.15 : 0) + clamp((rv.amb - 60) / 200, -0.1, 0.15);
   if (V.crises.some(c => c.stage >= 5)) ch += 0.2;
+  if (feudOn) ch += V.feud / 60; // the defeated rival's people never stopped organising
   let steps = r.chance(clamp(ch, 0, 0.8)) ? 1 : 0;
   if (steps && sc >= 75 && r.chance(0.4)) steps++; // a sudden collapse of support
   if (!steps) return;
@@ -329,7 +350,7 @@ export function contestChance(s, mod = 0) {
   const p = s.people[V.plot?.pid] || { pop: 55 };
   const gap = s.vi ? s.vi.opp - s.vi.gov : 0;
   const x = (I.loyalty - 45) / 10 + (I.approval - 45) / 15 - gap / 10 + (cabinetConfidence(s) - 45) / 20 - ((V.bb ?? 50) - 55) / 25
-    - (p.pop - 55) / 30 - recent(V.wonAt, s, 24) * 0.3 + T.cBias + mod;
+    - (p.pop - 55) / 30 - recent(V.wonAt, s, 24) * 0.3 - (V.feud && V.plot?.pid === V.feudPid ? V.feud / 10 : 0) + T.cBias + mod;
   return clamp(1 / (1 + Math.exp(-x)), 0.05, 0.9);
 }
 

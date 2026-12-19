@@ -5,7 +5,7 @@ import { IDEOLOGIES, IDEOLOGY_BUDGET_TILT, COUNTRIES, DIFFICULTY, GROUPS, PARTY_
 import { BASE_SPEND, refreshFinances } from './economy.js';
 import { initCabinet, refillBench } from './cabinet.js';
 import { initFactions, votingIntention, seatsFrom } from './politics.js';
-import { initSurvival, seedCrises } from './survival.js';
+import { initSurvival, seedCrises, seedRival } from './survival.js';
 
 export const SAVE_VERSION = 2;
 
@@ -80,7 +80,7 @@ export function newState(o) {
   initCabinet(s, r2); refillBench(s, r2); initFactions(s, r2);
   s.vi = votingIntention(s);
   s.seatsProj = seatsFrom(s, s.vi);
-  initSurvival(s); seedCrises(s); s.dynQ = [];
+  initSurvival(s); seedCrises(s); seedRival(s, r2); s.dynQ = [];
   return s;
 }
 

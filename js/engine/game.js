@@ -187,7 +187,7 @@ function doAct(s, act, ctx, result, o = {}) {
     case 'crisisSack': return doAct(s, 'sack', { ...ctx, m: s.cabinet[CRISIS_AREAS[ctx.area]?.min] }, result);
     case 'whipRemove': s.parl.grudges = (s.parl.grudges || 0) + 1; return '';
     case 'lameduck': if (V) { V.lameDuck = true; V.plot = null; turning(s, 'You promised to stand down before the next election', 1.5); news(`${s.pm.name} to stand down before the next election`, 'party', -0.2); } return '';
-    case 'plotPromote': if (p) { p.rel = clamp(p.rel + 20); p.amb = clamp(p.amb - 4); } return '';
+    case 'plotPromote': if (p) { p.rel = clamp(p.rel + 20); p.amb = clamp(p.amb - 4); if (V && p.id === V.feudPid) V.feud *= 0.7; } return '';
     case 'plotRebuke': {
       if (!p || !V?.plot) return '';
       if (r.chance(clamp(V.pc / 100 + 0.25, 0.2, 0.8))) { V.plot.stage = Math.max(1, V.plot.stage - 1); p.rel = clamp(p.rel - 10); return ` ${p.name} backs off, for now.`; }
@@ -267,7 +267,7 @@ function doAct(s, act, ctx, result, o = {}) {
       s.diag.lastContest = { prob: Math.round(prob * 100), mod: Math.round(mod * 100) / 100, threat: Math.round(threat(s).score), challengerPop: ch.pop };
       if (r.chance(prob)) {
         s.ind.loyalty = clamp(s.ind.loyalty + 3); s.ind.approval = clamp(s.ind.approval + 1);
-        if (V) { V.bb = clamp(V.bb - 12); V.plot = null; V.challengesWon++; V.wonAt.push(s.turn); if (o.cm === 0) gainPC(s, 12); }
+        if (V) { V.bb = clamp(V.bb - 12); V.plot = null; V.feud = 0; V.challengesWon++; V.wonAt.push(s.turn); if (o.cm === 0) gainPC(s, 12); }
         turning(s, `You survived a leadership challenge from ${ch.name}`, 1.5);
         if (p) { p.rel = 15; p.grudge = true; if (p.role) { const role = p.role; const rep = s.bench.map(id => s.people[id]).filter(x => x.id !== p.id).sort((a, b) => b.loy - a.loy)[0]; if (rep) { dismiss(s, role, rep.id, r); s.ind.loyalty = clamp(s.ind.loyalty + 2); } } }
         news(`${s.pm.name} sees off leadership challenge from ${ch.name}`, 'party', 0.6);
