@@ -75,6 +75,7 @@ function renderTitle() {
         <button class="btn" data-a="new" data-mode="daily">Daily Mandate<small>${esc(G.dailyKey())}</small></button>
         ${saves.length ? `<button class="btn" data-a="loads">Saved careers<small>${saves.length}</small></button>` : ''}
         <button class="btn" data-a="import">Import a save</button>
+        <a class="btn" href="help.html">How to play<small>Guide</small></a>
       </div>
     </div>
     <div class="foot"><span>${LIBRARY_STATS.playable} scenarios · ${LIBRARY_STATS.storylines} storylines · all characters fictional</span>
@@ -484,6 +485,7 @@ function sheetHTML() {
       <button class="btn block" data-a="exit">Save and return to title</button>
       <button class="btn block" data-a="export">Export this save</button>
       <button class="btn block" data-a="theme">Theme: ${esc(themeNow())}</button>
+      <a class="btn block" href="help.html">How to play</a>
       ${G.canCallEarly(S) ? '<button class="btn block" data-a="early">Call an early election</button>' : ''}
       ${S.mode === 'campaign' && !['campaign', 'preelection'].includes(S.phase) ? '<button class="btn block danger" data-a="stepdown">Step down as Prime Minister</button>' : ''}
       <button class="btn block ghost" data-a="closesheet">Close</button></div>`;

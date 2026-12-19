@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How to play MANDATE</title>
+<meta name="description" content="The MANDATE player's guide: set up a career, read briefings, run the cabinet and budget, win elections and build a legacy.">
+<meta name="theme-color" content="#0E1A2B">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script>try{const t=localStorage.getItem('mandate:theme');if(t&&t!=='auto')document.documentElement.dataset.theme=t}catch(e){}</script>
+<style>
+  body { background: var(--bg); color: var(--ink); font-family: var(--sans); margin: 0; }
+  .hh { background: var(--navy); color: #EDEAE2; padding: 28px 20px 30px; }
+  .hh .in, main, .toc { max-width: 980px; margin: 0 auto; }
+  .hh .wm { font-family: var(--serif); letter-spacing: .32em; font-size: 15px; }
+  .hh .wm b { color: var(--gold-2); font-weight: 500; }
+  .hh h1 { font-family: var(--serif); font-weight: 500; font-size: clamp(30px, 6vw, 46px); margin: 14px 0 6px; line-height: 1.1; }
+  .hh p { color: #B9C0CC; margin: 0 0 18px; max-width: 620px; line-height: 1.5; }
+  .hh a.btn { background: var(--gold-2); color: var(--navy); border: 0; text-decoration: none; }
+  .toc { padding: 18px 20px 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .toc a { font-size: 14px; font-weight: 600; color: var(--ink-2); text-decoration: none; background: var(--surface-2); border-radius: 999px; padding: 6px 12px; }
+  .toc a:hover { color: var(--ink); }
+  main { padding: 8px 20px 60px; }
+  section { padding-top: 34px; scroll-margin-top: 10px; }
+  h2.hs { font-family: var(--serif); font-weight: 500; font-size: 30px; margin: 0 0 6px; }
+  h3.hs { font-family: var(--serif); font-weight: 500; font-size: 21px; margin: 22px 0 6px; }
+  p, li { line-height: 1.6; color: var(--ink-2); }
+  p b, li b, td b { color: var(--ink); }
+  .split { display: grid; gap: 22px; align-items: start; }
+  @media (min-width: 760px) { .split { grid-template-columns: 1fr 330px; } .split.flip { grid-template-columns: 330px 1fr; } .split.flip > figure { order: -1; } }
+  figure { margin: 8px 0 0; }
+  figure img { width: 100%; height: auto; display: block; border-radius: 18px; border: 1px solid var(--border); box-shadow: var(--shadow); background: var(--surface); }
+  figure.wide img { border-radius: 10px; }
+  figcaption { font-size: 13px; color: var(--ink-3); margin-top: 8px; line-height: 1.45; }
+  .duo { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
+  table.t { width: 100%; border-collapse: collapse; font-size: 14.5px; margin: 10px 0; }
+  table.t th { text-align: left; font-size: 12.5px; color: var(--ink-3); font-weight: 600; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--border); }
+  table.t td { padding: 9px 10px 9px 0; border-bottom: 1px solid var(--border); color: var(--ink-2); vertical-align: top; line-height: 1.45; }
+  .tip { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--gold); border-radius: var(--r-sm); padding: 12px 16px; margin: 14px 0; }
+  .tip p { margin: 0; }
+  .steps { counter-reset: s; list-style: none; padding: 0; display: grid; gap: 10px; }
+  .steps li { counter-increment: s; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 12px 14px 12px 52px; position: relative; }
+  .steps li::before { content: counter(s); position: absolute; left: 14px; top: 12px; width: 26px; height: 26px; border-radius: 50%; background: var(--navy); color: #EDEAE2; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+  :root[data-theme=dark] .steps li::before { background: var(--gold-2); color: var(--navy); }
+  .chipx { display: inline-block; font-size: 12.5px; font-weight: 600; border-radius: 999px; padding: 2px 9px; margin: 2px 2px 2px 0; }
+  .cg { background: color-mix(in srgb, var(--good) 16%, transparent); color: var(--good); }
+  .cw { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
+  .cb { background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); }
+  .cn { background: var(--surface-2); color: var(--ink-2); }
+  details.faq { border-bottom: 1px solid var(--border); padding: 12px 0; }
+  details.faq summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+  details.faq p { margin: 8px 0 0; }
+  footer { text-align: center; font-size: 13px; color: var(--ink-3); padding: 0 20px 40px; }
+  footer a { color: var(--ink-2); }
+  .top { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); background: var(--navy); color: #EDEAE2; border-radius: 999px; padding: 10px 14px; font-size: 13px; font-weight: 600; text-decoration: none; box-shadow: var(--shadow); }
+</style>
+</head>
+<body>
+<header class="hh"><div class="in">
+  <div class="wm">MAND<b>A</b>TE</div>
+  <h1>How to play</h1>
+  <p>You are Prime Minister of a fictional country. Each month brings decisions. Your choices move the economy, public services, your party and the polls, sometimes months later. Win elections if you can; history judges you on what you leave behind.</p>
+  <a class="btn" href="./">Play MANDATE</a>
+</div></header>
+
+<nav class="toc" aria-label="Contents">
+  <a href="#start">Quick start</a><a href="#setup">New career</a><a href="#office">The Office</a><a href="#briefings">Briefings</a>
+  <a href="#cabinet">Cabinet</a><a href="#treasury">Treasury</a><a href="#news">News &amp; polls</a><a href="#party">Your party</a>
+  <a href="#elections">Elections</a><a href="#legacy">Legacy</a><a href="#modes">Modes</a><a href="#saves">Saving &amp; install</a>
+  <a href="#tips">Tips</a><a href="#faq">FAQ</a>
+</nav>
+
+<main>
+
+<section id="start">
+  <h2 class="hs">Quick start</h2>
+  <div class="split">
+    <div>
+      <ol class="steps">
+        <li><b>New career.</b> Name your Prime Minister and party, pick a colour, an ideology and a difficulty.</li>
+        <li><b>See the country you inherit.</b> Every career deals a different country. Tap <i>Different country</i> for another.</li>
+        <li><b>Write a manifesto.</b> Choose five promises. They're measured, and voters remember them.</li>
+        <li><b>Govern month by month.</b> Read each briefing, take advice, choose an option, then end the month.</li>
+        <li><b>Set a budget each year,</b> manage your cabinet, watch the polls.</li>
+        <li><b>Face the voters</b> after 60 months (or earlier). Win and you start a new term.</li>
+      </ol>
+      <div class="tip"><p><b>The short version:</b> there are no exact numbers before you decide, only hints. Results often arrive months later. Balance today's popularity against what the country looks like when you leave.</p></div>
+    </div>
+    <figure><img src="help/img/01-title.jpg" alt="MANDATE title screen with New career, Crisis Mode and Daily Mandate buttons" width="390" height="844" loading="lazy"><figcaption>The title screen. <i>Continue</i> appears once you have a saved career.</figcaption></figure>
+  </div>
+</section>
+
+<section id="setup">
+  <h2 class="hs">Starting a career</h2>
+  <p>Setup has three steps. Nothing you choose here is a hidden advantage: all five ideologies are balanced against each other.</p>
+  <div class="duo">
+    <figure><img src="help/img/02-setup-details.jpg" alt="Setup step one: name, party, colour and ideology" width="390" height="844" loading="lazy"><figcaption><b>1. Who you are.</b> Name, party, colour, ideology (Progressive to Conservative) and difficulty further down.</figcaption></figure>
+    <figure><img src="help/img/03-setup-country.jpg" alt="Setup step two: the country you inherit with growth, inflation, debt and majority" width="390" height="844" loading="lazy"><figcaption><b>2. Your inheritance.</b> The economy, debt, majority and opposition you take over.</figcaption></figure>
+    <figure><img src="help/img/04-setup-manifesto.jpg" alt="Setup step three: choosing five manifesto promises" width="390" height="844" loading="lazy"><figcaption><b>3. The manifesto.</b> Pick five. Each shows how it's measured.</figcaption></figure>
+  </div>
+  <h3 class="hs">Ideology and difficulty</h3>
+  <p>Your ideology shapes your starting budget, which groups like you, which party factions you have, and how your ministers lean. It changes the game's flavour, not your odds.</p>
+  <table class="t">
+    <tr><th>Difficulty</th><th>What changes</th></tr>
+    <tr><td><b>Relaxed</b></td><td>Kinder starting conditions and a weaker opposition.</td></tr>
+    <tr><td><b>Standard</b></td><td>The intended balance.</td></tr>
+    <tr><td><b>Brutal</b></td><td>A weaker inheritance, sharper crises and a hungrier opposition.</td></tr>
+  </table>
+  <h3 class="hs">Choosing promises</h3>
+  <p>Promises count towards both re-election and your legacy, and breaking a tax promise costs credibility. Pick ones your inheritance makes reachable: "Reduce unemployment" is easier from 8% than from 4%; "Balance the budget" is hard with debt over 100%.</p>
+</section>
+
+<section id="office">
+  <h2 class="hs">The Office</h2>
+  <div class="split">
+    <div>
+      <p>Your home screen. The top bar shows the date and how far through the term you are. Six indicators sit at the top, each scored 0–100, coloured green (good), amber or red.</p>
+      <table class="t">
+        <tr><th>Indicator</th><th>Driven by</th></tr>
+        <tr><td><b>Public approval</b></td><td>Everything else, measured against what the public has come to expect.</td></tr>
+        <tr><td><b>Economy</b></td><td>Growth, inflation, unemployment and business confidence.</td></tr>
+        <tr><td><b>Party loyalty</b></td><td>Your factions, approval, majority, poll lead and sackings.</td></tr>
+        <tr><td><b>Public services</b></td><td>Health, education, transport, housing, safety, environment.</td></tr>
+        <tr><td><b>Social stability</b></td><td>Strikes, unrest, crime, inequality and cohesion.</td></tr>
+        <tr><td><b>Global influence</b></td><td>Diplomacy, defence, alliances and how you handle crises abroad.</td></tr>
+      </table>
+      <p>Below them: Treasury reserves (your emergency fund), your majority and voting intention. Indicators drift towards where the underlying state says they should be, so a lasting change matters more than a one-off boost.</p>
+      <p><b>Navigation:</b> the bar at the bottom (a sidebar on a computer or iPad in landscape) moves between Office, Cabinet, Treasury, News and Legacy. The ☰ menu saves, exports, switches theme, calls an early election or lets you step down.</p>
+    </div>
+    <figure><img src="help/img/05-office.jpg" alt="The Office dashboard with six indicators and the first briefing" width="390" height="844" loading="lazy"><figcaption>The Office in the first month, with the first briefing waiting.</figcaption></figure>
+  </div>
+</section>
+
+<section id="briefings">
+  <h2 class="hs">Briefings and decisions</h2>
+  <div class="split flip">
+    <figure><img src="help/img/06-briefing.jpg" alt="A briefing card with the minister's advice and three options with hint chips" width="358" height="674" loading="lazy"><figcaption>A briefing: the issue, the minister's advice and your options with hint chips.</figcaption></figure>
+    <div>
+      <p>Each month brings up to two briefings. Each card has a category, a headline and what's happening. Tap <b>Background</b> (when shown) for context.</p>
+      <p><b>The minister's advice</b> comes from the cabinet member responsible. Their recommendation reflects their politics and department, and the wording hints at their confidence: a "muddled presentation" comes from a weak or new minister. Their competence also scales how well the choice works out.</p>
+      <p><b>Hint chips</b> are all you see before deciding:</p>
+      <p><span class="chipx cg">Plays well</span><span class="chipx cg">Saves money</span><span class="chipx cg">Good for business</span><span class="chipx cg">Raises standing abroad</span>
+         <span class="chipx cw">Costs money</span><span class="chipx cw">Expensive</span><span class="chipx cw">Needs a vote</span><span class="chipx cw">Uncertain outcome</span><span class="chipx cw">Long-term consequences</span>
+         <span class="chipx cb">Unpopular</span><span class="chipx cb">Some backlash</span><span class="chipx cb">Divides the party</span><span class="chipx cb">Economic drag</span><span class="chipx cb">Credibility risk</span><span class="chipx cb">Needs a tough vote</span></p>
+      <p>A <span class="chipx cn">Follows: …</span> chip marks a briefing caused by an earlier decision.</p>
+    </div>
+  </div>
+  <div class="split" style="margin-top:20px">
+    <div>
+      <h3 class="hs">After you decide</h3>
+      <p>The outcome card shows the <b>immediate</b> changes. Open <b>Party reaction</b> to see which factions were pleased or unhappy. If the option needed a Commons vote, you'll see Ayes, Noes and rebels; a defeat means the policy fails and your authority suffers.</p>
+      <p><b>"Not every consequence is visible yet."</b> Many choices queue up follow-ups that land anywhere from a month to three years later, with a probability that's checked when they're due. Later decisions can head them off: fund the hospitals properly and the winter crisis may never come.</p>
+      <div class="tip"><p>Repeating the same kind of move within a year has smaller and smaller effects. You can't keep handing out the same giveaway.</p></div>
+    </div>
+    <figure><img src="help/img/07-outcome.jpg" alt="Outcome card showing approval down one and environment up three" width="358" height="303" loading="lazy"><figcaption>An outcome card. Press <i>End the month</i> (or <i>Next briefing</i>) to carry on.</figcaption></figure>
+  </div>
+</section>
+
+<section id="cabinet">
+  <h2 class="hs">Cabinet and reshuffles</h2>
+  <div class="split">
+    <div>
+      <p>Eight ministers run the departments: Chancellor, Home, Foreign, Health, Education, Defence, Transport and Environment. Each has:</p>
+      <table class="t">
+        <tr><th>Attribute</th><th>What it does</th></tr>
+        <tr><td><b>Competence</b></td><td>Makes good outcomes better and bad ones milder in their department.</td></tr>
+        <tr><td><b>Loyalty</b></td><td>Low loyalty means leaks, resignation threats and plots.</td></tr>
+        <tr><td><b>Ambition</b></td><td>High ambition plus low loyalty is a leadership challenge waiting to happen.</td></tr>
+        <tr><td><b>Integrity</b></td><td>Low integrity raises the risk of a scandal.</td></tr>
+        <tr><td><b>Popularity</b></td><td>Popular ministers lift the government; sacking one hurts more.</td></tr>
+        <tr><td><b>Ideology &amp; experience</b></td><td>Shape their advice; experience adds to competence.</td></tr>
+      </table>
+      <p><b>Reshuffle</b> from a minister's card: appoint from the backbenches or swap two serving ministers. Every change has a price. Loyalty dips, a sacked minister becomes a critic, and a newcomer needs three months to settle in.</p>
+    </div>
+    <figure><img src="help/img/08-cabinet.jpg" alt="Cabinet screen with minister cards showing attributes" width="390" height="844" loading="lazy"><figcaption>Ministers with their attributes and your relationship with each.</figcaption></figure>
+  </div>
+  <figure style="max-width:330px"><img src="help/img/09-reshuffle.jpg" alt="Reshuffle sheet listing backbench candidates to appoint" width="390" height="844" loading="lazy"><figcaption>The reshuffle sheet spells out the cost before you commit.</figcaption></figure>
+</section>
+
+<section id="treasury">
+  <h2 class="hs">Treasury and the budget</h2>
+  <div class="split flip">
+    <figure><img src="help/img/10-treasury.jpg" alt="Treasury screen with growth, inflation, unemployment, debt, deficit and reserves" width="390" height="844" loading="lazy"><figcaption>Growth, inflation, unemployment, debt, deficit and reserves, with trends.</figcaption></figure>
+    <div>
+      <p>The Treasury shows the economy in detail: revenue, spending, debt interest, ongoing commitments from your decisions, the central bank rate and what markets charge you to borrow.</p>
+      <h3 class="hs">Budget day</h3>
+      <p>Once a year you set seven levers: income tax, corporation tax, and spending on healthcare, education, defence, infrastructure, welfare and the environment. The projection updates as you move them, and the Treasury warns you about likely reactions and rebellions.</p>
+      <ul>
+        <li><b>Spending takes time.</b> Money reaches hospitals and schools gradually over months.</li>
+        <li><b>Taxes have limits.</b> Very high rates raise less than you'd think and drag on growth.</li>
+        <li><b>Markets push back.</b> Budgets with a deficit over 10% of GDP are refused. High debt raises borrowing costs; a debt spiral forces a bailout.</li>
+        <li><b>Big changes need a vote,</b> and breaking a tax promise costs credibility.</li>
+      </ul>
+      <p>Not in the mood? <i>Keep the current budget</i> rolls last year's forward.</p>
+    </div>
+  </div>
+  <figure style="max-width:330px"><img src="help/img/11-budget.jpg" alt="Budget sliders for taxes and departmental spending" width="390" height="844" loading="lazy"><figcaption>The budget levers. Spending is shown as % of GDP and in billions a year.</figcaption></figure>
+</section>
+
+<section id="news">
+  <h2 class="hs">News and polling</h2>
+  <div class="split">
+    <div>
+      <p><b>Approval isn't the same as votes.</b> Voting intention also depends on loyalty to the party, the opposition's appeal, your credibility and the promises you've kept. A liked government can still lose to a strong opposition.</p>
+      <p>The News tab shows voting intention over time, a projection of seats if an election were held today, the opposition's strength and leader, and how each of eight voter groups sees you: young adults, working families, pensioners, business owners, public sector workers, rural and urban communities, and low-income households.</p>
+      <p>Seven fictional outlets cover you, each with its own slant, from the sober <i>NBS News</i> to the satirical <i>The Lantern</i>. A green dot is a friendly headline, red a hostile one.</p>
+    </div>
+    <figure><img src="help/img/12-news.jpg" alt="News and polling screen with voting intention chart" width="390" height="844" loading="lazy"><figcaption>Polling, seat projection and group-by-group support.</figcaption></figure>
+  </div>
+</section>
+
+<section id="party">
+  <h2 class="hs">Your party and Parliament</h2>
+  <p>Your MPs belong to factions (on the Cabinet tab, under <i>The party</i>). Factions react to the kind of decision you make: fiscal hawks like spending cuts, the Green caucus likes climate action, the Free Enterprise group likes tax cuts, and the Law and Order group likes a hard line on crime and defence. Unhappy factions rebel in Commons votes.</p>
+  <ul>
+    <li><b>Rebellions:</b> a slim majority plus angry factions can sink a policy.</li>
+    <li><b>Confidence votes:</b> repeated defeats or collapsing loyalty and approval bring one. Lose it and an election follows.</li>
+    <li><b>Leadership challenges:</b> ambitious, disloyal ministers strike when party loyalty is low. You'll get a chance to fight.</li>
+  </ul>
+  <div class="tip"><p>Keep an eye on <b>Party loyalty</b>. It falls with sackings, poll slumps and time in office, and it's the one indicator that can end your career between elections.</p></div>
+</section>
+
+<section id="elections">
+  <h2 class="hs">Elections</h2>
+  <p>An election comes at the end of each 60-month term. From month 24 you can call one early from the menu; a lost confidence vote forces one.</p>
+  <div class="duo">
+    <figure><img src="help/img/14-election-brief.jpg" alt="Pre-election brief with seat projection" width="390" height="844" loading="lazy"><figcaption><b>The brief:</b> projected seats, vote share, majority chance, your manifesto record and controversies.</figcaption></figure>
+    <figure><img src="help/img/15-election-night.jpg" alt="Election night with seats being declared" width="390" height="844" loading="lazy"><figcaption><b>Election night:</b> seats declared constituency by constituency. Skip to the result if you can't wait.</figcaption></figure>
+    <figure><img src="help/img/16-election-result.jpg" alt="Election result showing a majority" width="390" height="844" loading="lazy"><figcaption><b>The result:</b> 226 of 450 seats for a majority.</figcaption></figure>
+  </div>
+  <p>Between the brief and the vote you make a handful of <b>campaign decisions</b> (debates, attack adverts, a last-minute pledge). Each shifts momentum. Polls are a guide, not a promise: there's real uncertainty on the night.</p>
+  <p>Win and you write a new manifesto for the next term. Lose and your career ends with a legacy verdict.</p>
+</section>
+
+<section id="legacy">
+  <h2 class="hs">Legacy</h2>
+  <div class="split flip">
+    <figure><img src="help/img/18-legacy-end.jpg" alt="The verdict of history: legacy score 63, The Reluctant Reformer" width="390" height="844" loading="lazy"><figcaption>The verdict at the end of a career: score, title and a written assessment.</figcaption></figure>
+    <div>
+      <p>Legacy is separate from popularity. It scores the country you leave against the one you inherited, where <b>50 means unchanged</b>:</p>
+      <table class="t">
+        <tr><th>Component</th><th>Weight</th></tr>
+        <tr><td>Economic improvement</td><td>18%</td></tr>
+        <tr><td>Public services</td><td>18%</td></tr>
+        <tr><td>Promises delivered</td><td>14%</td></tr>
+        <tr><td>Fiscal sustainability</td><td>12%</td></tr>
+        <tr><td>Social stability</td><td>10%</td></tr>
+        <tr><td>Political integrity</td><td>10%</td></tr>
+        <tr><td>Long-term foundations</td><td>10%</td></tr>
+        <tr><td>International standing</td><td>8%</td></tr>
+      </table>
+      <p>Short careers are pulled towards 50. You also earn one of 14 titles, from <i>The Steady Hand</i> and <i>The People's Champion</i> to <i>The Broken Promise</i> and <i>The Great Survivor</i>, based on the pattern of what you did, not just the score.</p>
+      <p>The Legacy tab shows your provisional score at any time, with manifesto progress and the nation's indicators over time.</p>
+    </div>
+  </div>
+  <figure style="max-width:330px"><img src="help/img/13-legacy.jpg" alt="Legacy tab mid-career with provisional score" width="390" height="844" loading="lazy"><figcaption>The provisional legacy during play.</figcaption></figure>
+</section>
+
+<section id="modes">
+  <h2 class="hs">Game modes</h2>
+  <table class="t">
+    <tr><th>Mode</th><th>How it works</th></tr>
+    <tr><td><b>Campaign</b></td><td>The full game. Govern term after term until you lose, are ousted or step down.</td></tr>
+    <tr><td><b>Crisis Mode</b></td><td>Start in the middle of a crisis with 24 months to hit a goal. Six crises:<br>
+      <b>Economic recession:</b> growth above 1%, unemployment under 7%, economy above 45.<br>
+      <b>Government debt crisis:</b> deficit under 3% of GDP, market premium below 1 point.<br>
+      <b>Healthcare collapse:</b> healthcare score above 55, stability above 45.<br>
+      <b>Hung parliament:</b> survive 24 months and lead the polls at the end.<br>
+      <b>National energy crisis:</b> inflation under 4%, stability above 50.<br>
+      <b>Widespread industrial action:</b> stability above 55 without the deficit passing 5%.</td></tr>
+    <tr><td><b>Daily Mandate</b></td><td>12 months from the same country and events as everyone else that day. Score out of 1,000 (half legacy, half your final indicators), with a result you can copy and share.</td></tr>
+  </table>
+</section>
+
+<section id="saves">
+  <h2 class="hs">Saving, devices and install</h2>
+  <div class="split">
+    <div>
+      <ul>
+        <li><b>Autosave:</b> every month. <i>Continue</i> on the title screen picks up where you left off.</li>
+        <li><b>Several careers:</b> each new career gets its own slot (<i>Saved careers</i>).</li>
+        <li><b>Move to another device:</b> Menu → <i>Export this save</i>, then <i>Import a save</i> on the other device.</li>
+        <li><b>Install on iPhone:</b> open the game in Safari → Share → <i>Add to Home Screen</i>. It then runs full screen and works offline.</li>
+        <li><b>Android / desktop Chrome:</b> use the install icon in the address bar or the browser menu.</li>
+        <li><b>Theme:</b> Auto (follows your device), Light or Dark, from the title screen or menu.</li>
+      </ul>
+      <p>Saves live in your browser's storage. Clearing website data deletes them, so export anything you want to keep.</p>
+    </div>
+    <figure><img src="help/img/17-menu.jpg" alt="In-game menu with save, export, theme and step down options" width="390" height="844" loading="lazy"><figcaption>The ☰ menu.</figcaption></figure>
+  </div>
+  <figure class="wide"><img src="help/img/19-desktop-dark.jpg" alt="MANDATE on a desktop in dark mode, with a sidebar" width="1366" height="860" loading="lazy"><figcaption>On a computer or iPad, navigation moves to a sidebar. Shown in dark mode.</figcaption></figure>
+</section>
+
+<section id="tips">
+  <h2 class="hs">Tips from 1,200 simulated careers</h2>
+  <p>We test the game by letting bots play thousands of careers. What works:</p>
+  <ul>
+    <li><b>Balanced government wins most.</b> Bots that weigh every indicator won about 3 elections in 4 and scored the best legacies (about 67–70).</li>
+    <li><b>Chasing popularity wins votes but not history.</b> Popularity-first bots won 60% of elections but averaged a legacy of only 45.</li>
+    <li><b>Austerity is politically hard.</b> Strict fiscal bots lost the most first terms (17%).</li>
+    <li><b>Investing in services pays off slowly</b> but scores well on legacy (about 64).</li>
+    <li><b>Keep your promises.</b> Manifesto-focused play won 67% of elections.</li>
+  </ul>
+  <div class="tip"><p><b>Practical habits:</b> build reserves in good years; don't sack popular ministers lightly; fix a problem before its follow-up arrives; use the annual budget rather than one-off giveaways; and call an early election only when you're well ahead.</p></div>
+</section>
+
+<section id="faq">
+  <h2 class="hs">FAQ</h2>
+  <details class="faq"><summary>Why don't I see exact numbers before I choose?</summary><p>On purpose. Real leaders decide with advice and judgement, not spreadsheets. The hint chips and your minister's advice are the guide; the outcome card shows the immediate effects afterwards.</p></details>
+  <details class="faq"><summary>Something bad happened that I didn't choose. Why?</summary><p>Look for a <i>Follows:</i> chip. It's the delayed consequence of an earlier decision. Some events are simply the world: disasters, crises abroad, markets.</p></details>
+  <details class="faq"><summary>My approval is high, so why am I losing in the polls?</summary><p>Votes also depend on party loyalty, the opposition's strength, your credibility and promises kept. Check the News tab's group breakdown to see who's drifting away.</p></details>
+  <details class="faq"><summary>Why did my budget get refused?</summary><p>Markets won't fund a deficit above 10% of GDP. Raise taxes, cut spending, or both.</p></details>
+  <details class="faq"><summary>Can I lose before an election?</summary><p>Yes: a lost confidence vote forces an election, and a lost leadership challenge ends your premiership.</p></details>
+  <details class="faq"><summary>Is it based on a real country?</summary><p>No. Every country, party, politician and publication is invented. The policy dilemmas are realistic; about a third of the headlines are satire.</p></details>
+  <details class="faq"><summary>Does it need an internet connection?</summary><p>Only the first time. After that it runs offline, and nothing is sent anywhere: there's no account and no server.</p></details>
+  <details class="faq"><summary>I lost my saves.</summary><p>Saves are stored in the browser. Private browsing, clearing website data or switching browsers loses them. Export important careers.</p></details>
+</section>
+
+</main>
+<footer><a href="./">Play MANDATE</a> · <a href="https://github.com/brijeshgor-cpu/mandate">Source on GitHub</a></footer>
+<a class="top" href="#">↑ Top</a>
+</body>
+</html>

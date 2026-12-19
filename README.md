@@ -20,6 +20,8 @@ ES modules need a web server: opening `index.html` from disk won't work.
 **GitHub Pages:** publish the `mandate/` folder as it is. All paths are relative, the service worker caches the
 shell for offline play, and the manifest makes it installable on phones.
 
+**Player guide:** `help.html` (with screenshots), linked from the title screen and the in-game menu.
+
 ## Modes
 
 | Mode | What it is |

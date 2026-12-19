@@ -1,6 +1,6 @@
 // Offline support: cache the app shell on install, serve cache-first, refresh in the background.
-const CACHE = 'mandate-v1';
-const SHELL = ['./', 'index.html', 'css/style.css', 'manifest.webmanifest', 'icons/icon.svg',
+const CACHE = 'mandate-v2';
+const SHELL = ['./', 'index.html', 'help.html', 'css/style.css', 'manifest.webmanifest', 'icons/icon.svg',
   'js/ui/app.js', 'js/ui/charts.js', 'js/ui/store.js', 'js/engine/game.js', 'js/engine/core.js', 'js/engine/rng.js', 'js/engine/state.js',
   'js/engine/economy.js', 'js/engine/cabinet.js', 'js/engine/politics.js', 'js/engine/events.js', 'js/engine/news.js', 'js/engine/legacy.js',
   'js/data/world.js', 'js/data/modes.js', 'js/data/scenarios/index.js', 'js/data/scenarios/_h.js', 'js/data/scenarios/economy.js',
