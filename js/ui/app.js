@@ -15,7 +15,7 @@ import { randomIdentity, bust, LOOKS, CVS, partyFor } from './identity.js';
 import { fill } from '../engine/events.js';
 import { METERS, meters, moodWord, meterRead, extremes, ENDING_METER, tone as mtone } from '../engine/confidence.js';
 
-const VERSION = '3.0.1';
+const VERSION = '3.1.0';
 const app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const initials = n => esc(String(n).split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase());
@@ -46,6 +46,13 @@ const ui = { setup: null, budget: null, elec: null, sheet: null, diag: false };
 try { ui.diag = new URLSearchParams(location.search).has('diag') || store.pref.get('diag') === '1'; } catch {}
 
 // Keep the desk pop-up scrolled to the top after each step.
+// The desk slides back down before it closes; other sheets close at once.
+function closeSheet() {
+  const done = () => { ui.sheet = null; if (screen === 'title') renderTitle(); else render(); };
+  const bg = document.querySelector('.sheet-bg'), desk = document.querySelector('.sheet-desk');
+  if (!desk || matchMedia('(prefers-reduced-motion: reduce)').matches) return done();
+  if (bg.classList.contains('out')) return; bg.classList.add('out'); setTimeout(done, 280);
+}
 function deskTop() { const sh = document.querySelector('.sheet-desk'); if (sh) sh.scrollTop = 0; }
 function persist() { if (S) store.save(S, G.dateLabel(S)); }
 function toasts(list) { list.forEach((m, i) => setTimeout(() => toast(m), i * 2900)); }
@@ -294,17 +301,27 @@ function briefingCard() {
   const item = S.queue[S.qi];
   const from = item.ctx?.from ? G.LIB[item.ctx.from] : null;
   const n = S.queue.length, k = S.qi + 1;
-  return `<article class="card brief fadein">
-    <div class="head">
-      <div class="meta"><span class="chip">${esc(e.cat)}</span>${from ? `<span class="chip warn" title="A consequence of an earlier decision">Follows: ${esc(titleOf(from, item.ctx).replace(/\{[^}]+\}/g, '').slice(0, 42))}</span>` : ''}${S.phase === 'campaign' ? `<span class="chip gold">Campaign · ${k} of ${n}</span>` : n > 1 ? `<span class="xs">Briefing ${k} of ${n}</span>` : ''}</div>
-      <h2>${esc(e.title)}</h2>
-    </div>
+  const adv = e.advice;
+  return `<article class="card brief memo">
+    <header class="memo-lh">${CREST}<div><div class="memo-org">Office of the Prime Minister</div><div class="memo-place">The Chancellery · ${esc(S.country.capital)}</div></div></header>
+    <div class="memo-tag"><span>${esc(e.cat)}</span><span>${S.phase === 'campaign' ? `Campaign · ${k} of ${n}` : n > 1 ? `Briefing ${k} of ${n}` : 'Briefing'}</span><span class="memo-stamp">Confidential</span></div>
+    <dl class="memo-to">
+      <dt>To</dt><dd>The Prime Minister, ${esc(S.pm.name)}</dd>
+      <dt>From</dt><dd>${adv ? `${esc(adv.name)}, ${esc(adv.role)}` : 'The Cabinet Office'}</dd>
+      <dt>Date</dt><dd>${esc(G.dateLabel(S))}</dd>
+      ${from ? `<dt>Ref</dt><dd>Further to: ${esc(titleOf(from, item.ctx).replace(/\{[^}]+\}/g, '').slice(0, 48))}</dd>` : ''}
+    </dl>
+    <h2>${esc(e.title)}</h2>
     <div class="body"><p>${esc(e.text)}</p></div>
     ${e.bg ? `<details><summary>Background</summary><p class="muted" style="margin:6px 0 0">${esc(e.bg)}</p></details>` : ''}
-    ${e.advice ? `<div class="advice"><span class="avatar" style="background:var(--navy-3)">${initials(e.advice.name)}</span><div><b>${esc(e.advice.name)}</b> <span class="xs">${esc(e.advice.role)}</span><br>${esc(e.advice.tone)} the minister recommends: <b>“${esc(e.advice.label)}”</b></div></div>` : ''}
+    ${adv ? `<p class="memo-rec"><span class="memo-note">Private Office note</span>${esc(adv.tone)} the ${esc(adv.role)} recommends: <b>“${esc(adv.label)}”</b></p>` : ''}
     ${optionsHTML(e)}
   </article>`;
 }
+// An original seal for the letterhead: a ring, a star and two laurel sprigs.
+const CREST = `<svg class="memo-crest" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="22" cy="22" r="16.5" fill="none" stroke="currentColor" stroke-width=".7"/><path d="M22 11.5l2.3 4.8 5.2.6-3.9 3.6 1.1 5.1-4.7-2.6-4.7 2.6 1.1-5.1-3.9-3.6 5.2-.6z" fill="currentColor"/>${[0, 1, 2, 3].map(i => `<ellipse cx="${14 - i * 0.6}" cy="${33 - i * 3.2}" rx="2.4" ry="1.1" transform="rotate(${-50 + i * 14} ${14 - i * 0.6} ${33 - i * 3.2})" fill="currentColor"/><ellipse cx="${30 + i * 0.6}" cy="${33 - i * 3.2}" rx="2.4" ry="1.1" transform="rotate(${50 - i * 14} ${30 + i * 0.6} ${33 - i * 3.2})" fill="currentColor"/>`).join('')}</svg>`;
+// A hand-drawn ink ring for the chosen option.
+const RING = '<svg class="ring" viewBox="0 0 44 44" aria-hidden="true"><path d="M24 4.5C34 5 40.5 12 39.5 22.5S29.5 40 20 39.5 4 31 4.5 21 13 4 25.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" pathLength="100"/></svg>';
 
 // Options: tap to select, then confirm. One tap never commits a decision by accident.
 const LETTERS = 'ABCDEF';
@@ -313,12 +330,11 @@ function optionsHTML(e) {
   if (ui.selKey !== key) { ui.selKey = key; ui.sel = null; }
   const sel = e.opts.find(o => o.i === ui.sel);
   return `<div class="decide">
-    <div class="decide-h"><b>Your decision</b><span>Choose one of ${e.opts.length} options</span></div>
+    <div class="decide-h"><b>For your decision</b><span>${e.opts.length} options</span></div>
     <div class="opts" role="radiogroup" aria-label="Options">${e.opts.map((o, j) => `<button class="opt ${e.advice?.idx === o.i ? 'advised' : ''} ${ui.sel === o.i ? 'sel' : ''}" data-a="selopt" data-v="${o.i}" role="radio" aria-checked="${ui.sel === o.i}">
-      <span class="ltr" aria-hidden="true">${LETTERS[j]}</span>
-      <span class="ob"><span class="l">${esc(o.label)}</span>${e.advice?.idx === o.i ? '<span class="adv">Minister’s advice</span>' : ''}${o.hints.length ? `<span class="chips">${o.hints.map(h => `<span class="chip ${h.c}">${esc(h.t)}</span>`).join('')}</span>` : ''}</span>
-      <span class="radio" aria-hidden="true"></span></button>`).join('')}</div>
-    <div class="confirm">${sel ? `<button class="btn primary block" data-a="choose" data-v="${sel.i}">Confirm ${LETTERS[e.opts.indexOf(sel)]}: ${esc(sel.label)}</button>` : `<p class="xs">Tap an option to select it, then confirm.</p>`}</div>
+      <span class="ltr" aria-hidden="true">${LETTERS[j]}${RING}</span>
+      <span class="ob"><span class="l">${esc(o.label)}</span>${e.advice?.idx === o.i ? '<span class="adv">Minister’s advice</span>' : ''}</span></button>`).join('')}</div>
+    <div class="confirm">${sel ? `<button class="btn primary block stamp" data-a="choose" data-v="${sel.i}">Sign off ${LETTERS[e.opts.indexOf(sel)]}: ${esc(sel.label)}</button>` : `<p class="xs">Mark an option, then sign it off.</p>`}</div>
   </div>`;
 }
 
@@ -522,7 +538,7 @@ function sheetHTML() {
       ${S.mode === 'campaign' && !['campaign', 'preelection'].includes(S.phase) ? '<button class="btn block danger" data-a="stepdown">Step down as Prime Minister</button>' : ''}
       <button class="btn block ghost" data-a="closesheet">Close</button></div>`;
   } else if (sh.k === 'meter') inner = meterSheet(sh.m);
-  else if (sh.k === 'desk') inner = `<div class="desk-head"><span class="label">${esc(G.dateLabel(S))}</span><button class="btn ghost" data-a="closesheet" aria-label="Close">${icon('close')}</button></div>${mainCard()}`;
+  else if (sh.k === 'desk') inner = `<div class="desk-head"><span></span><button class="btn ghost" data-a="closesheet" aria-label="Close">${icon('close')}</button></div>${mainCard()}`;
   else if (sh.k === 'surv') inner = survivalHeader();
   else if (sh.k === 'export') inner = `<h2>Export save</h2><p class="muted">Keep this text somewhere safe, or download it as a file. Import it on any device.</p><textarea class="input" id="exp-text" rows="6" readonly style="font:12px ui-monospace,monospace">${esc(store.exportText(S))}</textarea><div class="row" style="margin-top:10px"><button class="btn primary" data-a="copyexport">Copy</button><button class="btn" data-a="download">Download file</button><button class="btn ghost" data-a="closesheet">Close</button></div>`;
   else if (sh.k === 'import') inner = `<h2>Import a save</h2><p class="muted">Choose a save file or paste its text.</p><input type="file" id="imp-file" accept=".json,.txt,application/json" class="input"><textarea class="input" id="imp-text" rows="6" placeholder="Paste save text here" style="margin-top:10px;font:12px ui-monospace,monospace"></textarea><p class="xs" id="imp-err" style="color:var(--bad)"></p><div class="row"><button class="btn primary" data-a="doimport">Import</button><button class="btn ghost" data-a="closesheet">Close</button></div>`;
@@ -575,7 +591,7 @@ function monthSummary(before) {
 app.addEventListener('click', async ev => {
   const t = ev.target.closest('[data-a]'); if (!t) return;
   const a = t.dataset.a, v = t.dataset.v;
-  if (a === 'bgclose') { if (ev.target === t) { ui.sheet = null; render(); } return; }
+  if (a === 'bgclose') { if (ev.target === t) closeSheet(); return; }
   const u = ui.setup;
   switch (a) {
     case 'new': startSetup(t.dataset.mode); break;
@@ -614,7 +630,7 @@ app.addEventListener('click', async ev => {
     case 'menu': ui.sheet = { k: 'menu' }; render(); break;
     case 'diag': ui.sheet = { k: 'diag' }; render(); break;
     case 'diagoff': ui.diag = false; store.pref.set('diag', '0'); ui.sheet = null; render(); break;
-    case 'closesheet': ui.sheet = null; if (screen === 'title') renderTitle(); else render(); break;
+    case 'closesheet': closeSheet(); break;
     case 'exit': persist(); screen = 'title'; S = null; ui.sheet = null; history.replaceState(null, '', location.pathname + location.search); render(); break;
     case 'export': ui.sheet = { k: 'export' }; render(); break;
     case 'copyexport': try { await navigator.clipboard.writeText(document.getElementById('exp-text').value); toast('Save copied'); } catch { document.getElementById('exp-text').select(); toast('Select the text and copy it'); } break;

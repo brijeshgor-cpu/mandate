@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.1.0: official papers (2026-12-19)
+- **No hints:** options no longer show which meters they move, or flags such as *Needs a vote*. You find out on the
+  outcome card.
+- **Briefings are memos on official paper:** an original letterhead and seal, a Confidential stamp, typed To / From /
+  Date lines, the minister's advice as a Private Office note, and options on dotted rules. Your choice is ringed in
+  ink; *Sign off* commits it. The paper stays cream in dark mode.
+- **The desk slides up from the bottom** of the screen when you tap *On your desk*, and slides back down when closed.
+
 ## 3.0.1 (2026-12-19)
 - Customise is one page: name, likeness, party and colour, then *Take office*. The country screen is gone.
 - Crisis Mode shows the crisis goal on the new-PM card.

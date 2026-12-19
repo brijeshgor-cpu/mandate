@@ -543,3 +543,66 @@ body.house { overflow: hidden; overscroll-behavior: none; }
 .surv-in .why { margin: 12px 0; }
 .surv-in { background: transparent; border: 0; padding: 0; box-shadow: none; }
 @media (prefers-reduced-motion: reduce) { .sc-banner.pending { animation: none; } }
+
+/* ---------- v3.1: the desk as official paper ---------- */
+/* The desk pop-up is a sheet of paper in both themes, so it carries the light palette. */
+.sheet-desk {
+  color-scheme: light;
+  --surface: #F6EFDD; --surface-2: #ECE2C9; --ink: #2A2317; --ink-2: #5B4F3C; --ink-3: #8A7D66; --border: #D9CCAE;
+  --good: #3A7650; --warn: #A07220; --bad: #A6413A; --info: #45648C; --gold: #8A6B32; --gold-2: #B08D4E;
+  --accent: #1E2B40; --accent-ink: #F6EFDD; --ink-red: #9E2F28;
+  color: var(--ink);
+  background-color: #F6EFDD;
+  background-image:
+    radial-gradient(120% 80% at 50% 0%, rgba(255,255,255,.55), transparent 60%),
+    radial-gradient(140% 100% at 50% 120%, rgba(150,120,60,.14), transparent 60%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .25 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  box-shadow: 0 -6px 30px rgba(0,0,0,.28), inset 0 0 0 1px rgba(120,95,50,.14);
+  animation: deskup .46s cubic-bezier(.16,.84,.3,1);
+}
+@keyframes deskup { from { transform: translateY(100dvh); } }
+@keyframes deskdown { to { transform: translateY(100dvh); } }
+.sheet-bg.out { animation: fade .28s reverse forwards; }
+.sheet-bg.out .sheet-desk { animation: deskdown .28s cubic-bezier(.5,0,.75,0) forwards; }
+.sheet-desk.stay { animation: none; }
+@media (prefers-reduced-motion: reduce) { .sheet-desk { animation: none; } }
+.sheet-desk .desk-head { position: sticky; top: 0; z-index: 2; margin: 0 -10px 0 0; padding: 0; height: 0; overflow: visible; justify-content: flex-end; }
+.sheet-desk .desk-head .btn { background: #F6EFDD; border: 1px solid var(--border); border-radius: 50%; width: 38px; height: 38px; min-height: 0; padding: 0; display: grid; place-items: center; box-shadow: 0 2px 8px rgba(80,60,20,.12); }
+.sheet-desk > .card:not(.memo) { padding-top: 34px; }
+.sheet-desk .confirm { background: linear-gradient(transparent, #F3EBD7 18px); }
+
+.memo { font-family: var(--serif); }
+.memo .memo-lh { display: flex; align-items: center; gap: 12px; padding: 18px 0 14px; margin: 0 22px; border-bottom: 1px solid var(--border); color: var(--gold); }
+.memo .memo-crest { width: 40px; height: 40px; flex: none; }
+.memo .memo-org { font-family: var(--sans); font-size: 11.5px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: var(--ink); }
+.memo .memo-place { font-style: italic; font-size: 14px; color: var(--ink-2); }
+.memo .memo-tag { display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; margin: 14px 22px 0; font-family: var(--sans); font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
+.memo .memo-stamp { margin-left: auto; color: var(--ink-red); border: 1.6px solid currentColor; border-radius: 3px; padding: 2px 7px; transform: rotate(-4deg); opacity: .82; letter-spacing: .18em; }
+.memo .memo-to { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; margin: 14px 22px 16px; padding-bottom: 14px; border-bottom: 1px dashed var(--border); font-family: "Courier Prime", "Courier New", ui-monospace, monospace; font-size: 13.5px; color: var(--ink-2); }
+.memo .memo-to dt { text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3); }
+.memo .memo-to dd { margin: 0; }
+.memo h2 { padding: 0 22px; font-weight: 600; }
+.memo .body { font-family: var(--serif); font-size: 17.5px; line-height: 1.55; }
+.memo details { border-top-style: dashed; font-family: var(--sans); }
+.memo .memo-rec { margin: 4px 22px 18px; padding: 10px 14px; border-left: 2px solid var(--gold-2); font-style: italic; font-size: 16px; color: var(--ink-2); background: rgba(176,141,78,.08); }
+.memo .memo-rec b { font-style: normal; color: var(--ink); }
+.memo .memo-note { display: block; font-family: var(--sans); font-style: normal; font-size: 10.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--gold); margin-bottom: 3px; }
+.memo .decide { background: transparent; border-top: 1px solid var(--border); }
+.memo .decide-h b { font-family: var(--sans); font-size: 11.5px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; }
+.memo .decide-h span { font-family: var(--sans); }
+.memo .opts { gap: 0; border-top: 1px dotted #B9A983; }
+.memo .opt { background: transparent; border: 0; border-bottom: 1px dotted #B9A983; border-radius: 0; box-shadow: none; padding: 14px 4px; grid-template-columns: 34px 1fr; gap: 10px; min-height: 0; }
+.memo .opt:hover { background: rgba(176,141,78,.07); }
+.memo .opt .ltr { position: relative; width: 34px; height: 30px; background: none; border-radius: 0; font-family: var(--serif); font-size: 20px; font-weight: 600; color: var(--gold); }
+.memo .opt .l { font-family: var(--serif); font-weight: 500; font-size: 18px; line-height: 1.32; color: var(--ink); padding-top: 2px; }
+.memo .opt .adv { font-family: var(--serif); font-style: italic; font-weight: 400; font-size: 14px; color: var(--gold); }
+.memo .opt .ring { position: absolute; left: -3px; top: -7px; width: 40px; height: 44px; color: var(--ink-red); pointer-events: none; }
+.memo .opt .ring { opacity: 0; }
+.memo .opt .ring path { stroke-dasharray: 100; stroke-dashoffset: 100; }
+.memo .opt.sel { background: transparent; box-shadow: none; }
+.memo .opt.sel .ltr { background: none; color: var(--ink-red); }
+.memo .opt.sel .ring { opacity: 1; }
+.memo .opt.sel .ring path { stroke-dashoffset: 0; transition: stroke-dashoffset .38s ease-out; }
+.memo .opt.sel .l { text-decoration: underline; text-decoration-color: rgba(158,47,40,.45); text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+.memo .confirm .xs { font-family: var(--serif); font-style: italic; font-size: 14.5px; color: var(--ink-3); text-align: center; }
+.btn.stamp { background: var(--accent); color: var(--accent-ink); font-family: var(--sans); letter-spacing: .02em; border-radius: 10px; }
