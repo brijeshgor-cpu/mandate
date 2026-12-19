@@ -66,6 +66,7 @@ function renderTitle() {
   app.innerHTML = `<div class="title screen">
     ${chamberArt()}
     <div class="hero fadein">
+      <img class="emblem" src="icons/icon.svg" alt="" width="76" height="76">
       <div class="wordmark">MAND<b>A</b>TE</div>
       <p class="tagline">Power is temporary. Your decisions aren’t.</p>
       <div class="menu">

@@ -1,6 +1,9 @@
 # Changelog
 
 ## 0.1.1 (2026-12-19)
+- App logo: a seal with a serif M (gold centre, echoing the wordmark's gold A) inside 60 tick marks, one for
+  each month of a term. Full icon set: SVG, 192/512 PNG, maskable for Android, a full-bleed Apple touch icon
+  (the old rounded one showed black corners on iPhone), and a simplified favicon. Emblem added to the title screen.
 - Budget sliders drag smoothly: moving one no longer rebuilds the screen (which replaced the slider under your
   finger on iPhone); only its value, the amount and the projection update, at most once per frame. Larger
   thumbs and a gold fill track. (Player feedback.)

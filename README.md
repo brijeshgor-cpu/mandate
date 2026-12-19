@@ -1,3 +1,5 @@
+<img src="icons/icon.svg" width="96" alt="MANDATE logo">
+
 # MANDATE
 
 *Power is temporary. Your decisions aren't.*
