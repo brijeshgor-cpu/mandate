@@ -2,7 +2,7 @@
 // changes the simulation directly. Plain template strings, re-rendered per view.
 import * as G from '../engine/game.js';
 import { IND_KEYS, IND_LABEL, SVC_KEYS, SVC_LABEL, fmtBn, round1, dateOf, MONTHS } from '../engine/core.js';
-import { IDEOLOGIES, PARTY_COLOURS, DIFFICULTY, MANIFESTO, ROLES, GROUPS, FACTIONS, REGIONS } from '../data/world.js';
+import { IDEOLOGIES, PARTY_COLOURS, DIFFICULTY, DEFAULT_DIFFICULTY, MANIFESTO, ROLES, GROUPS, FACTIONS, REGIONS } from '../data/world.js';
 import { BUDGET_LABEL, LIMITS } from '../engine/economy.js';
 import { groupApprovals, factionAvg } from '../engine/politics.js';
 import { PART_LABEL } from '../engine/legacy.js';
@@ -10,7 +10,7 @@ import { LIBRARY_STATS } from '../data/scenarios/index.js';
 import { spark, lineChart, hemicycle, ring } from './charts.js';
 import * as store from './store.js';
 
-const VERSION = '1.2.0';
+const VERSION = '1.3.0';
 const app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const initials = n => esc(String(n).split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase());
@@ -80,7 +80,7 @@ function renderTitle() {
         <button class="btn" data-a="import">Import a save</button>
         <a class="btn" href="help.html">How to play<small>Guide</small></a>
       </div>
-      ${(() => { const st = store.recordStats(); if (!st) return ''; return `<div class="records"><div class="label">Longest in office</div>${st.top.slice(0, 3).map((r, i) => `<div class="rec"><span class="n">${i + 1}</span><span class="who"><b>${esc(r.pm)}</b><small>${esc(r.party)} · ${esc(DIFF_NAME[r.diff] || '')}</small></span><b class="t">${tenureShort(r.months)}</b></div>`).join('')}<button class="btn ghost rec-link" data-a="records">All career records</button></div>`; })()}
+      ${(() => { const st = store.recordStats(DEFAULT_DIFFICULTY); if (!st) return ''; return `<div class="records"><div class="label">Longest in office</div>${st.top.slice(0, 3).map((r, i) => `<div class="rec"><span class="n">${i + 1}</span><span class="who"><b>${esc(r.pm)}</b><small>${esc(r.party)}</small></span><b class="t">${tenureShort(r.months)}</b></div>`).join('')}<button class="btn ghost rec-link" data-a="records">All career records</button></div>`; })()}
     </div>
     <div class="foot"><span>${LIBRARY_STATS.playable} scenarios · ${LIBRARY_STATS.storylines} storylines · all characters fictional</span>
       <span><button data-a="theme">Theme: ${esc(themeNow())}</button> · <button data-a="ver">v${VERSION}${ui.diag ? ' · diagnostics on' : ''}</button></span></div>
@@ -95,7 +95,7 @@ function chamberArt() {
 // ---------- new career setup ----------
 function startSetup(mode) {
   const daily = mode === 'daily';
-  ui.setup = { step: 1, mode, name: '', party: '', colour: PARTY_COLOURS[1], ideology: daily ? 'centrist' : 'centreleft', difficulty: 'normal', crisis: G.CRISES[0].id, seed: daily ? G.dailySeed(G.dailyKey()) : rand32(), picks: [] };
+  ui.setup = { step: 1, mode, name: '', party: '', colour: PARTY_COLOURS[1], ideology: daily ? 'centrist' : 'centreleft', difficulty: DEFAULT_DIFFICULTY, crisis: G.CRISES[0].id, seed: daily ? G.dailySeed(G.dailyKey()) : rand32(), picks: [] };
   screen = 'setup'; render();
 }
 const rand32 = () => (Math.random() * 2 ** 32) >>> 0;
@@ -116,7 +116,7 @@ function renderSetup() {
         <div class="field"><label>Party colour</label><div class="swatches">${PARTY_COLOURS.map(c => `<button data-a="colour" data-v="${c}" aria-label="Colour ${c}" aria-pressed="${u.colour === c}" style="background:${c}"></button>`).join('')}</div></div>
         ${u.mode === 'daily' ? '' : `<div class="field"><label>Political ideology</label><div class="ideo">${Object.entries(IDEOLOGIES).map(([k, v]) => `<button data-a="ideo" data-v="${k}" aria-pressed="${u.ideology === k}"><b>${v.label}</b><span>${v.blurb}</span></button>`).join('')}</div>
           <p class="xs" style="margin-top:8px">Ideology shapes your voters, your party’s factions and what they expect. None has an in-built advantage.</p></div>
-        <div class="field"><label>Difficulty</label><div class="seg">${Object.entries(DIFFICULTY).map(([k, v]) => `<button data-a="diff" data-v="${k}" aria-pressed="${u.difficulty === k}">${v.label}</button>`).join('')}</div><p class="xs" style="margin-top:6px">${esc(DIFFICULTY[u.difficulty].desc)}</p></div>`}
+`}
         ${u.mode === 'crisis' ? `<div class="field"><label>Crisis</label><div class="ideo">${G.CRISES.map(c => `<button data-a="crisis" data-v="${c.id}" aria-pressed="${u.crisis === c.id}"><b>${esc(c.label)}</b><span>${esc(c.blurb)}</span></button>`).join('')}</div></div>` : ''}
       </div>
       <div class="sticky-actions"><button class="btn primary" data-a="s2">See the country you inherit</button></div>`;
@@ -186,7 +186,6 @@ function renderGame() {
 // Time in office, the survival score.
 const tenureLong = m => { const y = Math.floor(m / 12), mo = m % 12; return [y ? `${y} year${y > 1 ? 's' : ''}` : '', mo || !y ? `${mo} month${mo === 1 ? '' : 's'}` : ''].filter(Boolean).join(', '); };
 const tenureShort = m => { const y = Math.floor(m / 12), mo = m % 12; return y ? `${y}y ${mo}m` : `${mo}m`; };
-const DIFF_NAME = Object.fromEntries(Object.entries(DIFFICULTY).map(([k, v]) => [k, v.label]));
 
 // ---------- office ----------
 function indicatorTiles() {
@@ -217,7 +216,7 @@ function survivalHeader() {
   const m = (label, word, tone2, pct) => `<div class="sm"><span>${label}</span><b class="${tone2}">${word}</b>${pct !== undefined ? `<div class="bar ${tone2}"><i style="width:${Math.max(3, pct)}%"></i></div>` : ''}</div>`;
   return `<details class="surv ${t.tone}" id="surv" ${ui.survOpen ? 'open' : ''}>
     <summary>
-      <div class="tio"><span class="label">Time in office</span><b>${S.turn ? tenureLong(S.turn) : 'First month'}</b><small>${best ? (beat ? '<span class="chip good">New personal best</span>' : `Personal best: ${tenureLong(best.months)}`) : `First premiership on ${esc(DIFF_NAME[S.difficulty])}`}${V.lameDuck ? ' · <span class="chip">Standing down</span>' : ''}</small></div>
+      <div class="tio"><span class="label">Time in office</span><b>${S.turn ? tenureLong(S.turn) : 'First month'}</b><small>${best ? (beat ? '<span class="chip good">New personal best</span>' : `Personal best: ${tenureLong(best.months)}`) : 'Your first premiership'}${V.lameDuck ? ' · <span class="chip">Standing down</span>' : ''}</small></div>
       <div class="lead"><span class="label">Leadership</span><b>${esc(t.level)}</b><span class="segs" aria-hidden="true">${G.STATUS.map((x, i) => `<i class="${i <= t.rank ? 'on' : ''}"></i>`).join('')}</span><small class="more">${ui.survOpen ? 'Hide' : 'Why?'}</small></div>
     </summary>
     <div class="surv-body">
@@ -403,7 +402,7 @@ function renderEnd() {
   const rec = store.addRecord(S);
   if (got.length) setTimeout(() => toasts(got.map(a => `Achievement unlocked: ${a.name}`)), 400);
   const st = E.stats || {};
-  const share = S.mode === 'daily' ? `MANDATE Daily ${S.daily.key}: ${E.dailyScore} points · "${E.title}" · legacy ${E.score}/100` : S.mode === 'campaign' ? `MANDATE: ${S.pm.name} lasted ${tenureLong(E.turn)} on ${DIFF_NAME[S.difficulty]} · ${E.why} · legacy ${E.score}/100` : '';
+  const share = S.mode === 'daily' ? `MANDATE Daily ${S.daily.key}: ${E.dailyScore} points · "${E.title}" · legacy ${E.score}/100` : S.mode === 'campaign' ? `MANDATE: ${S.pm.name} lasted ${tenureLong(E.turn)} · ${E.why} · legacy ${E.score}/100` : '';
   const campaign = S.mode === 'campaign';
   const who = { ousted_cab: `${E.successor} led a cabinet-backed challenge and won.`, ousted_bb: `${E.successor} rallied the backbenches and won the leadership contest.`, confidence: `Parliament withdrew its confidence, and ${E.successor} formed a government.`, lost: `The voters chose ${E.successor || 'the opposition'}.`, lost_conf: 'A lost confidence vote forced an election, and the voters chose change.', stooddown: 'You kept your promise and handed over at the election.' }[E.detail] || '';
   const ach = store.ACHIEVEMENTS.filter(a => a.check(S, { best: rec?.prevBest || 0 }));
@@ -412,7 +411,7 @@ function renderEnd() {
       <div class="label">${esc(E.date)}</div>
       <h1>Your premiership has ended</h1>
       <div class="big">${tenureLong(E.turn).toUpperCase()}</div>
-      <p class="pb">${rec?.isBest ? `<span class="chip good">New personal best</span> ${rec.prevBest ? `Previous best: ${tenureLong(rec.prevBest)}` : `Your first record on ${esc(DIFF_NAME[S.difficulty])}`}` : rec ? `Personal best: ${tenureLong(rec.prevBest)} · this ranks ${rec.rank} of ${rec.of} on ${esc(DIFF_NAME[S.difficulty])}` : ''}</p>
+      <p class="pb">${rec?.isBest ? `<span class="chip good">New personal best</span> ${rec.prevBest ? `Previous best: ${tenureLong(rec.prevBest)}` : 'Your first record'}` : rec ? `Personal best: ${tenureLong(rec.prevBest)} · this ranks ${rec.rank} of ${rec.of}` : ''}</p>
       <dl class="end-stats">
         <div><dt>Reason for departure</dt><dd>${esc(E.why || '')}</dd></div>
         <div><dt>Elections won</dt><dd>${st.elections ?? 0}</dd></div>
@@ -440,15 +439,13 @@ function renderEnd() {
 
 // ---------- career records ----------
 function renderRecords() {
-  const d = ui.recDiff ?? 'normal';
-  const st = store.recordStats(d === 'all' ? null : d);
+  const st = store.recordStats(DEFAULT_DIFFICULTY);
   const have = store.achievements();
   const tile = (k, v, sub) => `<div class="rtile"><span class="label">${k}</span><b>${v}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
-  const who = r => r ? `${esc(r.pm)} · ${esc(DIFF_NAME[r.diff] || '')}` : '';
+  const who = r => r ? esc(r.pm) : '';
   app.innerHTML = `<div class="screen setup records-screen"><div class="wrap fadein" style="max-width:960px">
     <header class="row between" style="align-items:center;margin-bottom:14px"><div><div class="label">MANDATE</div><h1 style="margin:2px 0 0">Career records</h1></div><button class="btn ghost" data-a="${S?.ended ? 'backend' : 'home'}">${icon('back')} Back</button></header>
-    <div class="seg" style="margin-bottom:16px">${[['all', 'All'], ...Object.entries(DIFF_NAME)].map(([k, l]) => `<button data-a="recdiff" data-v="${k}" aria-pressed="${d === k}">${esc(l)}</button>`).join('')}</div>
-    ${!st ? `<div class="card"><p class="muted">No finished campaign careers ${d === 'all' ? '' : 'on ' + esc(DIFF_NAME[d])} yet. Your first premiership will set the record to beat.</p></div>` : `
+    ${!st ? `<div class="card"><p class="muted">No finished campaign careers yet. Your first premiership will set the record to beat.</p></div>` : `
     <div class="rtiles">
       ${tile('Longest premiership', tenureLong(st.longest.months), who(st.longest))}
       ${tile('Average premiership', tenureLong(Math.round(st.avg)), `${st.careers} career${st.careers === 1 ? '' : 's'}`)}
@@ -461,8 +458,8 @@ function renderRecords() {
       ${tile('Best economic recovery', st.recovery?.recovery ? '+' + st.recovery.recovery + ' pts' : '–', who(st.recovery))}
       ${tile('Most common exit', esc(st.common?.reason || '–'), st.common ? `${st.common.n} of ${st.careers}` : '')}
     </div>
-    <div class="card" style="margin-top:16px"><h3>Ten longest premierships</h3><div class="lb">${st.top.map((r, i) => `<div class="lbr"><span class="n">${i + 1}</span><span class="who"><b>${esc(r.pm)}</b><small><span class="party-dot" style="background:${esc(r.colour || '#888')}"></span>${esc(r.party)} · ${esc(DIFF_NAME[r.diff] || '')}</small></span><span class="t"><b>${tenureLong(r.months)}</b><small>${r.elections || 0} election${r.elections === 1 ? '' : 's'} won · legacy ${r.legacy ?? '–'} · ${esc(r.why || r.how || '')}</small></span></div>`).join('')}</div></div>`}
-    <div class="card" style="margin-top:16px"><h3>Milestones</h3><p class="xs">Unlocked once, across all careers. They never make the next career easier.</p><div class="achs">${store.ACHIEVEMENTS.map(a => `<div class="ach ${have[a.id] ? 'on' : ''}"><b>${esc(a.name)}</b><small>${esc(a.desc)}</small>${have[a.id] ? `<small class="by">${esc(have[a.id].pm)} · ${esc(DIFF_NAME[have[a.id].diff] || '')}</small>` : ''}</div>`).join('')}</div></div>
+    <div class="card" style="margin-top:16px"><h3>Ten longest premierships</h3><div class="lb">${st.top.map((r, i) => `<div class="lbr"><span class="n">${i + 1}</span><span class="who"><b>${esc(r.pm)}</b><small><span class="party-dot" style="background:${esc(r.colour || '#888')}"></span>${esc(r.party)}</small></span><span class="t"><b>${tenureLong(r.months)}</b><small>${r.elections || 0} election${r.elections === 1 ? '' : 's'} won · legacy ${r.legacy ?? '–'} · ${esc(r.why || r.how || '')}</small></span></div>`).join('')}</div></div>`}
+    <div class="card" style="margin-top:16px"><h3>Milestones</h3><p class="xs">Unlocked once, across all careers. They never make the next career easier.</p><div class="achs">${store.ACHIEVEMENTS.map(a => `<div class="ach ${have[a.id] ? 'on' : ''}"><b>${esc(a.name)}</b><small>${esc(a.desc)}</small>${have[a.id] ? `<small class="by">${esc(have[a.id].pm)}</small>` : ''}</div>`).join('')}</div></div>
   </div></div>`;
 }
 
@@ -655,9 +652,8 @@ app.addEventListener('click', async ev => {
   const u = ui.setup;
   switch (a) {
     case 'new': startSetup(t.dataset.mode); break;
-    case 'again': { const p = S; startSetup('campaign'); Object.assign(ui.setup, { name: p.pm.name, party: p.party.name, colour: p.party.colour, ideology: p.party.ideology, difficulty: p.difficulty, step: 2 }); renderSetup(); scrollTo(0, 0); break; }
-    case 'records': ui.recDiff = S?.difficulty || ui.recDiff || 'normal'; screen = 'records'; render(); scrollTo(0, 0); break;
-    case 'recdiff': ui.recDiff = v; render(); break;
+    case 'again': { const p = S; startSetup('campaign'); Object.assign(ui.setup, { name: p.pm.name, party: p.party.name, colour: p.party.colour, ideology: p.party.ideology, difficulty: DEFAULT_DIFFICULTY, step: 2 }); renderSetup(); scrollTo(0, 0); break; }
+    case 'records': screen = 'records'; render(); scrollTo(0, 0); break;
     case 'backend': screen = 'game'; render(); scrollTo(0, 0); break;
     case 'continue': { const s = store.load(t.dataset.id); ui.sheet = null; if (s) openCareer(s); else toast('That save could not be loaded'); break; }
     case 'loads': ui.sheet = { k: 'loads' }; renderTitle(); app.insertAdjacentHTML('beforeend', sheetHTML()); break;
@@ -668,7 +664,6 @@ app.addEventListener('click', async ev => {
     case 'home': screen = 'title'; S = null; ui.sheet = null; history.replaceState(null, '', location.pathname + location.search); render(); break;
     case 'colour': u.colour = v; renderSetup(); break;
     case 'ideo': u.ideology = v; renderSetup(); break;
-    case 'diff': u.difficulty = v; renderSetup(); break;
     case 'crisis': u.crisis = v; renderSetup(); break;
     case 's2': u.name = document.getElementById('f-name').value; u.party = document.getElementById('f-party').value; u.step = 2; renderSetup(); scrollTo(0, 0); break;
     case 'reroll': u.seed = rand32(); renderSetup(); break;

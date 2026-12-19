@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0 — one level, no difficulty picker (2026-12-19)
+- Every new career is played on the Standard tuning from 1.2 (the reference survival curve: 82 / 78 / 75 /
+  70% survive 6 / 12 / 18 / 24 months); the difficulty picker is gone from setup (owner's decision).
+  Personal bests, the title-screen top three and Career records count these careers only, so every record
+  is comparable.
+- Older saves on Casual, Hard or Westminster keep playing on their own settings, which stay in the code.
+
 ## 1.2.0 — survival curve matched to the reference (2026-12-19)
 Standard is tuned to the owner's reference curve (82% survive six months, 78% a year, 74% eighteen months,
 71% two years).

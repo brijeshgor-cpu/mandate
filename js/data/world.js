@@ -111,6 +111,9 @@ export const OUTLETS = [
   { id: 'lantern', name: 'The Lantern', lean: 0, kind: 'satire' },
 ];
 
+// Every new career is played on Standard, tuned to the owner's reference survival curve (owner's decision,
+// v1.3). There is no picker; the other settings stay so older saves and records keep working.
+export const DEFAULT_DIFFICULTY = 'normal';
 export const DIFFICULTY = {
   // tol: how much failure the party tolerates · esc: how fast problems escalate · chal: how readily
   // rivals move · pcMax/pcRegen: political capital · opp: how aggressive the opposition is

@@ -175,6 +175,8 @@ surviving 6 / 12 / 18 / 24 months). With probability `rival` the runner-up start
 decays by `feudFade` a month, ends on a won contest, and falls 30% if the rival is promoted. Other plots
 can't form before month `settle`. `base` shifts the threat score; `fatigue` scales fatigue growth.
 
+**v1.3:** the game offers only Standard (`DEFAULT_DIFFICULTY`), with no picker. The other settings remain for older saves and as tuning references.
+
 **Results** (`test/survival.mjs`, 9 bot strategies; dev seeds 50,000+, validation seeds 9,000,000+; saved in
 `test/survival-dev.json` and `test/survival-val.json`).
 

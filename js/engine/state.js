@@ -1,7 +1,7 @@
 // Creates a new career. Every random starting condition comes from the seed.
 import { Rng } from './rng.js';
 import { clamp, SVC_KEYS } from './core.js';
-import { IDEOLOGIES, IDEOLOGY_BUDGET_TILT, COUNTRIES, DIFFICULTY, GROUPS, PARTY_NAMES, PARTY_COLOURS } from '../data/world.js';
+import { IDEOLOGIES, IDEOLOGY_BUDGET_TILT, COUNTRIES, DIFFICULTY, DEFAULT_DIFFICULTY, GROUPS, PARTY_NAMES, PARTY_COLOURS } from '../data/world.js';
 import { BASE_SPEND, refreshFinances } from './economy.js';
 import { initCabinet, refillBench } from './cabinet.js';
 import { initFactions, votingIntention, seatsFrom } from './politics.js';
@@ -12,7 +12,7 @@ export const SAVE_VERSION = 2;
 export function newState(o) {
   const seed = (o.seed ?? Math.floor(Math.random() * 2 ** 32)) >>> 0;
   const r = new Rng(seed);
-  const D = DIFFICULTY[o.difficulty || 'normal'];
+  const D = DIFFICULTY[o.difficulty || DEFAULT_DIFFICULTY];
   const ideo = IDEOLOGIES[o.ideology] ? o.ideology : 'centrist';
   const lean = IDEOLOGIES[ideo].lean;
   const tilt = IDEOLOGY_BUDGET_TILT[ideo];
@@ -33,7 +33,7 @@ export function newState(o) {
   const partyName = o.party?.trim() || 'Your Party';
   const s = {
     v: SAVE_VERSION, id: 'c' + seed.toString(36) + Date.now().toString(36).slice(-4), seed, rng: (seed ^ 0x9e3779b9) >>> 0 || 7,
-    mode: o.mode || 'campaign', difficulty: o.difficulty || 'normal', created: Date.now(), updated: Date.now(),
+    mode: o.mode || 'campaign', difficulty: o.difficulty || DEFAULT_DIFFICULTY, created: Date.now(), updated: Date.now(),
     pm: { name: o.name?.trim() || 'The Prime Minister' }, party: { name: partyName, colour: o.colour || '#2F5DA8', ideology: ideo, lean },
     country: { ...country },
     turn: 0, term: 1, termTurn: 0, startYear: 2027, startMonth: r.int(0, 11), phase: 'manifesto',

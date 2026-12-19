@@ -39,7 +39,7 @@ node test/simulate.mjs 1200     # or: npm test (1,000 careers)
 node test/survival.mjs 10000 --set dev   # survival calibration (use --set val for the held-out seeds)
 ```
 
-Plays full careers with nine bot strategies across all ideologies and difficulties, using the same engine as the game,
+Plays full careers with nine bot strategies across all ideologies and difficulties (only Standard is offered in the game), using the same engine as the game,
 and writes `test/last-report.json`. See `docs/DESIGN.md` for the latest results.
 
 ## Developer diagnostics
