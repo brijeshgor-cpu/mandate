@@ -66,14 +66,14 @@ export function assessment(s, L, reason) {
   const o = s.origin, e = s.econ, yrs = Math.round(L.months / 12 * 10) / 10;
   const won = s.termRecords.filter(t => t.result === 'won').length;
   const out = [];
-  out.push(`${s.pm.name} led the ${s.party.name} in government for ${yrs < 1 ? L.months + ' months' : yrs + ' years'}${won ? `, winning ${won === 1 ? 'one general election' : won + ' general elections'}` : ''}.`);
+  out.push(`${s.pm.name} led ${/^(the|your) /i.test(s.party.name) ? s.party.name : 'the ' + s.party.name} in government for ${yrs < 1 ? L.months + ' months' : yrs + ' years'}${won ? `, winning ${won === 1 ? 'one general election' : won + ' general elections'}` : ''}.`);
   const end = { lost: 'The premiership ended in defeat at the ballot box.', ousted: 'It ended in a leadership challenge from within the party.', confidence: 'It ended when parliament withdrew its confidence.', resigned: 'It ended in resignation.', retired: 'They chose the moment of their own departure.', crisis: 'Their task was to steer the country out of crisis.', daily: 'A single year in office, under the same conditions every leader faced that day.' }[reason] || '';
   if (end) out.push(end);
   const eco = e.growth > 1.5 && s.ind.economy > o.ind.economy ? 'grew more strongly' : s.ind.economy < o.ind.economy - 8 ? 'weakened markedly' : 'muddled along';
   out.push(`Under their leadership the economy ${eco}: unemployment moved from ${pct(o.unemployment)} to ${pct(e.unemployment)}, and debt from ${Math.round(o.debtRatio)}% to ${Math.round(e.debtRatio)}% of GDP.`);
   const svcD = s.ind.services - o.ind.services;
   out.push(svcD > 6 ? `Public services improved noticeably, with the services index up ${Math.round(svcD)} points.` : svcD < -6 ? `Public services deteriorated, the services index falling ${Math.round(-svcD)} points.` : 'Public services ended roughly where they began.');
-  const big = [...s.decisions].sort((a, b) => b.impact - a.impact).slice(0, 3);
+  const seenD = new Set(), big = [...s.decisions].sort((a, b) => b.impact - a.impact).filter(d => !seenD.has(d.title) && seenD.add(d.title)).slice(0, 3);
   if (big.length) out.push(`The defining calls: ${big.map(d => `choosing to "${d.choice.toLowerCase()}" over ${d.title.toLowerCase()}`).join('; ')}.`);
   const defs = s.termRecords.flatMap(t => t.kept || []);
   if (defs.length) out.push(`Promises kept: ${[...new Set(defs)].join(', ')}.`);

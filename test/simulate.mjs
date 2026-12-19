@@ -12,7 +12,7 @@ const N = +(process.argv[2] || 1200);
 const MAX_MONTHS = 240; // four terms; then the automated PM retires
 const strategies = Object.keys(STRATEGIES);
 const ideologies = ['progressive', 'centreleft', 'centrist', 'centreright', 'conservative'];
-const diffs = ['easy', 'normal', 'normal', 'hard'];
+const diffs = ['easy', 'normal', 'normal', 'hard', 'westminster'];
 
 function manifestoFor(s, r, strat) {
   if (strat === 'random' || strat === 'manifesto') return r.shuffle(MANIFESTO.map(m => m.id)).slice(0, 5);

@@ -112,7 +112,10 @@ export const OUTLETS = [
 ];
 
 export const DIFFICULTY = {
-  easy:   { label: 'Relaxed',  start: +6, drift: 0.85, noise: 0.8, oppBase: 44, desc: 'Kinder starting conditions and a weaker opposition.' },
-  normal: { label: 'Standard', start: 0,  drift: 1.0,  noise: 1.0, oppBase: 50, desc: 'The intended balance.' },
-  hard:   { label: 'Brutal',   start: -6, drift: 1.15, noise: 1.2, oppBase: 56, desc: 'A weaker inheritance, sharper crises and a hungry opposition.' },
+  // tol: how much failure the party tolerates · esc: how fast problems escalate · chal: how readily
+  // rivals move · pcMax/pcRegen: political capital · opp: how aggressive the opposition is
+  easy:   { label: 'Casual',      start: +6, drift: 0.85, noise: 0.8,  oppBase: 46, tol: 1.1,  esc: 0.85, chal: 0.85, pcMax: 100, pcRegen: 1.2, opp: 0.85, desc: 'Forgiving colleagues, slower crises and more chances to recover.' },
+  normal: { label: 'Standard',    start: 0,  drift: 1.0,  noise: 1.0,  oppBase: 50, tol: 1.0,  esc: 1.0,  chal: 1.0, pcMax: 100, pcRegen: 1.0,  opp: 1.0,  desc: 'Challenging but fair. Most premierships last a few years.' },
+  hard:   { label: 'Hard',        start: -4, drift: 1.1, noise: 1.1,  oppBase: 53, tol: 0.95, esc: 1.1,  chal: 1.1, pcMax: 90,  pcRegen: 0.9, opp: 1.15, desc: 'A weaker inheritance, a stronger opposition and less patience for failure.' },
+  westminster: { label: 'Westminster', start: -6, drift: 1.15, noise: 1.2, oppBase: 55, tol: 0.9, esc: 1.2, chal: 1.25, pcMax: 75, pcRegen: 0.8, opp: 1.3, desc: 'Ruthless rivals, scarce political capital and a party that never forgets.' },
 };

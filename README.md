@@ -36,9 +36,10 @@ shell for offline play, and the manifest makes it installable on phones.
 
 ```sh
 node test/simulate.mjs 1200     # or: npm test (1,000 careers)
+node test/survival.mjs 10000 --set dev   # survival calibration (use --set val for the held-out seeds)
 ```
 
-Plays full careers with eight bot strategies across all ideologies and difficulties, using the same engine as the game,
+Plays full careers with nine bot strategies across all ideologies and difficulties, using the same engine as the game,
 and writes `test/last-report.json`. See `docs/DESIGN.md` for the latest results.
 
 ## Developer diagnostics
@@ -54,7 +55,7 @@ index.html, css/style.css       page and design system
 js/engine/                       simulation (no DOM): rng, core, economy, cabinet, politics, events, news, legacy, state, game
 js/data/                         content: world, modes, scenarios/*.js (177 events, 45 storylines)
 js/ui/                           app.js (all screens), charts.js, store.js (saves)
-test/                            strategies.js, simulate.mjs
+test/                            strategies.js, simulate.mjs, survival.mjs (+ saved 10,000-career results)
 docs/DESIGN.md                   architecture and simulation design decisions
 CHANGELOG.md                     development log
 ```

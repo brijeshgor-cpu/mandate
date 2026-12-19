@@ -53,7 +53,7 @@ export function manifestoScore(s) {
 export function votingIntention(s, extra = 0, noise = null) {
   const ga = groupApprovals(s);
   const others = clamp(0.1 + Math.max(0, 45 - s.ind.approval) * 0.002 + Math.max(0, 45 - s.opp.strength) * 0.002, 0.06, 0.25);
-  const fatigue = s.turn / 60 * 0.3;
+  const fatigue = (s.surv?.fatigue || 0) * 0.006; // voters' appetite for change (survival.js)
   const terms = { cred: (s.cred - 50) / 120, manifesto: (manifestoScore(s) - 0.5) * 0.35, opp: -(s.opp.strength - 50) / 28, fatigue: -fatigue, campaign: s.campaign?.bonus || 0, extra };
   let gov = 0; const byGroup = {};
   for (const g in GROUPS) {
@@ -119,7 +119,7 @@ export function indicatorTick(s, r, D) {
   s.honeymoon = (s.honeymoon || 0) * 0.9;
   const cab = Object.values(s.cabinet).map(id => s.people[id]);
   const cabPop = cab.reduce((a, p) => a + p.pop, 0) / Math.max(1, cab.length);
-  const fatigue = (s.turn / 12) * 1.6; // voters tire of any government, whatever the term
+  const fatigue = (s.surv?.fatigue || 0) * 0.45; // leadership fatigue (survival.js), not time alone
   const taxBite = -(s.budget.incomeTax - 30) * 0.5;
   // Rising expectations: voters judge the level of things and also the change against what
   // they have got used to, so a long run of good results stops lifting approval on its own.
@@ -134,10 +134,9 @@ export function indicatorTick(s, r, D) {
   for (const f of s.factions) f.support = clamp(f.support + ((50 + (I.approval - 50) * 0.35) - f.support) * 0.05);
   const maj = majority(s);
   const gap = s.vi ? s.vi.gov - s.vi.opp : 0; // MPs watch the polls: their seats depend on them
-  const loT = 0.4 * factionAvg(s) + 0.3 * I.approval + 0.15 * clamp(50 + maj * 0.4) + 0.15 * clamp(50 + gap * 2.5) - (s.parl.grudges || 0) * 1.5 - (s.turn / 12) * 2.2;
+  const loT = 0.4 * factionAvg(s) + 0.3 * I.approval + 0.15 * clamp(50 + maj * 0.4) + 0.15 * clamp(50 + gap * 2.5) - (s.parl.grudges || 0) * 1.5 - (s.surv?.fatigue || 0) * 0.25;
   I.loyalty = clamp(I.loyalty + (loT - I.loyalty) * 0.1);
 
-  s.cred = clamp(s.cred + (55 - s.cred) * 0.01);
   for (const g in s.groups) s.groups[g].shock *= 0.92;
 }
 
@@ -166,44 +165,20 @@ export function oppositionTick(s, r, D, news) {
 
 // Parliamentary votes on controversial measures. Rebels rise with controversy, low
 // loyalty and backbench grudges; minor parties support a popular government more.
-export function commonsVote(s, r, controversy) {
-  const p = s.parl;
-  const rebelRate = clamp(controversy * clamp((72 - s.ind.loyalty) / 100, 0.02, 0.6) * (1 + (p.grudges || 0) * 0.06), 0, 0.5);
+export function commonsVote(s, r, controversy, m = {}) {
+  const p = s.parl, V = s.surv;
+  // Organised backbench unrest multiplies rebellions; political capital lets the whips hold the line.
+  const bbF = V ? 1 + Math.max(0, V.bb - 35) / 50 : 1, pcF = V ? 1.25 - V.pc / 200 : 1;
+  const rebelRate = clamp(controversy * clamp((72 - s.ind.loyalty) / 100, 0.02, 0.6) * (1 + (p.grudges || 0) * 0.06) * bbF * pcF * (m.reb ?? 1), 0, 0.5);
   const rebels = Math.max(0, Math.round(p.gov * rebelRate + r.normal() * 2.5));
-  const othFor = Math.round(p.oth * clamp(0.25 + (s.ind.approval - 50) / 100 - controversy * 0.2 + r.normal() * 0.08, 0, 0.9));
+  const othFor = Math.round(p.oth * clamp(0.25 + (s.ind.approval - 50) / 100 - controversy * 0.2 + (m.oth || 0) + r.normal() * 0.08, 0, 0.95));
   const ayes = p.gov - rebels + othFor;
   const noes = p.total - ayes;
   const pass = ayes > noes;
   s.diag.lastVote = { controversy, rebelRate: Math.round(rebelRate * 1000) / 10, rebels, othFor, ayes, noes, pass };
   if (!pass) { p.defeats.push(s.turn); }
+  else if (V && controversy >= 0.4) V.pc = Math.min(100, V.pc + 1.5); // winning a hard vote builds authority
   return { pass, ayes, noes, rebels };
-}
-
-// How close the party is to moving against the PM, 0-100. Drives leadership challenges and
-// confidence votes, and is shown to the player as a qualitative level with its main reasons.
-export const THREAT_LEVELS = [[0, 'Secure', 'good'], [35, 'Uneasy', 'warn'], [55, 'Under threat', 'bad'], [72, 'On the brink', 'bad']];
-export function threat(s) {
-  const I = s.ind, gap = s.vi ? s.vi.opp - s.vi.gov : 0, yrs = s.turn / 12;
-  const defeats = s.parl.defeats.filter(t => s.turn - t <= 12).length;
-  const parts = {
-    loyalty: (60 - I.loyalty) * 0.9,
-    approval: (48 - I.approval) * 0.5,
-    polls: gap * 0.8,
-    time: yrs * 7.5,
-    grudges: (s.parl.grudges || 0) * 2,
-    defeats: defeats * 4,
-    honeymoon: s.termTurn < 6 ? -(6 - s.termTurn) * 3 : 0,
-  };
-  const score = clamp(40 + Object.values(parts).reduce((a, b) => a + b, 0));
-  const lvl = [...THREAT_LEVELS].reverse().find(l => score >= l[0]);
-  const why = [];
-  if (parts.loyalty > 8) why.push('party loyalty is low');
-  if (parts.polls > 3) why.push('you trail in the polls');
-  if (parts.approval > 5) why.push('the public has turned');
-  if (parts.time >= 18) why.push('MPs think you have been in power too long');
-  if (parts.grudges >= 6) why.push('sacked ministers are plotting');
-  if (parts.defeats >= 4) why.push('recent Commons defeats');
-  return { score, level: lvl[1], tone: lvl[2], why, parts };
 }
 
 export { IND_KEYS, IDEOLOGIES };

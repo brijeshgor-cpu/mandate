@@ -1,5 +1,44 @@
 # Changelog
 
+## 1.1.0 — political survival and replayability (2026-12-19)
+Careers now end the way real premierships do: from pressure that builds, not from a clock. Nothing removes
+the PM for time in office alone; the v0.2 "years in office" threat term is gone.
+- **Survival engine** (`js/engine/survival.js`): a leadership threat score from loyalty, polls, approval,
+  cabinet confidence, the majority, the economy, credibility, crises, broken promises, scandals, defeats,
+  backbench unrest, a rival's plot, fatigue, political capital and succession talk, scaled by difficulty.
+- **Leadership status** in six levels (Secure, Stable, Under pressure, Vulnerable, Leadership crisis,
+  Critical) at the top of the Office screen, with time in office, personal best and a "Why?" list of reasons.
+  No probabilities shown.
+- **Political capital:** spent on controversial votes, reshuffles, emergency interventions, overruling advisers
+  and deals with rebels; earned from popularity, unity, kept pledges, resolved crises and election wins. When
+  it runs out, the same moves cost loyalty.
+- **Backbench rebellions** in four stages, each a decision with trade-offs (concessions, the whip, meetings, a
+  promise to stand down).
+- **Leadership challenges** build through plot stages (briefings, letters, a public call) you can respond to.
+  Contests offer seven responses: negotiate, concessions, offer posts, address the party, discredit the rival,
+  refuse to compromise, resign. Odds come from the party's mood; no option is a sure thing, and a win leaves a
+  wounded leader and a grudge-bearing rival.
+- **Cabinet:** private warnings, resignation threats, public splits, leaks, coordinated walkouts and
+  ultimatums, driven by cabinet confidence.
+- **Crises** in six areas escalate through five stages (Emerging to Out of control) with emergency, plan,
+  hold-firm and replace-the-minister responses.
+- **Credibility memory** (U-turns, spin, broken pledges, festering crises), **dynamic fatigue** (faster with
+  controversy and stagnation, slower with delivery), **unpredictable events** (leaks, donor rows, failed talks,
+  shock defeats) and a **proactive opposition** that tables confidence motions and attacks weak spots.
+- **Confidence votes** are negotiated (whip, rebels, other parties, or an election).
+- **Career records** kept apart from saves: top ten per difficulty, longest, average and total time, most
+  elections and challenges survived, best legacy, approval and recovery, most common exit. **Ten milestones.**
+  Personal-best notification during play.
+- **End screen:** "Your premiership has ended", time in office, personal best, reason, elections won,
+  challenges survived, legacy, an obituary with turning points.
+- **Difficulties:** Casual, Standard, Hard, Westminster (Relaxed and Brutal saves map to Casual and Hard).
+- Saves migrate automatically (save format v2).
+- Balance (10,000 careers each on separate development and validation seeds, Standard): mean 3.9–4.0 years;
+  survive 1 year 94%, 2 years 74–75%, 3 years 54–55%, 5 years 28–30%, 10 years 5%, 15 years 0.2–0.4%.
+  Details in `docs/DESIGN.md` §8c.
+- Fixes: the historical assessment no longer repeats one decision as several "defining calls"; repeated turning
+  points are merged; the end screen's main button is visible on the navy panel; no month toast over the end screen.
+
 ## 0.2.0 — survival (2026-12-19)
 The goal is now to stay in power as long as possible (owner's direction).
 - **Threat score** (`politics.js → threat`): party loyalty, polls, approval, years in office, sacked ministers,

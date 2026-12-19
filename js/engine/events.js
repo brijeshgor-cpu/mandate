@@ -5,6 +5,7 @@ import { clamp, nudge, note, scaleBn, fmtBn, IND_KEYS, SVC_KEYS, IND_LABEL, SVC_
 import { spendBn } from './economy.js';
 import { effComp, minister, adviceFor } from './cabinet.js';
 import { factionReact, commonsVote } from './politics.js';
+import { spendPC, gainPC, crisisOf, turning } from './survival.js';
 import { ROLES, REGIONS, FOREIGN, GROUPS, FACTIONS } from '../data/world.js';
 import { LIBRARY } from '../data/scenarios/index.js';
 
@@ -13,6 +14,7 @@ export const LIB = Object.fromEntries(LIBRARY.map(e => [e.id, e]));
 const val = (x, s, ctx) => (typeof x === 'function' ? x(s, ctx) : x);
 
 export function fill(s, str, ctx = {}) {
+  if (typeof str === 'function') str = str(s, ctx);
   if (!str) return '';
   const m = ctx.m ? s.people[ctx.m] : null, m2 = ctx.m2 ? s.people[ctx.m2] : null;
   const adv = ctx.min ? minister(s, ctx.min) : null;
@@ -36,9 +38,11 @@ export function applyFx(s, fxIn, cause, opts = {}) {
   const up = 0.75 + comp / 200, down = 1.25 - comp / 200;
   const D = opts.D || { drift: 1 };
   const dr = opts.dr ?? 1; // diminishing returns on repeated policy types
+  // Credibility memory: a government nobody believes gets less credit for good news.
+  const credM = clamp(0.55 + (s.cred ?? 50) / 110, 0.7, 1.15);
   const scale = (k, d) => {
     const good = (GOOD_UP.has(k) ? d > 0 : d < 0);
-    return good ? d * up * dr : d * down * D.drift;
+    return good ? d * up * dr * (k === 'approval' || k === 'loyalty' ? credM : 1) : d * down * D.drift;
   };
   const push = (k, d) => { if (Math.abs(d) >= 0.05) { out.push({ k, label: FX_LABEL[k] || k, d }); note(s, k, d, cause); } };
 
@@ -72,6 +76,21 @@ export function applyFx(s, fxIn, cause, opts = {}) {
   if (fx.seats) { const d = Math.max(-s.parl.gov + 1, fx.seats); s.parl.gov += d; s.parl.oth -= d; push('seats', d); }
   if (opts.advisor && (fx.rel || fx.pop)) { const p = s.people[opts.advisor]; if (p) { p.rel = clamp(p.rel + (fx.rel || 0)); p.pop = clamp(p.pop + (fx.pop || 0)); } }
   if (fx.campaign && s.campaign) { s.campaign.bonus += fx.campaign; out.push({ k: 'campaign', label: 'Campaign momentum', d: fx.campaign * 100 }); }
+  // Survival levers (survival.js). Capital costs paid in part scale the benefits that depend on them.
+  let paid = 1;
+  if (s.surv) s.surv.lastPaid = 1;
+  if (fx.pc < 0) { paid = spendPC(s, -fx.pc, cause); if (s.surv) s.surv.lastPaid = paid; out.push({ k: 'pc', label: 'Political capital', d: fx.pc }); }
+  if (fx.pc > 0) { gainPC(s, fx.pc); out.push({ k: 'pc', label: 'Political capital', d: fx.pc }); }
+  if (s.surv) {
+    const V = s.surv;
+    if (fx.bb) { const d = fx.bb < 0 ? fx.bb * paid : fx.bb; V.bb = clamp(V.bb + d); out.push({ k: 'bb', label: 'Backbench unrest', d }); }
+    if (fx.fatigue) { const d = fx.fatigue < 0 ? fx.fatigue * paid : fx.fatigue; V.fatigue = clamp(V.fatigue + d); out.push({ k: 'fatigue', label: 'Leadership fatigue', d }); }
+    if (fx.plot && V.plot) { V.plot.stage = Math.max(0, Math.min(4, V.plot.stage + Math.round(fx.plot * (fx.plot < 0 ? paid : 1)))); if (!V.plot.stage) V.plot = null; }
+    if (fx.relief && opts.ctx?.area) { const c = crisisOf(s, opts.ctx.area); if (c && paid >= 0.5) c.stage = Math.max(1, c.stage - fx.relief); }
+    if (fx.hold && opts.ctx?.area) { const c = crisisOf(s, opts.ctx.area); if (c) c.held = s.turn + Math.round(fx.hold * paid); }
+    if (fx.reversal) { V.reversals.push(s.turn); const n = V.reversals.filter(t => s.turn - t <= 12).length; s.cred = clamp(s.cred - 1.5 * n); note(s, 'credibility', -1.5 * n, 'Another U-turn'); if (n >= 2) turning(s, 'Repeated U-turns damaged your credibility', 1); }
+  }
+  if (fx.defeat) s.parl.defeats.push(s.turn);
   if (fx.set) Object.assign(s.flags, fx.set);
   if (fx.inc) for (const k in fx.inc) s.flags[k] = (s.flags[k] || 0) + fx.inc[k];
   return out;
@@ -94,10 +113,15 @@ export function hintsFor(s, o) {
   if (fx.economy < 0 || fx.growth < 0) h.push({ t: 'Economic drag', c: 'bad' });
   if (fx.influence > 0) h.push({ t: 'Raises standing abroad', c: 'good' });
   if (fx.influence < 0) h.push({ t: 'Costs standing abroad', c: 'bad' });
+  if (fx.pc < 0) h.push({ t: fx.pc <= -10 ? 'Costs a lot of capital' : 'Uses political capital', c: 'warn' });
+  if (fx.bb < 0) h.push({ t: 'Calms the backbenches', c: 'good' });
+  if (fx.bb > 0) h.push({ t: 'Angers backbenchers', c: 'bad' });
+  if (fx.reversal) h.push({ t: 'A U-turn', c: 'bad' });
+  if (fx.relief || fx.hold) h.push({ t: 'Tackles the crisis', c: 'good' });
   if (o.risk) h.push({ t: 'Uncertain outcome', c: 'warn' });
   if (o.later?.length && o.showLater) h.push({ t: 'Long-term consequences', c: 'warn' });
   if (o.hint) h.unshift({ t: o.hint, c: 'info' });
-  return h.slice(0, 4);
+  return h.slice(0, 5);
 }
 const FACTIONS_DISLIKE = id => FACTIONS[id].dislikes;
 
@@ -204,12 +228,23 @@ export function resolveEvent(s, r, D, item, idx, news, acts) {
   const advisor = minister(s, ev.min);
   let passed = true;
   if (o.vote) {
-    const v = commonsVote(s, r, val(o.vote, s, ctx));
+    const c = val(o.vote, s, ctx);
+    if (s.surv && c >= 0.4) spendPC(s, c * 6, 'Whipping a controversial vote'); // controversial legislation costs capital
+    const v = commonsVote(s, r, c);
     result.vote = v; passed = v.pass;
+    if (!passed && s.surv) { s.surv.pc = Math.max(0, s.surv.pc - 4); if (c >= 0.5) turning(s, `Parliament defeated you over ${fill(s, ev.title, ctx).toLowerCase()}`, 1); }
+  }
+  // Memory: repeating spin wears thin, and flip-flopping on tax or spending is a U-turn.
+  if (s.surv && passed) {
+    const V = s.surv, tags = o.tags || [];
+    if (tags.includes('spin') || tags.includes('populist')) { const n = V.spin.filter(t => s.turn - t <= 12).length; V.spin.push(s.turn); if (V.spin.length > 30) V.spin.shift(); if (n >= 2) { const d = -0.6 * (n - 1); s.cred = clamp(s.cred + d); note(s, 'credibility', d, 'Voters see through repeated spin'); } }
+    const OPP = { taxup: 'taxdown', taxdown: 'taxup', spend: 'cut', cut: 'spend' };
+    for (const t of tags) if (OPP[t] && s.decisions.some(d => s.turn - d.t <= 9 && d.tags?.includes(OPP[t]))) { applyFx(s, { reversal: 1 }, 'Policy reversal', { D }); break; }
+    if (o.fx && !o.act?.startsWith('contest') && typeof o.fx === 'object' && (o.fx.approval || 0) >= 2 && !o.vote) gainPC(s, 1); // a popular success
   }
   if (passed) {
     result.changes = applyFx(s, o.fx, cause, { role: ev.min, D, dr, ctx, advisor: advisor?.id });
-    if (o.act) { const t = acts(o.act, ctx, result); if (t) result.text += t; }
+    if (o.act) { const t = acts(o.act, ctx, result, o); if (t) result.text += t; }
     schedule(s, r, ev.id, idx, ctx);
     factionReact(s, o.tags, 1, cause).forEach(x => result.changes.push({ k: 'faction', label: x.f, d: x.d, faction: true }));
     result.text = fill(s, val(o.out, s, ctx) || '', ctx) + result.text;
@@ -226,6 +261,7 @@ export function resolveEvent(s, r, D, item, idx, news, acts) {
     if (advIdx === idx) advisor.rel = clamp(advisor.rel + 3);
     else if (o.lean !== undefined && Math.abs(o.lean - advisor.lean) >= 2) {
       advisor.rel = clamp(advisor.rel - 9);
+      if (s.surv) spendPC(s, 2, 'Overruling a cabinet minister');
       if (advisor.rel < 25 && advisor.amb > 50) s.pending.push({ due: s.turn + r.int(1, 3), direct: 'dyn-resign-threat', ctx: { m: advisor.id } });
     }
   }

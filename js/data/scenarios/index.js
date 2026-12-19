@@ -6,8 +6,9 @@ import world from './world.js';
 import politics from './politics.js';
 import strikes from './strikes.js';
 import media from './media.js';
+import survival from './survival.js';
 
-const ALL = [...economy, ...services, ...society, ...world, ...politics, ...strikes, ...media];
+const ALL = [...economy, ...services, ...society, ...world, ...politics, ...strikes, ...media, ...survival];
 
 // Normalise authoring slips (a `later` written inside fx) and catch duplicate ids or
 // consequences that point at scenarios that don't exist.

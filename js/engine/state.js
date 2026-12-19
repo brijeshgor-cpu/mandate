@@ -5,8 +5,9 @@ import { IDEOLOGIES, IDEOLOGY_BUDGET_TILT, COUNTRIES, DIFFICULTY, GROUPS, PARTY_
 import { BASE_SPEND, refreshFinances } from './economy.js';
 import { initCabinet, refillBench } from './cabinet.js';
 import { initFactions, votingIntention, seatsFrom } from './politics.js';
+import { initSurvival, seedCrises } from './survival.js';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export function newState(o) {
   const seed = (o.seed ?? Math.floor(Math.random() * 2 ** 32)) >>> 0;
@@ -62,7 +63,7 @@ export function newState(o) {
   s.opp.leader = `${r.pick(['Ines', 'Callum', 'Rhona', 'Selim', 'Petra', 'Marcus', 'Odette', 'Kofi', 'Gwen', 'Hugo'])} ${r.pick(['Halloran', 'Whitlock', 'Varga', 'Draycott', 'Sheridan', 'Okafor', 'Belmonte', 'Greaves', 'Lindqvist'])}`;
 
   // Parliament: a fresh mandate, with a majority that varies by luck and difficulty.
-  const govSeats = Math.round(q(229, 300) + st * 2);
+  const govSeats = Math.round(q(226, 296) + st * 2);
   const oth = r.int(18, 46);
   s.parl.gov = govSeats; s.parl.oth = oth; s.parl.opp = 450 - govSeats - oth;
 
@@ -71,14 +72,15 @@ export function newState(o) {
   const w = { health: 0.25, education: 0.2, transport: 0.15, housing: 0.15, safety: 0.15, environment: 0.1 };
   s.ind.services = SVC_KEYS.reduce((a, k) => a + w[k] * s.svc[k], 0);
   s.ind.stability = clamp(60 - (s.econ.unemployment - 5) * 3 + q(-8, 8) + st);
-  s.ind.approval = clamp(54 + q(-6, 6) + st * 0.5);
-  s.ind.loyalty = clamp(66 + q(-8, 8));
+  s.ind.approval = clamp(52 + q(-9, 9) + st * 0.5);
+  s.ind.loyalty = clamp(61 + q(-13, 10));
 
   // Seeded state continues from here: the career's own RNG.
   const r2 = { normal: () => r.normal(), pick: a => r.pick(a), range: (a, b) => r.range(a, b), int: (a, b) => r.int(a, b), chance: p => r.chance(p), next: () => r.next(), shuffle: a => r.shuffle(a), weighted: (a, f) => r.weighted(a, f) };
   initCabinet(s, r2); refillBench(s, r2); initFactions(s, r2);
   s.vi = votingIntention(s);
   s.seatsProj = seatsFrom(s, s.vi);
+  initSurvival(s); seedCrises(s); s.dynQ = [];
   return s;
 }
 

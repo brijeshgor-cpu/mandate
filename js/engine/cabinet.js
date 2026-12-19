@@ -69,7 +69,11 @@ export function cabinetTick(s, r) {
   const ap = s.ind.approval;
   for (const role of Object.keys(ROLES)) {
     const p = minister(s, role); if (!p) continue;
-    const target = p.loy * 0.65 + ap * 0.25 + (p.grudge ? -15 : 5);
+    // Each minister has their own tolerance for failure: the less loyal they are, the more a
+    // struggling government and recent scandals cost their goodwill.
+    const V = s.surv, sc = V?.score ?? 35;
+    const strain = Math.max(0, sc - 45) * 0.25 * (1.1 - p.loy / 100) + (p.integ > 70 && V ? V.scandalT.filter(t => s.turn - t <= 6).length * 3 : 0);
+    const target = p.loy * 0.65 + ap * 0.25 + (p.grudge ? -15 : 5) - strain;
     p.rel = clamp(p.rel + (target - p.rel) * 0.06);
     const svcKey = { health: 'health', education: 'education', transport: 'transport', home: 'safety', environment: 'environment' }[role];
     const perf = svcKey ? s.svc[svcKey] : role === 'chancellor' ? s.ind.economy : role === 'foreign' || role === 'defence' ? s.ind.influence : 50;
@@ -84,11 +88,17 @@ export function cabinetTick(s, r) {
     cands.push({ ev: 'dyn-scandal', p: scandal, m: p.id });
     if (p.rel < 40) cands.push({ ev: 'dyn-leak', p: (40 - p.rel) / 40 * (100 - p.loy) / 100 * 0.05, m: p.id });
     if (p.rel < 25 && p.amb > 50) cands.push({ ev: 'dyn-resign-threat', p: 0.04, m: p.id });
+    if (p.rel >= 25 && p.rel < 38) cands.push({ ev: 'dyn-warning', p: 0.025, m: p.id });
+    if (p.rel < 30 && p.amb > 55) cands.push({ ev: 'dyn-public-split', p: 0.03, m: p.id });
+    if (p.integ < 40) cands.push({ ev: 'dyn-messages', p: Math.pow((100 - p.integ) / 100, 3) * 0.012, m: p.id });
     // Leadership challenges are decided in game.js from the overall threat level (challengeCheck).
     if (p.rel > 75 && ap < 42) cands.push({ ev: 'dyn-defends', p: 0.03, m: p.id });
   }
   const a = minister(s, 'chancellor'), b = r.pick(Object.keys(ROLES).filter(x => x !== 'chancellor').map(x => minister(s, x)));
   if (a && b && Math.abs(a.lean - b.lean) >= 2) cands.push({ ev: 'dyn-cabinet-row', p: 0.035, m: b.id, m2: a.id });
+  // A coordinated walkout: several disaffected ministers while the government is in trouble.
+  const angry = Object.keys(ROLES).map(x => minister(s, x)).filter(p => p && p.rel < 28);
+  if (s.mode === 'campaign' && angry.length >= 3 && (s.surv?.score ?? 0) >= 60 && r.chance(0.2)) return { ev: 'dyn-walkout', p: 1, m: angry.sort((a, b) => b.amb - a.amb)[0].id };
   for (const c of r.shuffle(cands)) if (r.chance(Math.min(0.5, c.p))) return c;
   return null;
 }

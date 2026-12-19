@@ -124,7 +124,7 @@ respected; buttons are 44px+.
 - Popularity-first wins elections but leaves the weakest legacy: the two scores measure different things by design.
 - Fiscal hawks lose more first terms; austerity is politically hard, which matches the brief's "no easy route".
 
-## 8b. Survival design (v0.2)
+## 8b. Survival design (v0.2, replaced by 8c)
 
 The score is time in office. A threat score (0–100) combines loyalty (60 − L)×0.9, approval (48 − A)×0.5,
 poll deficit ×0.8, years in office ×7.5, sacked ministers ×2, Commons defeats in the last year ×4 and a
@@ -139,6 +139,61 @@ time when reached (survivors are strong governments); on Brutal 45%.
 
 Why time weighs so much: without it, a competent government never falls. It is the mechanism that makes
 power temporary; performance decides how long you hold off the inevitable.
+
+## 8c. Survival engine (v1.1)
+
+v0.2's threat score added 7.5 points per year in office, which made a hard wall (10-year survival 0%) and
+broke the rule that nobody is removed for time alone. v1.1 replaces it with `js/engine/survival.js`.
+
+**Threat score.** Each month: `score = clamp(58 + Σ parts / D.tol)`. Parts: loyalty, approval, poll deficit,
+cabinet confidence, majority, economy, credibility, crisis stages, broken pledges, scandals, recent defeats,
+fatigue × 0.33, backbench unrest (bb − 32) × 0.35, plot stage, rival strength, opposition momentum, a
+wounded-leader term after a challenge, resignations, authority (low political capital) and succession talk
+(only from the second term on), less a honeymoon in a term's first months. Statuses at 0/32/46/58/70/82.
+Time affects the score only indirectly: fatigue grows 0.55 + 0.12 × (term − 1) a month, faster with
+controversy, low credibility and stagnation, slower with delivery; election wins cut it by a third.
+
+**Pressure becomes events.** Backbench unrest drifts to a target from the score and party mood, with stage
+events at 35/50/62/72. A rival's plot starts when score ≥ 42 (chance scaled by distance above 42 and
+`D.chal`), advances one stage a month with a similar chance (double steps above 75), regresses below 38,
+and at stage 5 forces a contest. Cabinet confidence (weighted minister loyalty) drives warnings, splits,
+walkouts and ultimatums. Crises start from area pressure and escalate with chance (p + 0.2) × 0.28 × `D.esc`.
+The opposition tables confidence motions when the government looks weak (cooldown 10 months).
+
+**Contests.** The PM's chance is a logistic-style sum of party factors (loyalty, approval, poll gap, cabinet
+confidence, backbench unrest, rival popularity, earlier wounds) plus the chosen response × capital paid,
+clamped to 5–90%. Measured: the PM wins 45–55% of contests; each response wins 50–56% (no dominant option;
+they differ in what they cost afterwards).
+
+**Difficulty** changes inheritance, drift, noise, opposition, tolerance (`tol`), crisis escalation (`esc`),
+challenge appetite (`chal`), capital cap and regeneration. Nothing is time-gated.
+
+**Results** (`test/survival.mjs`, bots across 9 strategies; dev seeds 50,000+, validation seeds 9,000,000+;
+saved in `test/survival-dev.json` and `test/survival-val.json`).
+
+| Standard | Target | v0.1 (1,500) | v0.2 (1,500) | v1.1 dev (2,520) | v1.1 val (2,520) |
+|---|---|---|---|---|---|
+| Mean years | 3–4 | 12.3 | 4.2 | 3.9 | 4.0 |
+| Survive 1 year | 85–95% | 100% | 98.4% | 93.9% | 93.9% |
+| 2 years | 60–75% | 98.8% | 88.6% | 74.7% | 74.0% |
+| 3 years | 40–55% | 97.4% | 73.6% | 54.3% | 54.8% |
+| 5 years | 20–30% | 95.6% | 34.2% | 28.4% | 30.4% |
+| 10 years | 3–8% | 73.8% | 0% | 4.9% | 5.0% |
+| 15 years | < 1% | 47.6% | 0% | 0.4% | 0.2% |
+| Re-election when reached | | 62% | 78% | 47% | 50% |
+| Challenges per career | | 0.08 | 1.4 | 1.56 | 1.61 |
+
+Other difficulties (dev): Casual mean 6.8 years, 5-year 62%, 10-year 21%; Hard 2.2 years, 1-year 75%,
+5-year 9%; Westminster 1.5 years, 1-year 57%, 5-year 3%. Endings (all difficulties): backbench challenge
+49%, cabinet-backed challenge 23%, general election 14%, election forced by no confidence 12%, resignation
+2%. Standard by strategy (mean years, dev/val): balanced 5.7/5.6, skilled adaptive 5.4/5.8, hints-only
+4.8/5.2, popularity 4.4/4.7, survival 3.8/4.0, services 3.2/3.3, manifesto 3.1/2.9, economy-first 2.8/2.6,
+random 1.7/1.7.
+
+Known issues: validation 5-year survival (30.4%) sits on the top edge of its band and 2- and 3-year
+survival near their upper edges (not re-tuned on validation data); the skilled adaptive bot is only level
+with the balanced one; Casual is generous; the election win rate by ideology varies 43–57% in 1,200-career
+runs (tenure varies only 44–51 months, so probably noise; re-check on a larger sample).
 
 ## 9. Adding content
 

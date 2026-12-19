@@ -6,7 +6,8 @@ import { CRISES, DAILY } from '../data/modes.js';
 import { newState, suggestManifesto } from './state.js';
 import { econTick, serviceTick, refreshFinances, projectBudget, LIMITS, BUDGET_KEYS } from './economy.js';
 import { cabinetTick, dismiss, appoint, refillBench, minister, makePerson, reshuffleCost } from './cabinet.js';
-import { indicatorTick, oppositionTick, votingIntention, seatsFrom, commonsVote, manifestoScore, manifestoDefs, factionReact, majority, threat } from './politics.js';
+import { indicatorTick, oppositionTick, votingIntention, seatsFrom, commonsVote, manifestoScore, manifestoDefs, factionReact, majority } from './politics.js';
+import { initSurvival, survivalTick, threat, raise, turning, spendPC, gainPC, contestChance, cabinetConfidence, obituary, REASON_TEXT, STATUS, CRISIS_AREAS, STAGES } from './survival.js';
 import { LIB, processPending, pickRandomEvent, renderEvent, resolveEvent, applyFx } from './events.js';
 import { makeNews, roundupNews } from './news.js';
 import { snap, legacyParts, legacyTitle, assessment } from './legacy.js';
@@ -57,9 +58,15 @@ export function beginMonth(s) {
   const r = rng(s), D = Dof(s), news = newsOf(s);
   s.queue = []; s.qi = 0; s.outcome = null;
   const forced = processPending(s, r, D, news);
-  if (s.nextDyn) { forced.unshift({ id: s.nextDyn.ev, ctx: { m: s.nextDyn.m, m2: s.nextDyn.m2 } }); s.nextDyn = null; }
+  if (s.nextDyn) { raise(s, s.nextDyn.ev, { m: s.nextDyn.m, m2: s.nextDyn.m2 }, 1); s.nextDyn = null; }
+  // Survival events by priority: a contest or confidence vote always gets through; otherwise at
+  // most one survival event a month, so ordinary government business still happens.
+  const dq = (s.dynQ || []).filter(q => LIB[q.ev] && (!LIB[q.ev].cond || LIB[q.ev].cond(s, q.ctx))).sort((a, b) => b.pri - a.pri);
+  s.dynQ = [];
+  let nDyn = 0;
+  for (const q of dq) { if (q.pri >= 9 || nDyn < 1) { forced.unshift({ id: q.ev, ctx: q.ctx }); nDyn++; } else if (q.pri >= 3 && q.ev.startsWith('crisis')) s.dynQ.push(q); }
+  forced.sort((a, b) => (LIB[b.id]?.cat === 'Leadership') - (LIB[a.id]?.cat === 'Leadership'));
   if ((s.econ.debtRatio > 150 || s.econ.premium > 5.5) && (s.fired['dyn-bailout'] || 0) < 3 && s.turn - (s.lastBailout ?? -99) > 18) { forced.unshift({ id: 'dyn-bailout', ctx: {} }); s.lastBailout = s.turn; }
-  if (s.forceConfidence) { forced.unshift({ id: 'dyn-confidence', ctx: {} }); s.forceConfidence = false; }
   const seen = new Set();
   for (const f of forced) { if (s.queue.length >= 2) break; if (seen.has(f.id)) continue; seen.add(f.id); s.queue.push(f); }
   if (s.queue.length < 2 && (s.queue.length === 0 || r.chance(0.3))) {
@@ -78,7 +85,7 @@ export function currentEvent(s) { const q = s.queue[s.qi]; return q ? renderEven
 export function choose(s, idx) {
   const r = rng(s), D = Dof(s), news = newsOf(s);
   const item = s.queue[s.qi];
-  const res = resolveEvent(s, r, D, item, idx, news, (act, ctx, result) => doAct(s, act, ctx, result));
+  const res = resolveEvent(s, r, D, item, idx, news, (act, ctx, result, o) => doAct(s, act, ctx, result, o));
   s.outcome = res;
   if (s.phase === 'brief') s.phase = 'outcome';
   if (s.ended) s.phase = 'ended';
@@ -102,10 +109,11 @@ export function endMonth(s) {
   serviceTick(s);
   indicatorTick(s, r, D);
   oppositionTick(s, r, D, news);
+  const th = survivalTick(s, r, news);
   const dyn = cabinetTick(s, r);
-  if (dyn) s.nextDyn = dyn;
-  const ch = challengeCheck(s, r);
-  if (ch) s.nextDyn = ch;
+  if (dyn) raise(s, dyn.ev, { m: dyn.m, m2: dyn.m2 }, dyn.ev === 'dyn-walkout' ? 8 : 1);
+  const V = s.surv;
+  if (s.mode === 'campaign' && V.plot?.stage >= 3 && cabinetConfidence(s) < 38 && th.score >= 70 && r.chance(0.25 * D.chal)) raise(s, 'dyn-ultimatum', {}, 9);
   refreshFinances(s);
   s.vi = votingIntention(s);
   s.seatsProj = seatsFrom(s, s.vi);
@@ -117,21 +125,31 @@ export function endMonth(s) {
   s.developments = s.developments.filter(d => s.turn - d.t <= 3);
   refillBench(s, r);
 
-  // Survival: repeated defeats or collapse in support bring a confidence vote.
-  const recentDefeats = s.parl.defeats.filter(t => s.turn - t <= 12).length;
-  const th = threat(s);
-  if ((recentDefeats >= 3 || (th.score >= 80 && r.chance(0.2))) && s.turn - (s.lastConfidence ?? -99) > 8 && !s.nextDyn) { s.forceConfidence = true; s.lastConfidence = s.turn; }
+  // Outside the campaign, repeated defeats still bring a confidence vote (survival.js handles campaigns).
+  if (s.mode !== 'campaign' && s.parl.defeats.filter(t => s.turn - t <= 12).length >= 3 && s.turn - (s.lastConfidence ?? -99) > 8) { raise(s, 'dyn-confidence', {}, 9); s.lastConfidence = s.turn; }
 
   if (s.mode === 'crisis' && s.turn >= s.crisis.turns) return finishCrisis(s);
   if (s.mode === 'daily' && s.turn >= s.daily.turns) return endCareer(s, 'daily');
-  if (s.termTurn >= TERM_MONTHS) return callElection(s, false);
+  if (s.termTurn >= TERM_MONTHS) { if (s.surv?.lameDuck) return endCareer(s, 'resigned', null, 'stooddown'); return callElection(s, false); }
   beginMonth(s);
 }
 
 // ---------- actions from events ----------
-function doAct(s, act, ctx, result) {
-  const r = rng(s), news = newsOf(s);
+function doAct(s, act, ctx, result, o = {}) {
+  const r = rng(s), news = newsOf(s), V = s.surv, D = Dof(s);
   const p = ctx.m ? s.people[ctx.m] : null;
+  const paid = V?.lastPaid ?? 1;
+  const replace = role => (s.bench.map(id => s.people[id]).filter(x => !x.grudge).sort((a, b) => b.comp + b.loy - a.comp - a.loy)[0] || s.people[s.bench[0]]);
+  const resignMin = (q, why) => {
+    if (!q?.role) return '';
+    const role = q.role, rep = replace(role);
+    dismiss(s, role, rep.id, r); q.grudge = true; s.parl.grudges = (s.parl.grudges || 0);
+    V?.resigns.push(s.turn);
+    if (q.comp >= 70) { s.cred = clamp(s.cred - 2); s.ind.approval = clamp(s.ind.approval - 1); }
+    news(`${q.name} resigns as ${ROLES[role].label}${why ? ' ' + why : ''}`, 'party', -0.7);
+    turning(s, `${q.name} resigned as ${ROLES[role].label}`, role === 'chancellor' ? 1.6 : q.comp >= 70 ? 1.2 : 0.8);
+    return ` ${q.name} resigned; ${rep.name} becomes ${ROLES[role].label}.`;
+  };
   switch (act) {
     case 'sack': {
       if (!p?.role) return '';
@@ -150,7 +168,71 @@ function doAct(s, act, ctx, result) {
     case 'bluff': {
       if (!p?.role) return '';
       if (r.chance(clamp(p.loy / 100 + 0.15, 0.1, 0.9))) { p.rel = clamp(p.rel + 5); return ` ${p.name} backed down and stays in post.`; }
-      const t = doAct(s, 'sack', ctx, result); news(`${p.name} quits the cabinet in protest`, 'party', -0.6); return ` ${p.name} resigned.` + t;
+      return resignMin(p, 'in protest');
+    }
+    case 'resignMin': return resignMin(p, 'over government policy');
+    case 'reldown': if (p) p.rel = clamp(p.rel - 8); return '';
+    case 'emergency': {
+      if (!V) return '';
+      V.emerg.push(s.turn); const n = V.emerg.filter(t => s.turn - t <= 12).length;
+      if (n >= 2) { const d = -1.5 * (n - 1); s.cred = clamp(s.cred + d); return ' Critics say the government lurches from one emergency to the next.'; }
+      return '';
+    }
+    case 'announce': {
+      if (!V) return '';
+      const last = V.announced[ctx.area]; V.announced[ctx.area] = s.turn;
+      if (last !== undefined && s.turn - last <= 12) { s.cred = clamp(s.cred - 3); return ' Another announcement with nothing delivered since the last one: it is met with scorn.'; }
+      return '';
+    }
+    case 'crisisSack': return doAct(s, 'sack', { ...ctx, m: s.cabinet[CRISIS_AREAS[ctx.area]?.min] }, result);
+    case 'whipRemove': s.parl.grudges = (s.parl.grudges || 0) + 1; return '';
+    case 'lameduck': if (V) { V.lameDuck = true; V.plot = null; turning(s, 'You promised to stand down before the next election', 1.5); news(`${s.pm.name} to stand down before the next election`, 'party', -0.2); } return '';
+    case 'plotPromote': if (p) { p.rel = clamp(p.rel + 20); p.amb = clamp(p.amb - 4); } return '';
+    case 'plotRebuke': {
+      if (!p || !V?.plot) return '';
+      if (r.chance(clamp(V.pc / 100 + 0.25, 0.2, 0.8))) { V.plot.stage = Math.max(1, V.plot.stage - 1); p.rel = clamp(p.rel - 10); return ` ${p.name} backs off, for now.`; }
+      V.bb = clamp(V.bb + 3); p.rel = clamp(p.rel - 15); return ` The rebuke backfires: ${p.name} is now openly sympathetic to the rebels.`;
+    }
+    case 'plotSack': {
+      if (!p || !V?.plot) return '';
+      let t = ''; if (p.role) t = doAct(s, 'sack', ctx, result);
+      p.grudge = true; V.plot.stage = Math.max(1, V.plot.stage - 1); return t + ` ${p.name} keeps plotting from the backbenches.`;
+    }
+    case 'plotThreaten': {
+      if (!V?.plot) return '';
+      s.parl.grudges = (s.parl.grudges || 0) + 1;
+      if (r.chance(0.5)) { V.plot.stage = Math.max(1, V.plot.stage - 1); return ' The threats work: several MPs fall back into line.'; }
+      V.plot.stage = Math.min(4, V.plot.stage + 1); return ' The threats leak to the press and backfire. More MPs join the plotters.';
+    }
+    case 'plotPurge': {
+      if (!V?.plot) return '';
+      let t = ''; if (p?.role) t += doAct(s, 'sack', ctx, result);
+      const other = Object.keys(ROLES).map(x => minister(s, x)).filter(q => q && q.rel < 35).sort((a, b) => a.rel - b.rel)[0];
+      if (other) t += doAct(s, 'sack', { m: other.id }, result);
+      V.plot.stage = Math.max(1, V.plot.stage - 2); if (p) p.grudge = true; return t;
+    }
+    case 'walkoutGive': for (const q of Object.keys(ROLES).map(x => minister(s, x))) if (q && q.rel < 30) q.rel = clamp(q.rel + 15); return '';
+    case 'walkout': case 'walkoutSplit': {
+      const angry = Object.keys(ROLES).map(x => minister(s, x)).filter(q => q && q.rel < 30);
+      let t = '', n = 0;
+      for (const q of angry) {
+        if (act === 'walkoutSplit' && r.chance(0.35 + paid * 0.25)) { q.rel = clamp(q.rel + 12); continue; }
+        t += resignMin(q, ''); n++;
+      }
+      if (n >= 2) { turning(s, `${n} ministers resigned together`, 2); V && (V.bb = clamp(V.bb + 4 * n)); }
+      return n ? t : ' Every one of them agrees to stay.';
+    }
+    case 'ultRefuse': {
+      if (!V) return '';
+      if (!V.plot) { const rv = Object.values(s.cabinet).map(id => s.people[id]).sort((a, b) => a.rel - b.rel)[0]; V.plot = { pid: rv.id, stage: 3, t: s.turn }; }
+      if (r.chance(0.6)) { V.plot.stage = 5; s.lastChallenge = s.turn; raise(s, 'dyn-challenge', { m: V.plot.pid }, 10); turning(s, 'You defied a cabinet ultimatum', 1.5); return ' They leave without a word. By the evening, the nomination papers are being signed.'; }
+      V.plot.stage = 3; return ' They back down. For now.';
+    }
+    case 'ultWin': {
+      if (!V) return '';
+      if (r.chance(0.2 + paid * 0.35)) { if (V.plot) V.plot.stage = Math.max(1, V.plot.stage - 2); return ' Your new agenda wins the room. The delegation leaves, if not convinced, then at least quiet.'; }
+      if (V.plot) { V.plot.stage = 5; s.lastChallenge = s.turn; raise(s, 'dyn-challenge', { m: V.plot.pid }, 10); }
+      return ' They are not convinced. A challenge is now inevitable.';
     }
     case 'cutSpend': {
       for (const k of ['health', 'education', 'infrastructure', 'welfare', 'environment', 'defence']) s.budget[k] = Math.round(s.budget[k] * 0.96 * 10) / 10;
@@ -168,33 +250,53 @@ function doAct(s, act, ctx, result) {
       s.diag.lastByElection = { p: Math.round(pr * 100) };
       if (r.chance(pr)) { s.ind.loyalty = clamp(s.ind.loyalty + 3); news(`${s.party.name} holds on in by-election`, 'party', 0.4); return ' Your candidate held the seat.'; }
       s.parl.gov--; s.parl.opp++; s.ind.loyalty = clamp(s.ind.loyalty - 5); s.ind.approval = clamp(s.ind.approval - 1);
+      if (V) { V.bb = clamp(V.bb + 6); s.opp.mod += 4; turning(s, 'You lost a by-election in a safe seat', 1); }
       news(`By-election shock: ${s.opp.name} seizes safe ${s.party.name} seat`, 'party', -0.8);
       return ' Your party lost the seat.';
     }
     case 'contest': {
       s.challenges++; s.lastChallenge = s.turn;
       const ch = p || { pop: 55, name: 'The challenger' };
-      const prob = clamp(1 / (1 + Math.exp(-((60 - threat(s).score) / 10 - (ch.pop - 55) / 22 + (s.flags.campaignedHard ? 0.4 : 0)))), 0.05, 0.95);
-      s.diag.lastContest = { prob: Math.round(prob * 100), loyalty: Math.round(s.ind.loyalty), approval: Math.round(s.ind.approval), challengerPop: ch.pop };
+      const wasCab = !!p?.role;
+      let mod = 0;
+      if (typeof o.cm === 'number') mod = o.cm * (o.fx?.pc ? paid : 1);
+      else if (o.cm === 'speech') mod = (s.ind.approval - 45) / 18 + r.normal() * 0.45;
+      else if (o.cm === 'smear') mod = r.chance(0.5) ? 0.9 : -0.6;
+      if (s.flags.campaignedHard) mod += 0.3;
+      const prob = contestChance(s, mod);
+      s.diag.lastContest = { prob: Math.round(prob * 100), mod: Math.round(mod * 100) / 100, threat: Math.round(threat(s).score), challengerPop: ch.pop };
       if (r.chance(prob)) {
-        s.ind.loyalty = clamp(s.ind.loyalty + 6); s.ind.approval = clamp(s.ind.approval + 1);
-        if (p) { p.rel = 15; p.grudge = true; if (p.role) { const role = p.role; const rep = s.bench.map(id => s.people[id]).sort((a, b) => b.loy - a.loy)[0]; dismiss(s, role, rep.id, r); } }
-        news(`${s.pm.name} sees off leadership challenge`, 'party', 0.6);
-        return ` You won the leadership contest (your estimated chance was ${Math.round(prob * 100)}%). ${ch.name} returns to the backbenches.`;
+        s.ind.loyalty = clamp(s.ind.loyalty + 3); s.ind.approval = clamp(s.ind.approval + 1);
+        if (V) { V.bb = clamp(V.bb - 12); V.plot = null; V.challengesWon++; V.wonAt.push(s.turn); if (o.cm === 0) gainPC(s, 12); }
+        turning(s, `You survived a leadership challenge from ${ch.name}`, 1.5);
+        if (p) { p.rel = 15; p.grudge = true; if (p.role) { const role = p.role; const rep = s.bench.map(id => s.people[id]).filter(x => x.id !== p.id).sort((a, b) => b.loy - a.loy)[0]; if (rep) { dismiss(s, role, rep.id, r); s.ind.loyalty = clamp(s.ind.loyalty + 2); } } }
+        news(`${s.pm.name} sees off leadership challenge from ${ch.name}`, 'party', 0.6);
+        return ` You won the leadership contest. ${ch.name} returns to the backbenches, bruised but still ambitious, and the party is still restless.`;
       }
       news(`${s.pm.name} ousted as party leader after dramatic contest`, 'party', -1);
-      endCareer(s, 'ousted', ch.name);
+      endCareer(s, 'ousted', ch.name, wasCab ? 'ousted_cab' : 'ousted_bb');
       return ` You lost the leadership contest. ${ch.name} will become Prime Minister.`;
     }
     case 'confidence': {
-      const v = commonsVote(s, r, 0.2);
-      if (v.pass) { s.ind.loyalty = clamp(s.ind.loyalty + 6); news(`Government survives confidence vote ${v.ayes}–${v.noes}`, 'party', 0.3); return ` The government survived, ${v.ayes}–${v.noes}.`; }
+      const m = o.cm || {};
+      if (V) V.confVotes++;
+      const th = threat(s).score;
+      const v = commonsVote(s, r, clamp(0.06 + (V?.bb || 30) / 400 + Math.max(0, th - 60) / 400, 0.05, 0.45), { reb: m.reb ? (m.reb < 1 ? 1 - (1 - m.reb) * paid : m.reb) : 1, oth: (m.oth || 0) * paid });
+      if (v.pass) { s.ind.loyalty = clamp(s.ind.loyalty + 4); if (V) { V.confWon++; gainPC(s, 5); } news(`Government survives confidence vote ${v.ayes}–${v.noes}`, 'party', 0.3); turning(s, `You survived a no-confidence vote, ${v.ayes}–${v.noes}`, 0.8); return ` The government survived, ${v.ayes}–${v.noes}.`; }
+      // The country's rules: the government resigns; if the opposition can command a majority it
+      // takes office, otherwise parliament is dissolved for an election.
+      if (s.mode === 'campaign' && s.parl.opp + s.parl.oth * 0.6 >= s.parl.total / 2) {
+        news(`Government falls: ${s.opp.leader} to form a new government`, 'party', -1);
+        endCareer(s, 'confidence', s.opp.leader, 'confidence');
+        return ` The government lost, ${v.ayes}–${v.noes}. ${s.opp.leader} can command a majority and will form a government.`;
+      }
       news(`Government loses confidence vote; election called`, 'party', -1);
+      turning(s, `You lost a no-confidence vote, ${v.ayes}–${v.noes}`, 2);
       callElection(s, true, 'confidence');
-      return ` The government lost, ${v.ayes}–${v.noes}. A general election has been called.`;
+      return ` The government lost, ${v.ayes}–${v.noes}. No one else can command a majority, so a general election has been called.`;
     }
     case 'election': callElection(s, true); return ' Parliament will be dissolved for a snap election.';
-    case 'resign': endCareer(s, 'resigned'); return '';
+    case 'resign': endCareer(s, 'resigned', null, o.why || 'resigned'); return '';
     case 'brokenVote': s.brokenVotes++; return '';
     default: return '';
   }
@@ -292,11 +394,12 @@ export function reshuffle(s, role, pid) {
   const old = minister(s, role);
   const target = s.people[pid];
   if (target.role) { // swap two serving ministers: cheaper, but still unsettling
-    appoint(s, role, pid); s.reshuffles.push(s.turn);
+    appoint(s, role, pid); s.reshuffles.push(s.turn); if (s.surv) spendPC(s, 3, 'Reshuffle');
     s.ind.loyalty = clamp(s.ind.loyalty - 1);
     news(`${target.name} and ${old.name} swap jobs in mini-reshuffle`, 'gov', 0);
     return { swapped: true };
   }
+  if (s.surv) { spendPC(s, 8, 'Reshuffle'); if (target.comp >= 60 && (target.exp < 6 || !target.since)) s.surv.fatigue = Math.max(0, s.surv.fatigue - 1.5); }
   const res = dismiss(s, role, pid, r);
   news(`${old.name} sacked as ${ROLES[role].label}; ${target.name} promoted`, 'gov', -0.2);
   return res;
@@ -381,10 +484,13 @@ export function runElection(s) {
 // After the results screen: continue (new term, new manifesto) or end the career.
 export function afterElection(s) {
   const le = s.lastElection;
-  if (le.result === 'lost') return endCareer(s, 'lost');
+  if (le.result === 'lost') return endCareer(s, 'lost', s.opp.leader, s.electionReason === 'confidence' ? 'lost_conf' : 'lost');
+  const V = s.surv;
+  // Winning renews authority but doesn't wipe the slate: fatigue and grudges carry over.
+  if (V) { V.fatigue *= le.result === 'won' ? 0.65 : 0.85; for (const id of [...Object.values(s.cabinet), ...s.bench]) { const q = s.people[id]; if (q) q.amb = clamp(q.amb + 4); } gainPC(s, le.result === 'won' ? 25 : 8); V.bb = Math.max(15, V.bb - 15); V.plot = null; V.wonAt = []; turning(s, le.result === 'won' ? `You won the general election${s.term > 1 ? ' again' : ''}` : 'You clung on as a minority government', 0.7); }
   s.parl.gov = le.seats.gov; s.parl.opp = le.seats.opp; s.parl.oth = le.seats.oth; s.parl.defeats = [];
   s.term++; s.termTurn = 0; s.campaign = null;
-  s.ind.loyalty = clamp(s.ind.loyalty + (le.result === 'won' ? 14 : 3));
+  s.ind.loyalty = clamp(s.ind.loyalty + (le.result === 'won' ? Math.max(4, 14 - (s.term - 1) * 4) : 2));
   if (le.result === 'minority') s.flags.minority = 1;
   s.opp.strength = clamp(s.opp.strength - 6); s.opp.mod = 0; s.opp.since = s.turn - 12;
   s.phase = 'manifesto';
@@ -397,39 +503,26 @@ function finishCrisis(s) {
   return endCareer(s, 'crisis');
 }
 
-export function endCareer(s, reason, successor = null) {
+export function endCareer(s, reason, successor = null, detail = null) {
   if (s.ended) return;
   const L = legacyParts(s);
   const [title, sub] = legacyTitle(s, L, reason);
-  s.ended = { reason, successor, score: L.score, parts: L.parts, title, sub, text: assessment(s, L, reason), turn: s.turn, date: dateLabel(s) };
+  const V = s.surv || initSurvival(s);
+  detail ||= reason;
+  const ob = obituary(s, detail);
+  s.ended = { reason, detail, why: REASON_TEXT[detail] || REASON_TEXT[reason] || reason, successor, score: L.score, parts: L.parts, title, sub, text: assessment(s, L, reason), turn: s.turn, date: dateLabel(s),
+    factors: ob.factors, obit: ob.why, status: V.status,
+    stats: { elections: s.termRecords.filter(t => t.result !== 'lost').length, challengesWon: V.challengesWon, challenges: s.challenges, pledges: Object.keys(V.kept).length,
+      peakApproval: Math.round(V.peakApproval), recovery: Math.round(V.recovery), comeback: V.comeback, confWon: V.confWon, consecutive: consecutiveWins(s) } };
   if (s.mode === 'daily') s.ended.dailyScore = dailyScore(s, L);
   if (s.mode === 'crisis') s.ended.crisisSuccess = s.crisis.success;
   s.phase = 'ended';
 }
 
-// Survival: the party moves against a weak PM. Monthly chance rises steeply with the threat
-// level. No challenge in the first 6 months, within 6 months of the last contest or in the 3
-// months after an election win.
-export const CHALLENGE = { from: 42, scale: 0.45, pow: 1.5, cooldown: 6 };
-export function challengeChance(s) {
-  const t = threat(s).score;
-  if (s.turn < 6 || s.turn - (s.lastChallenge ?? -99) <= CHALLENGE.cooldown || (s.term > 1 && s.termTurn < 3)) return 0;
-  if (['preelection', 'campaign'].includes(s.phase)) return 0;
-  return t <= CHALLENGE.from ? 0 : Math.min(0.4, Math.pow((t - CHALLENGE.from) / (100 - CHALLENGE.from), CHALLENGE.pow) * CHALLENGE.scale);
-}
-function challengeCheck(s, r) {
-  const p = challengeChance(s);
-  s.diag.challengeChance = Math.round(p * 1000) / 10;
-  if (!p || !r.chance(p)) return null;
-  const pool = [...Object.values(s.cabinet), ...s.bench].map(id => s.people[id]).filter(x => x && (x.rel ?? 50) < 80);
-  if (!pool.length) return null;
-  const rival = pool.sort((a, b) => b.amb * (110 - b.loy) * (b.pop + 20) - a.amb * (110 - a.loy) * (a.pop + 20))[0];
-  s.lastChallenge = s.turn;
-  return { ev: 'dyn-challenge', m: rival.id };
-}
-export { threat };
+export { threat, STATUS, STAGES, CRISIS_AREAS, cabinetConfidence, REASON_TEXT };
 
 export function retire(s) { endCareer(s, 'retired'); }
+function consecutiveWins(s) { let n = 0, best = 0; for (const t of s.termRecords) { n = t.result === 'won' || t.result === 'minority' ? n + 1 : 0; best = Math.max(best, n); } return best; }
 
 export function dailyScore(s, L = legacyParts(s)) {
   const I = s.ind;
@@ -438,4 +531,4 @@ export function dailyScore(s, L = legacyParts(s)) {
 
 export function provisionalLegacy(s) { const L = legacyParts(s); const [title, sub] = legacyTitle(s, L, null); return { ...L, title, sub }; }
 
-export { dateLabel, LIB, manifestoDefs, majority, GROUPS, ROLES, applyFx };
+export { dateLabel, LIB, manifestoDefs, majority, GROUPS, ROLES, applyFx, DIFFICULTY };
