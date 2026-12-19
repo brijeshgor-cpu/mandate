@@ -1,5 +1,5 @@
 // Offline support: cache the app shell on install, serve cache-first, refresh in the background.
-const CACHE = 'mandate-v2';
+const CACHE = 'mandate-v3';
 const SHELL = ['./', 'index.html', 'help.html', 'css/style.css', 'manifest.webmanifest', 'icons/icon.svg',
   'js/ui/app.js', 'js/ui/charts.js', 'js/ui/store.js', 'js/engine/game.js', 'js/engine/core.js', 'js/engine/rng.js', 'js/engine/state.js',
   'js/engine/economy.js', 'js/engine/cabinet.js', 'js/engine/politics.js', 'js/engine/events.js', 'js/engine/news.js', 'js/engine/legacy.js',
@@ -8,10 +8,11 @@ const SHELL = ['./', 'index.html', 'help.html', 'css/style.css', 'manifest.webma
   'js/data/scenarios/strikes.js', 'js/data/scenarios/media.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+// Network first, so updates show at once; the cache is the offline fallback.
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
-  e.respondWith(caches.match(e.request).then(hit => {
-    const net = fetch(e.request).then(res => { if (res && (res.ok || res.type === 'opaque')) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); } return res; }).catch(() => hit);
-    return hit || net;
-  }));
+  e.respondWith(fetch(e.request).then(res => {
+    if (res && (res.ok || res.type === 'opaque')) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
+    return res;
+  }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(hit => hit || caches.match('index.html'))));
 });
