@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.1.0 — the Chancellery (2026-12-19)
+- **Illustrated Office screen:** the seat of government at dusk, drawn in SVG (original artwork). The Cabinet Room,
+  Members' Tea Room and Press Gallery windows and the crowd in the square are the four meters, and they react:
+  warm light and relaxed figures when support is high; dimmer light, huddles and lowered blinds as it falls; a red
+  glow, raised fists, flying papers and camera flashes in revolt. The crowd waves party flags or carries placards.
+  The flag on the roof is in your party's colour; the clock moves with the months.
+- **Danger shows in the scene:** storm clouds and rain when your position is dangerous, with a red warning that opens
+  the survival details.
+- **Briefing banner:** a sealed banner at the foot of the building shows what's on your desk; tap it to jump to the
+  decision. Your study opens your career record.
+- Desktop puts the building beside the briefing. Animations stop when the device asks for reduced motion.
+
 ## 2.0.0 — four confidence meters (2026-12-19)
 *Survival, not government management.*
 - **Four confidence meters replace the six indicators:** Cabinet, Backbenchers, Media and Public, each starting at

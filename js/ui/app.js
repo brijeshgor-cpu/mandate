@@ -11,9 +11,11 @@ import { spark, lineChart, hemicycle, ring } from './charts.js';
 import * as store from './store.js';
 import { statusQuip, comicSummary, shareText } from '../engine/wit.js';
 import { personaOf } from '../data/personas.js';
+import { officeScene } from './scene.js';
+import { fill } from '../engine/events.js';
 import { METERS, meters, moodWord, meterRead, extremes, ENDING_METER, tone as mtone } from '../engine/confidence.js';
 
-const VERSION = '2.0.0';
+const VERSION = '2.1.0';
 const app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const initials = n => esc(String(n).split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase());
@@ -251,11 +253,27 @@ function meterSheet(k) {
 }
 
 function renderOffice() {
-  return `${S.mode === 'campaign' ? survivalHeader() : ''}${meterGrid()}
-  <div class="office-grid">
-    <div>${mainCard()}</div>
-    <aside class="stack">${sideColumn()}</aside>
+  return `<div class="office-grid office-v2">
+    <div class="o-scene">${sceneHTML()}</div>
+    <div class="o-main" id="o-main">${mainCard()}</div>
+    <aside class="stack o-side">${S.mode === 'campaign' ? survivalHeader() : ''}${sideColumn()}</aside>
   </div>`;
+}
+
+function sceneHTML() {
+  const m = meters(S), H = S.conf?.hist || [], prev = H.length > 1 ? H[H.length - 2] : null;
+  const deltas = Object.fromEntries(METERS.map(x => [x.k, prev ? Math.round(m[x.k] - prev[x.k]) : 0]));
+  const t = S.mode === 'campaign' ? G.threat(S) : null, danger = !!(t && t.rank >= 3 && t.why[0]);
+  const p = S.phase, e = (p === 'brief' || p === 'campaign') ? G.currentEvent(S) : null;
+  const n = S.queue.length, k = S.qi + 1;
+  const banner = p === 'brief' && e ? { kicker: n > 1 ? `On your desk · ${k} of ${n}` : 'On your desk', title: e.title }
+    : p === 'campaign' ? { kicker: 'The campaign', title: e?.title || 'Election campaign' }
+    : p === 'outcome' ? { kicker: 'Decision taken', title: S.outcome?.title || 'See what happened' }
+    : p === 'quiet' ? { kicker: 'A quiet month', title: 'Nothing urgent tonight' }
+    : p === 'preelection' ? { kicker: 'General election', title: 'Parliament is dissolved' } : null;
+  return officeScene({ m, deltas, danger, dangerText: danger ? t.why[0] : '', turn: S.turn,
+    tenure: S.turn ? `${tenureLong(S.turn)} in office` : 'First month', capital: S.country.capital,
+    colour: S.party.colour, party: S.party.name, pm: S.pm.name, banner });
 }
 
 function mainCard() {
@@ -268,6 +286,10 @@ function mainCard() {
   return `<div class="card"><p>Nothing to do. <button class="btn" data-a="proceed">Continue</button></p></div>`;
 }
 
+function titleOf(def, ctx) {
+  try { return fill(S, def.title, ctx || {}); } catch { return ''; }
+}
+
 function briefingCard() {
   const e = G.currentEvent(S);
   if (!e) return `<div class="card"><button class="btn primary" data-a="proceed">Continue</button></div>`;
@@ -276,7 +298,7 @@ function briefingCard() {
   const n = S.queue.length, k = S.qi + 1;
   return `<article class="card brief fadein">
     <div class="head">
-      <div class="meta"><span class="chip">${esc(e.cat)}</span>${from ? `<span class="chip warn" title="A consequence of an earlier decision">Follows: ${esc(from.title.replace(/\{[^}]+\}/g, '').slice(0, 42))}</span>` : ''}${S.phase === 'campaign' ? `<span class="chip gold">Campaign · ${k} of ${n}</span>` : n > 1 ? `<span class="xs">Briefing ${k} of ${n}</span>` : ''}</div>
+      <div class="meta"><span class="chip">${esc(e.cat)}</span>${from ? `<span class="chip warn" title="A consequence of an earlier decision">Follows: ${esc(titleOf(from, item.ctx).replace(/\{[^}]+\}/g, '').slice(0, 42))}</span>` : ''}${S.phase === 'campaign' ? `<span class="chip gold">Campaign · ${k} of ${n}</span>` : n > 1 ? `<span class="xs">Briefing ${k} of ${n}</span>` : ''}</div>
       <h2>${esc(e.title)}</h2>
     </div>
     <div class="body"><p>${esc(e.text)}</p></div>
@@ -666,6 +688,8 @@ app.addEventListener('click', async ev => {
     case 'afterelection': G.afterElection(S); ui.elec = null; ui.picks = []; persist(); render(); scrollTo(0, 0); break;
     case 'reshuffle': ui.sheet = { k: 'reshuffle', role: v }; render(); break;
     case 'meter': ui.sheet = { k: 'meter', m: v }; render(); break;
+    case 'tobrief': document.getElementById('o-main')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); break;
+    case 'survopen': { ui.survOpen = true; render(); document.getElementById('surv')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); break; }
     case 'appoint': { G.reshuffle(S, t.dataset.role, v); ui.sheet = null; persist(); toast('Reshuffle complete'); render(); break; }
     case 'menu': ui.sheet = { k: 'menu' }; render(); break;
     case 'diag': ui.sheet = { k: 'diag' }; render(); break;
@@ -690,7 +714,7 @@ app.addEventListener('click', async ev => {
   }
 });
 
-app.addEventListener('toggle', ev => { if (ev.target.id === 'surv') { ui.survOpen = ev.target.open; const m = ev.target.querySelector('.more'); if (m) m.textContent = ui.survOpen ? 'Hide' : 'Why?'; } }, true);
+app.addEventListener('toggle', ev => { if (ev.target.id === 'surv') { ui.survOpen = ev.target.open; const m = ev.target.querySelector('.more'); if (m) m.textContent = ui.survOpen ? 'Hide' : 'What’s going on?'; } }, true);
 app.addEventListener('input', ev => {
   const el = ev.target;
   if (el.id === 'f-name' && ui.setup) ui.setup.name = el.value;

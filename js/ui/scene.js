@@ -1,0 +1,159 @@
+// The Office scene: the seat of government at dusk. Each room's light, blinds and people follow its
+// confidence meter; the crowd in the square is the Public. Original artwork, drawn in SVG.
+import { METERS, moodWord, tone as mtone } from '../engine/confidence.js';
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export const band = v => v >= 62 ? 4 : v >= 50 ? 3 : v >= 38 ? 2 : v >= 28 ? 1 : 0;
+const BLIND = [52, 34, 14, 0, 0];
+
+// A standing silhouette. b = floor line, k = scale.
+function fig(x, b, k = 1, o = {}) {
+  const f = o.flip ? -1 : 1;
+  let g = `<g transform="translate(${x} ${b}) scale(${k * f} ${k})${o.lean ? ` rotate(${o.lean} 0 -10)` : ''}">`;
+  g += o.dress ? '<path d="M-9 0 L-5.6 -26 Q-5 -32 0 -33 Q5 -32 5.6 -26 L9 0Z"/>' : '<path d="M-6.8 0 L-6.4 -26 Q-6 -32 0 -33 Q6 -32 6.4 -26 L6.8 0Z"/>';
+  g += '<circle cx="0" cy="-38.5" r="5.2"/>';
+  if (o.hair === 1) g += '<circle cx="-4.6" cy="-41" r="2.7"/>';
+  if (o.hair === 2) g += '<path d="M-5.6 -40 Q-7 -31 -4 -29 L4 -29 Q7 -31 5.6 -40Z"/>';
+  if (o.hair === 3) g += '<path d="M-5.6 -42 Q0 -47 5.6 -42 L6.5 -41 L-6.5 -41Z"/>';
+  const arm = d => `<path d="${d}" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+  if (o.arm === 'up') g += arm('M4.5 -28 L9 -38 L10.5 -47') + '<circle cx="10.6" cy="-48.5" r="2.4"/>';
+  if (o.arm === 'point') g += arm('M4.5 -28 L11 -31 L19 -32');
+  if (o.arm === 'cup') g += arm('M4.5 -27 L8 -19 L3.5 -16') + '<rect x="1.4" y="-20.5" width="4.6" height="4.4" rx="1"/>';
+  if (o.arm === 'paper') g += arm('M4.5 -27 L8 -20 L4 -17') + '<rect x="2" y="-25" width="8" height="10" rx=".6" fill="#F1E6CC" stroke="none" opacity=".85" transform="rotate(-8 6 -20)"/>';
+  if (o.arm === 'pad') g += arm('M4.5 -27 L7 -20 L2 -18') + '<rect x="0" y="-24" width="6" height="7.5" rx=".6" fill="#F1E6CC" stroke="none" opacity=".75"/>';
+  if (o.arm === 'head') g += arm('M-4.5 -28 L-9.5 -36 L-4.5 -41.5');
+  return g + '</g>';
+}
+const lamp = (x = 60) => `<g class="lamp"><path d="M${x - 24} 36 L${x + 24} 36 L${x + 58} 144 L${x - 58} 144Z" fill="#FFF1C8" opacity=".10"/>
+  <line x1="${x}" y1="0" x2="${x}" y2="27" stroke="#2A2016" stroke-width="1"/><path d="M${x - 8} 36 Q${x} 25 ${x + 8} 36Z" fill="#2A2016"/><ellipse cx="${x}" cy="37" rx="6" ry="1.8" fill="#FFF3CF" opacity=".9"/></g>`;
+const papers = xs => xs.map(([x, y, r]) => `<rect x="${x}" y="${y}" width="9" height="11" rx=".8" fill="#F1E6CC" opacity=".8" transform="rotate(${r} ${x + 4} ${y + 5})"/>`).join('');
+const flash = (x, y, d) => `<g class="flash" style="animation-delay:${d}s" transform="translate(${x} ${y})"><circle r="9" fill="#FFFFFF" opacity=".55"/><path d="M0 -12 L2 -2 L12 0 L2 2 L0 12 L-2 2 L-12 0 L-2 -2Z" fill="#FFFFFF"/></g>`;
+
+const ROOMS = {
+  cabinet(b) {
+    const seat = xs => xs.map((x, i) => fig(x, 121, .86, { hair: (i + 1) % 4, dress: i === 2 })).join('');
+    const [sat, stand] = [
+      [seat([22, 42, 62, 82, 100]), ''],
+      [seat([22, 44, 66, 98]), fig(84, 134, 1, { arm: 'paper', flip: true })],
+      [seat([26, 96]), fig(50, 134, 1, { lean: 7, hair: 1 }) + fig(64, 134, 1, { flip: true, lean: -7 })],
+      [seat([100]), fig(22, 134, 1, { lean: 8, arm: 'paper' }) + fig(38, 134, 1, { flip: true, lean: -4, hair: 2, dress: true }) + fig(54, 134, 1, { flip: true, lean: -9 })],
+      ['', fig(18, 134, 1, { hair: 1 }) + fig(38, 134, 1, { arm: 'point' }) + fig(60, 134, 1.05, { arm: 'up', hair: 3 }) + fig(82, 134, 1, { flip: true, arm: 'point', dress: true, hair: 2 }) + fig(102, 134, 1, { flip: true })],
+    ][4 - b];
+    return `<rect x="40" y="40" width="40" height="26" rx="1.5" fill="none" stroke="#2A2016" stroke-width="2" opacity=".35"/>${lamp()}${sat}
+      <rect x="6" y="104" width="108" height="7" rx="2" class="wood"/><rect x="10" y="111" width="100" height="3" class="wood"/>
+      <rect x="13" y="111" width="3" height="21" class="wood"/><rect x="104" y="111" width="3" height="21" class="wood"/>${stand}${b === 0 ? papers([[30, 96, 20], [70, 92, -25], [90, 115, 40]]) : ''}`;
+  },
+  backbench(b) {
+    const ppl = [
+      fig(20, 132, 1, { arm: 'cup' }) + fig(46, 132, 1, { arm: 'cup', flip: true, hair: 2, dress: true }) + fig(70, 132, 1, { arm: 'cup', hair: 3 }),
+      fig(18, 132, 1, { arm: 'cup' }) + fig(40, 132, 1, { arm: 'cup', flip: true, hair: 1 }) + fig(62, 132, 1, { arm: 'cup', flip: true, dress: true, hair: 2 }),
+      fig(24, 132, 1, { lean: 9 }) + fig(38, 132, 1, { flip: true, lean: -6, arm: 'cup', hair: 1 }) + fig(52, 132, 1, { flip: true, lean: -11, dress: true, hair: 2 }),
+      fig(14, 132, 1, { lean: 10, hair: 3 }) + fig(28, 132, 1, { lean: 4, arm: 'paper' }) + fig(44, 132, 1, { flip: true, lean: -5, dress: true, hair: 2 }) + fig(58, 132, 1, { flip: true, lean: -11 }),
+      fig(14, 132, 1, { arm: 'up' }) + fig(34, 132, 1.04, { arm: 'paper', hair: 1 }) + fig(54, 132, 1, { arm: 'up', flip: true, dress: true, hair: 2 }) + fig(74, 132, 1, { arm: 'point', flip: true }),
+    ][4 - b];
+    return `<rect x="8" y="58" width="56" height="2.5" class="wood"/>${[14, 24, 34, 44, 54].map(x => `<rect x="${x}" y="52" width="5" height="6" rx="1" fill="#2A2016" opacity=".5"/>`).join('')}
+      ${lamp(60)}<rect x="84" y="99" width="36" height="7" class="wood"/><rect x="86" y="106" width="32" height="26" class="wood" opacity=".85"/>
+      <rect x="93" y="76" width="13" height="23" rx="3" fill="#2A2016"/><rect x="97" y="72" width="5" height="4" fill="#2A2016"/>${ppl}`;
+  },
+  media(b) {
+    const ppl = [
+      fig(26, 132, 1, { arm: 'pad' }) + fig(52, 132, 1, { arm: 'pad', flip: true, hair: 2, dress: true }),
+      fig(20, 132, 1, { arm: 'pad' }) + fig(42, 132, 1, { hair: 1 }) + fig(62, 132, 1, { arm: 'pad', flip: true, dress: true, hair: 2 }),
+      fig(18, 132, 1, { arm: 'pad', lean: 5 }) + fig(38, 132, 1, { arm: 'point' }) + fig(58, 132, 1, { arm: 'pad', flip: true, hair: 2, dress: true }),
+      fig(14, 132, 1, { arm: 'pad' }) + fig(32, 132, 1, { arm: 'point', hair: 3 }) + fig(50, 132, 1, { arm: 'pad', dress: true, hair: 2 }) + fig(68, 132, 1, { arm: 'up', flip: true }) + flash(30, 60, 0),
+      fig(10, 132, 1, { arm: 'up' }) + fig(26, 132, 1, { arm: 'pad', hair: 1 }) + fig(42, 132, 1, { arm: 'point', hair: 3 }) + fig(58, 132, 1, { arm: 'up', dress: true, hair: 2 }) + fig(74, 132, 1, { arm: 'pad', flip: true }) + flash(24, 56, 0) + flash(62, 48, .7) + flash(96, 60, 1.3),
+    ][4 - b];
+    return `${lamp(48)}<g fill="#2A2016"><rect x="86" y="76" width="22" height="13" rx="2"/><rect x="80" y="79" width="7" height="7" rx="1.5"/><rect x="92" y="72" width="8" height="4" rx="1"/>
+      <path d="M97 89 L88 132 M97 89 L97 132 M97 89 L106 132" stroke="#2A2016" stroke-width="1.6" fill="none"/></g>${ppl}
+      <rect x="0" y="114" width="120" height="3" class="wood"/>${[8, 40, 72, 104].map(x => `<rect x="${x}" y="114" width="3" height="18" class="wood"/>`).join('')}`;
+  },
+  study(b, danger) {
+    return `<g opacity=".8"><rect x="6" y="40" width="30" height="92" class="wood"/>${[52, 74, 96].map(y => `<rect x="6" y="${y}" width="30" height="2" fill="#140F0A"/>`).join('')}
+      ${[0, 1, 2].map(r => [9, 13, 17, 22, 26, 30].map((x, i) => `<rect x="${x}" y="${43 + r * 22 + (i % 3)}" width="3" height="${8 - (i % 3)}" fill="#3A2A1B"/>`).join('')).join('')}</g>
+      ${lamp(64)}${fig(64, 132, 1.06, { arm: danger ? 'head' : undefined, hair: 3, cls: '' })}
+      <rect x="78" y="104" width="38" height="6" class="wood"/><rect x="80" y="110" width="4" height="22" class="wood"/><rect x="110" y="110" width="4" height="22" class="wood"/>
+      <path d="M90 104 L92 92 L100 92 L102 104Z" fill="#2E5C3E"/><rect x="95" y="92" width="2" height="12" fill="#2A2016"/><ellipse cx="96" cy="91" rx="7" ry="3" fill="#3F7A52"/>`;
+  },
+};
+
+const GLAZE = `<svg class="glaze" viewBox="0 0 120 144" preserveAspectRatio="none" aria-hidden="true"><g stroke="#EFE7D6" stroke-width="2.2" fill="none" opacity=".9">
+  <line x1="60" y1="0" x2="60" y2="144"/><line x1="0" y1="40" x2="120" y2="40"/><line x1="0" y1="92" x2="120" y2="92"/><path d="M30 40 Q60 10 90 40"/></g></svg>`;
+
+function win(k, label, room, v, d, extra = '') {
+  const b = band(v);
+  return `<button class="win b${b}" data-a="meter" data-v="${k}" aria-label="${esc(label)}: ${Math.round(v)} percent, ${esc(moodWord(v))}${d ? `, ${d > 0 ? 'up' : 'down'} ${Math.abs(d)} since last month` : ''}">
+    <span class="frame"><span class="glass"><svg class="room" viewBox="8 26 104 110" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g class="sil">${ROOMS[room](b, extra)}</g></svg>
+      <span class="blind" style="height:${BLIND[b]}%"></span>${GLAZE}</span></span>
+    <span class="sill"><b>${esc(label)}</b><span class="${mtone(v)}">${Math.round(v)}%${d ? ` <i>${d > 0 ? '▲' : '▼'}${Math.abs(d)}</i>` : ''}</span><small>${esc(moodWord(v))}</small></span></button>`;
+}
+
+function crowd(b, colour) {
+  const n = 10, out = [];
+  for (let i = 0; i < n; i++) {
+    const x = 34 + i * (292 / (n - 1)) + ((i * 37) % 9) - 4, k = 1.12 + ((i * 53) % 7) / 28, base = 150 - ((i * 29) % 3) * 3;
+    const placard = (b <= 2 && i % [0, 0, 5][b] === 2) || (b === 1 && i % 2 === 0) || (b === 0 && i % 3 !== 1);
+    const flag = (b === 4 && i % 3 === 1) || (b === 3 && i % 5 === 2);
+    const fist = b === 0 && i % 3 === 1, cheer = b === 4 && i % 4 === 3;
+    let g = fig(x, base, k, { hair: i % 4, dress: i % 3 === 2, arm: fist || cheer ? 'up' : undefined, flip: i % 2 === 1 });
+    if (placard) g += `<g class="bob" style="animation-delay:${(i % 4) * .35}s"><line x1="${x + 6 * k}" y1="${base - 26 * k}" x2="${x + 6 * k}" y2="${base - 60 * k}" stroke="#1E1710" stroke-width="1.6"/>
+      <rect x="${x - 6 * k}" y="${base - 72 * k}" width="${24 * k}" height="${14 * k}" rx="1" fill="${b === 0 ? '#F3D9CF' : '#F1E6CC'}"/><path d="M${x - 3 * k} ${base - 67 * k} h${17 * k} M${x - 3 * k} ${base - 63 * k} h${12 * k}" stroke="${b === 0 ? '#A3362C' : '#6B5B45'}" stroke-width="1.3"/></g>`;
+    if (flag) g += `<line x1="${x - 6 * k}" y1="${base - 24 * k}" x2="${x - 6 * k}" y2="${base - 62 * k}" stroke="#1E1710" stroke-width="1.3"/><path class="wave" d="M${x - 6 * k} ${base - 62 * k} q${7 * k} -3 ${14 * k} 0 v${9 * k} q${-7 * k} -3 ${-14 * k} 0Z" fill="${colour}"/>`;
+    out.push(g);
+  }
+  return out.join('');
+}
+
+export function officeScene(o) {
+  const { m, deltas, danger, dangerText, tenure, capital, colour, pm, banner } = o;
+  const v = k => m[k], d = k => deltas[k] || 0;
+  const avg = (m.cabinet + m.backbench + m.media + m.public) / 4, pb = band(m.public);
+  const lbl = Object.fromEntries(METERS.map(x => [x.k, x.label]));
+  const stars = [[22, 14], [58, 30], [96, 10], [130, 40], [232, 18], [268, 36], [300, 12], [338, 30], [158, 8], [204, 44]];
+  const ang = (o.turn % 12) * 30;
+  return `<section class="scene${danger ? ' storm' : ''} p${pb}" style="--party:${esc(colour)}" aria-label="The Chancellery">
+  <div class="sc-top">
+    <svg viewBox="0 18 360 142" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs><linearGradient id="scSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky1)"/><stop offset=".62" stop-color="var(--sky2)"/><stop offset="1" stop-color="var(--sky3)"/></linearGradient></defs>
+      <rect width="360" height="160" fill="url(#scSky)"/>
+      ${stars.map(([x, y], i) => `<circle class="star" style="animation-delay:${i * .4}s" cx="${x}" cy="${y}" r="${i % 3 ? .9 : 1.4}" fill="#FFF6DE"/>`).join('')}
+      <g fill="var(--skyline)"><path d="M0 120 L0 98 L14 98 L14 90 L22 90 L22 98 L40 98 L40 104 L60 104 L60 92 Q70 78 80 92 L80 104 L100 104 L100 120Z"/><path d="M260 120 L260 100 L276 100 L276 86 L280 80 L284 86 L284 100 L300 100 L300 94 L318 94 L318 102 L340 102 L340 96 L360 96 L360 120Z"/></g>
+      <g class="clouds"><path d="M-10 44 Q20 26 52 38 Q70 22 100 34 Q128 30 132 48 Q90 58 40 54 Q0 58 -10 44Z"/><path d="M200 30 Q232 12 262 26 Q290 16 318 30 Q352 30 370 44 Q320 56 272 48 Q226 54 200 30Z"/></g>
+      <g class="rain">${Array.from({ length: 22 }, (_, i) => `<line x1="${i * 17 + 6}" y1="${(i * 23) % 60}" x2="${i * 17 + 1}" y2="${(i * 23) % 60 + 12}"/>`).join('')}</g>
+      <line x1="180" y1="24" x2="180" y2="64" stroke="#3B3224" stroke-width="1.6"/><circle cx="180" cy="23" r="1.8" fill="#C9AE73"/>
+      <path class="wave" d="M181 26 q9 -4 18 0 t18 0 v15 q-9 -4 -18 0 t-18 0Z" fill="var(--party)"/>
+      <rect x="18" y="118" width="324" height="42" class="stone"/>
+      <rect x="8" y="111" width="344" height="8" class="stone-dk"/>
+      <path d="M22 111 L180 62 L338 111Z" class="stone"/><path d="M46 107 L180 70 L314 107Z" class="stone-in"/>
+      <path d="M14 111 q0 -12 8 -14 q8 2 8 14Z M330 111 q0 -12 8 -14 q8 2 8 14Z" class="stone-dk"/>
+      <circle cx="180" cy="94" r="11.5" fill="#F4EBD8" stroke="#8C7B5E" stroke-width="1.6"/>
+      <line x1="180" y1="94" x2="180" y2="86.5" stroke="#2A2016" stroke-width="1.4" stroke-linecap="round" transform="rotate(${ang} 180 94)"/>
+      <line x1="180" y1="94" x2="185" y2="94" stroke="#2A2016" stroke-width="1.6" stroke-linecap="round" transform="rotate(${(o.turn * 7) % 360} 180 94)"/>
+      <text x="180" y="146" text-anchor="middle" class="frieze">THE CHANCELLERY · ${esc(capital.toUpperCase())}</text>
+    </svg>
+    <span class="sc-time">${esc(tenure)}</span>
+  </div>
+  ${danger ? `<button class="sc-alert" data-a="survopen"><span aria-hidden="true">!</span>${esc(dangerText)}</button>` : ''}
+  <div class="sc-floors">
+    ${win('cabinet', lbl.cabinet, 'cabinet', v('cabinet'), d('cabinet'))}
+    ${win('backbench', lbl.backbench, 'backbench', v('backbench'), d('backbench'))}
+    <div class="sc-course"></div>
+    ${win('media', lbl.media, 'media', v('media'), d('media'))}
+    <button class="win study b${band(avg)}" data-a="nav" data-v="career" aria-label="Your study: career record">
+      <span class="frame"><span class="glass"><svg class="room" viewBox="8 26 104 110" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g class="sil">${ROOMS.study(band(avg), danger)}</g></svg>${GLAZE}</span></span>
+      <span class="sill"><b>${esc(pm)}</b><small>Your study</small></span></button>
+  </div>
+  <button class="sc-square" data-a="meter" data-v="public" aria-label="${esc(lbl.public)}: ${Math.round(v('public'))} percent, ${esc(moodWord(v('public')))}">
+    <svg viewBox="0 0 360 152" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <rect width="360" height="58" class="stone"/><rect y="50" width="360" height="5" class="stone-dk"/>
+      <g><rect x="146" y="0" width="68" height="50" class="stone-dk"/><path d="M156 50 L156 18 Q180 -2 204 18 L204 50Z" fill="var(--door)"/><path d="M160 50 L160 20 Q180 3 200 20 L200 50Z" fill="#E9C77E" opacity=".55"/>
+        <line x1="180" y1="10" x2="180" y2="50" stroke="var(--door)" stroke-width="2"/><rect x="138" y="4" width="8" height="46" class="stone"/><rect x="214" y="4" width="8" height="46" class="stone"/></g>
+      <rect y="55" width="360" height="97" fill="var(--cobble)"/><g stroke="var(--cobble-ln)" stroke-width=".8">${Array.from({ length: 9 }, (_, i) => `<line x1="0" y1="${62 + i * 10}" x2="360" y2="${62 + i * 10}"/>`).join('')}</g>
+      <g stroke="#1E1710" stroke-width="1.4">${Array.from({ length: 45 }, (_, i) => `<line x1="${4 + i * 8}" y1="58" x2="${4 + i * 8}" y2="82"/>`).join('')}<line x1="0" y1="63" x2="360" y2="63"/><line x1="0" y1="80" x2="360" y2="80"/></g>
+      ${[16, 344].map(x => `<g><rect x="${x - 1.5}" y="40" width="3" height="110" fill="#1E1710"/><path d="M${x - 7} 40 L${x + 7} 40 L${x + 4} 30 L${x - 4} 30Z" fill="#1E1710"/><circle cx="${x}" cy="36" r="4" fill="#FFE2A0"/><circle cx="${x}" cy="36" r="14" fill="#FFE2A0" opacity=".18"/></g>`).join('')}
+      <g class="sil">${crowd(pb, colour)}</g>
+    </svg>
+    <span class="sq-plaque"><b>${esc(lbl.public)}</b><span class="${mtone(v('public'))}">${Math.round(v('public'))}%${d('public') ? ` <i>${d('public') > 0 ? '▲' : '▼'}${Math.abs(d('public'))}</i>` : ''}</span><small>${esc(moodWord(v('public')))}</small></span>
+  </button>
+  ${banner ? `<button class="sc-banner" data-a="tobrief"><span class="seal" aria-hidden="true">${esc((o.party || 'M').trim()[0] || 'M')}</span><span class="bt"><small>${esc(banner.kicker)}</small><b>${esc(banner.title)}</b></span><span class="chev" aria-hidden="true">›</span></button>` : ''}
+</section>`;
+}

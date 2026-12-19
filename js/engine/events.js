@@ -192,7 +192,7 @@ export function processPending(s, r, D, news) {
     s.diag.pendingChecks.push({ what: L.ev || L.note || 'effect', from: p.src.ev, p: Math.round(prob * 100), fired: ok && condOk });
     if (!ok || !condOk) { if (L.averted) news(fill(s, L.averted, p.ctx), 'gov', 0.3, p.src.ev); continue; }
     if (L.fx) {
-      const ch = applyFx(s, L.fx, `Later effect of "${LIB[p.src.ev]?.title}"`, { role: LIB[p.src.ev]?.min, D, ctx: p.ctx });
+      const ch = applyFx(s, L.fx, `Later effect of "${fill(s, LIB[p.src.ev]?.title, p.ctx || {})}"`, { role: LIB[p.src.ev]?.min, D, ctx: p.ctx });
       s.developments.push({ t: s.turn, text: fill(s, L.note || 'A past decision is having an effect', p.ctx), changes: ch, src: p.src.ev });
       if (L.news) news(fill(s, L.news, p.ctx), 'gov', L.tone ?? 0, p.src.ev);
     }
