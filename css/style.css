@@ -181,14 +181,25 @@ svg.i { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-widt
 .brief details[open] summary::before { content: "−"; }
 .advice { margin: 0 22px 18px; padding: 14px 16px; border-radius: var(--r-sm); background: var(--surface-2); display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; font-size: 15px; }
 .avatar { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; color: #fff; background: var(--navy-3); letter-spacing: .02em; }
-.opts { display: grid; gap: 1px; background: var(--border); border-top: 1px solid var(--border); }
-.opt { text-align: left; background: var(--surface); border: 0; padding: 16px 22px; display: grid; gap: 8px; min-height: 64px; transition: background .15s; position: relative; }
-.opt:hover { background: color-mix(in srgb, var(--gold) 6%, var(--surface)); }
-.opt .l { font-weight: 600; font-size: 16px; padding-right: 26px; }
-.opt .l::after { content: "→"; position: absolute; right: 20px; top: 16px; color: var(--gold); opacity: 0; transition: opacity .15s, transform .15s; }
-.opt:hover .l::after { opacity: 1; transform: translateX(3px); }
+.decide { border-top: 1px solid var(--border); padding: 16px 22px 20px; background: color-mix(in srgb, var(--surface-2) 45%, var(--surface)); }
+.decide-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.decide-h b { font-family: var(--serif); font-weight: 500; font-size: 19px; color: var(--ink); }
+.decide-h span { font-size: 13px; color: var(--ink-3); font-weight: 600; }
+.opts { display: grid; gap: 10px; }
+.opt { text-align: left; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-sm); padding: 14px 14px; display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: start; min-height: 64px; transition: border-color .15s, background .15s, box-shadow .15s; cursor: pointer; }
+.opt:hover { border-color: color-mix(in srgb, var(--gold) 55%, var(--border)); }
+.opt .ltr { width: 28px; height: 28px; border-radius: 8px; background: var(--surface-2); color: var(--ink-2); display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+.opt .ob { display: grid; gap: 8px; min-width: 0; }
+.opt .l { font-weight: 600; font-size: 16px; line-height: 1.35; padding-top: 3px; }
+.opt .adv { font-size: 12.5px; font-weight: 600; color: var(--gold); }
 .opt .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.opt.advised .l::before { content: "Advised · "; color: var(--gold); font-weight: 600; font-size: 13px; }
+.opt .radio { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border); margin-top: 3px; transition: border-color .15s; }
+.opt.sel { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 8%, var(--surface)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 18%, transparent); }
+.opt.sel .ltr { background: var(--gold); color: #fff; }
+.opt.sel .radio { border: 7px solid var(--gold); }
+.confirm { margin-top: 14px; }
+.confirm .xs { margin: 0; text-align: center; }
+.confirm .btn { white-space: normal; text-align: center; line-height: 1.3; }
 
 .outcome .changes { display: grid; gap: 6px; margin: 14px 0; }
 .chg { display: flex; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: 8px; background: var(--surface-2); font-size: 14.5px; }

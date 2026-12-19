@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1 (2026-12-19)
+- Decisions are clearer: options sit under a "Your decision · choose one of N" heading, each a lettered card (A–D)
+  with a radio dot; tapping selects, and a Confirm button commits, so one stray tap can't make a decision.
+  The minister's pick is labelled "Minister's advice". (Player feedback: the options didn't read as choices.)
+- Player's guide (`help.html`) with screenshots, linked from the title screen and menu.
+
 ## 0.1.0 — first playable build (2026-12-19)
 
 ### Phase 1: foundations

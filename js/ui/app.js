@@ -226,8 +226,24 @@ function briefingCard() {
     <div class="body"><p>${esc(e.text)}</p></div>
     ${e.bg ? `<details><summary>Background</summary><p class="muted" style="margin:6px 0 0">${esc(e.bg)}</p></details>` : ''}
     ${e.advice ? `<div class="advice"><span class="avatar" style="background:var(--navy-3)">${initials(e.advice.name)}</span><div><b>${esc(e.advice.name)}</b> <span class="xs">${esc(e.advice.role)}</span><br>${esc(e.advice.tone)} the minister recommends: <b>“${esc(e.advice.label)}”</b></div></div>` : ''}
-    <div class="opts" role="list">${e.opts.map(o => `<button class="opt ${e.advice?.idx === o.i ? 'advised' : ''}" data-a="choose" data-v="${o.i}" role="listitem"><span class="l">${esc(o.label)}</span>${o.hints.length ? `<span class="chips">${o.hints.map(h => `<span class="chip ${h.c}">${esc(h.t)}</span>`).join('')}</span>` : ''}</button>`).join('')}</div>
+    ${optionsHTML(e)}
   </article>`;
+}
+
+// Options: tap to select, then confirm. One tap never commits a decision by accident.
+const LETTERS = 'ABCDEF';
+function optionsHTML(e) {
+  const key = `${S.turn}:${S.qi}:${e.id}`;
+  if (ui.selKey !== key) { ui.selKey = key; ui.sel = null; }
+  const sel = e.opts.find(o => o.i === ui.sel);
+  return `<div class="decide">
+    <div class="decide-h"><b>Your decision</b><span>Choose one of ${e.opts.length} options</span></div>
+    <div class="opts" role="radiogroup" aria-label="Options">${e.opts.map((o, j) => `<button class="opt ${e.advice?.idx === o.i ? 'advised' : ''} ${ui.sel === o.i ? 'sel' : ''}" data-a="selopt" data-v="${o.i}" role="radio" aria-checked="${ui.sel === o.i}">
+      <span class="ltr" aria-hidden="true">${LETTERS[j]}</span>
+      <span class="ob"><span class="l">${esc(o.label)}</span>${e.advice?.idx === o.i ? '<span class="adv">Minister’s advice</span>' : ''}${o.hints.length ? `<span class="chips">${o.hints.map(h => `<span class="chip ${h.c}">${esc(h.t)}</span>`).join('')}</span>` : ''}</span>
+      <span class="radio" aria-hidden="true"></span></button>`).join('')}</div>
+    <div class="confirm">${sel ? `<button class="btn primary block" data-a="choose" data-v="${sel.i}">Confirm ${LETTERS[e.opts.indexOf(sel)]}: ${esc(sel.label)}</button>` : `<p class="xs">Tap an option to select it, then confirm.</p>`}</div>
+  </div>`;
 }
 
 function outcomeCard() {
@@ -552,6 +568,7 @@ app.addEventListener('click', async ev => {
     case 'enter': { const s = u.preview; G.startTerm(s, u.picks); ui.setup = null; persist(); openCareer(s); break; }
     case 'newterm': G.startTerm(S, ui.picks); ui.picks = []; persist(); view = 'office'; render(); scrollTo(0, 0); break;
     case 'nav': view = v; ui.sheet = null; render(); scrollTo(0, 0); break;
+    case 'selopt': { ui.sel = +v; render(); document.querySelector('.confirm')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); break; }
     case 'choose': { if (S.phase === 'campaign') G.campaignChoose(S, +v); else G.choose(S, +v); persist(); render(); document.querySelector('.outcome')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); break; }
     case 'proceed': { const before = { ...S.ind }; const turn = S.turn; G.proceed(S); persist(); render(); if (S.turn !== turn) { monthSummary(before); scrollTo(0, 0); } break; }
     case 'campnext': G.campaignNext(S); persist(); render(); scrollTo(0, 0); break;
