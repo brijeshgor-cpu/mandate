@@ -8,6 +8,7 @@ import { factionReact, commonsVote } from './politics.js';
 import { spendPC, gainPC, crisisOf, turning } from './survival.js';
 import { ROLES, REGIONS, FOREIGN, GROUPS, FACTIONS } from '../data/world.js';
 import { LIBRARY } from '../data/scenarios/index.js';
+import { PERSONAS } from '../data/personas.js';
 
 export const LIB = Object.fromEntries(LIBRARY.map(e => [e.id, e]));
 
@@ -21,10 +22,14 @@ export function fill(s, str, ctx = {}) {
   const map = {
     country: s.country.name, adj: s.country.adj, capital: s.country.capital, party: s.party.name, pm: s.pm.name,
     opp: s.opp.name, oppLeader: s.opp.leader, region: ctx.region || REGIONS[0], min: adv?.name || 'The minister',
+    ...Object.fromEntries(Object.keys(ROLES).map(k => [k, minister(s, k)?.name || 'the ' + ROLES[k].label])),
+    mpers: m?.pers && PERSONAS[m.pers] ? PERSONAS[m.pers].label.replace(/^The /, 'the ') : 'the minister',
     mname: m?.name || '', mrole: m?.role ? ROLES[m.role].label : 'backbencher', m2name: m2?.name || '', m2role: m2?.role ? ROLES[m2.role].label : '',
     ...FOREIGN,
   };
-  return str.replace(/\{(\w+)\}/g, (_, k) => (k in map ? map[k] : `{${k}}`));
+  // Some names carry their own "the" (the Northern Uplands): tidy "the the" and a sentence that now starts with "the".
+  return str.replace(/\{(\w+)\}/g, (_, k) => (k in map ? map[k] : `{${k}}`))
+    .replace(/\b([Tt])he the\b/g, '$1he').replace(/(^|[.?!]["”]? )the\b/g, (_, p) => p + 'The');
 }
 
 // ---------- effects ----------
@@ -128,6 +133,20 @@ const FACTIONS_DISLIKE = id => FACTIONS[id].dislikes;
 // ---------- selection ----------
 // Lifetime cap: an event recurs only when the design says recurrence is justified.
 export const maxFires = ev => ev.max ?? (ev.recur ? Infinity : ev.once ? 1 : 2);
+
+// Scenarios written about a kind of minister: `who` names personalities (see personas.js) or cabinet
+// roles. The scenario is only eligible when such a minister sits in cabinet, and is about them.
+const whoList = ev => (Array.isArray(ev.who) ? ev.who : [ev.who]);
+export function whoCands(s, ev) {
+  if (!ev.who) return [];
+  const out = [];
+  for (const w of whoList(ev)) {
+    if (ROLES[w]) { const p = minister(s, w); if (p) out.push(p); }
+    else for (const role of Object.keys(ROLES)) { const p = minister(s, role); if (p?.pers === w) out.push(p); }
+  }
+  return [...new Set(out)];
+}
+export function whoPick(s, ev, r) { const c = whoCands(s, ev); return c.length ? r.pick(c).id : null; }
 export function eligible(s, ev, D) {
   if (ev.chain || ev.dyn || ev.campaign) return 0;
   if (ev.once && s.fired[ev.id]) return 0;
@@ -135,6 +154,7 @@ export function eligible(s, ev, D) {
   if ((s.cool[ev.id] ?? -1) > s.turn) return 0;
   if (ev.cond && !ev.cond(s)) return 0;
   if (ev.modes && !ev.modes.includes(s.mode)) return 0;
+  if (ev.who && !whoCands(s, ev).length) return 0;
   let w = val(ev.w ?? 1, s);
   if (w <= 0) return 0;
   const n = s.fired[ev.id] || 0;
@@ -203,6 +223,8 @@ export function renderEvent(s, item) {
   const ev = LIB[item.id];
   const ctx = { ...item.ctx, min: ev.min };
   const opts = ev.opts.map((o, i) => ({ i, label: fill(s, o.label, ctx), hints: hintsFor(s, o), vote: !!o.vote }));
+  // Options appear in a different order each time, so their position never gives the answer away.
+  if (!ev.keepOrder) { let h = 2166136261 ^ (s.seed || 0) ^ (s.turn * 7919); for (const ch of ev.id) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); for (let i = opts.length - 1; i > 0; i--) { h = Math.imul(h ^ (h >>> 13), 1274126177); const j = (h >>> 0) % (i + 1); [opts[i], opts[j]] = [opts[j], opts[i]]; } }
   const adv = ev.min ? adviceFor(s, ev, ev.opts) : null;
   return {
     id: ev.id, cat: ev.cat, title: fill(s, ev.title, ctx), text: fill(s, val(ev.text, s, ctx), ctx), bg: fill(s, val(ev.bg, s, ctx), ctx),
@@ -259,6 +281,7 @@ export function resolveEvent(s, r, D, item, idx, news, acts) {
   if (advisor) {
     const advIdx = adviceFor(s, ev, ev.opts)?.idx;
     if (advIdx === idx) advisor.rel = clamp(advisor.rel + 3);
+    else if (advIdx !== undefined && (o.fx?.approval || 0) > 0) s.againstAdvice = (s.againstAdvice || 0) + 1; // and it worked
     else if (o.lean !== undefined && Math.abs(o.lean - advisor.lean) >= 2) {
       advisor.rel = clamp(advisor.rel - 9);
       if (s.surv) spendPC(s, 2, 'Overruling a cabinet minister');
@@ -266,6 +289,9 @@ export function resolveEvent(s, r, D, item, idx, news, acts) {
     }
   }
 
+  // Ministers remember what happened to them, and so do the scenarios written about them.
+  const subj = ctx.m && s.people[ctx.m];
+  if (subj && (ev.who || ev.dyn)) { subj.hist = subj.hist || {}; const k = ev.story || ev.id; subj.hist[k] = (subj.hist[k] || 0) + 1; (subj.log ||= []).push({ t: s.turn, h: result.title, c: result.choice }); if (subj.log.length > 6) subj.log.shift(); }
   s.fired[ev.id] = (s.fired[ev.id] || 0) + 1;
   s.cool[ev.id] = s.turn + (ev.cd ?? 18);
   if (ev.story) { s.storyActive = s.storyActive || {}; s.storyActive[ev.story] = s.turn; }

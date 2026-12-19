@@ -358,3 +358,13 @@ a.btn { text-decoration: none; color: inherit; }
 .title .rec small { display: block; color: #8A93A3; font-size: 12.5px; }
 .title .rec .t { font-variant-numeric: tabular-nums; color: #EDEAE2; }
 .title .rec-link { color: var(--gold-2); padding-left: 0; margin-top: 4px; }
+
+/* v1.4 comedy layer */
+.tagline span { display: block; font-size: .72em; margin-top: 6px; opacity: .85; }
+.surv .quip { grid-column: 1 / -1; margin: 6px 0 0; font-family: var(--serif); font-style: italic; font-size: 14px; line-height: 1.4; color: var(--ink-2); }
+.pers { margin: 8px 0 4px; }
+.pers .chip { font-weight: 600; margin-bottom: 4px; }
+.pers .xs { line-height: 1.4; }
+.plog { margin: 6px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.35; }
+.plog li { margin: 2px 0; }
+.share-card { white-space: pre-wrap; font-family: var(--serif); font-size: 16px; line-height: 1.5; background: var(--surface-2); border-radius: 10px; padding: 14px 16px; margin: 10px 0 12px; }

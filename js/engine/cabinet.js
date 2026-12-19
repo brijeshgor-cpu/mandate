@@ -2,6 +2,7 @@
 // and behaviour (scandals, leaks, threats to resign, leadership plots).
 import { clamp, note } from './core.js';
 import { FIRST, LAST, ROLES } from '../data/world.js';
+import { choosePersona, pfx } from '../data/personas.js';
 
 let uid = 0;
 export function makePerson(s, r, lean, role = null) {
@@ -16,6 +17,7 @@ export function makePerson(s, r, lean, role = null) {
     rel: 60, since: s.turn || 0, out: false, grudge: false,
   };
   p.rel = clamp(p.loy * 0.8 + 10);
+  p.pers = choosePersona(p, () => r.next()); p.hist = {};
   return p;
 }
 
@@ -34,7 +36,7 @@ export function effComp(s, role) {
   const p = minister(s, role);
   if (!p) return 40;
   const settling = (s.turn - p.since) < 3 ? 14 : 0;
-  return clamp(p.comp + Math.min(p.exp, 15) * 0.6 - settling - 5);
+  return clamp(p.comp + Math.min(p.exp, 15) * 0.6 - settling - 5 + pfx(p, 'comp', 0));
 }
 
 // The minister's recommendation among an event's options: lean closeness, departmental
@@ -50,7 +52,8 @@ export function adviceFor(s, ev, opts) {
     if (deptKey && fx[deptKey]) v += fx[deptKey] * 0.8;
     if (ev.min === 'chancellor') v += -(fx.cost || 0) * 0.6 + (fx.economy || 0) * 0.8;
     if (ev.min === 'foreign' || ev.min === 'defence') v += (fx.influence || 0) * 0.8;
-    v += (fx.approval || 0) * (p.amb / 100) + (fx.credibility || 0) * (p.integ / 120);
+    v += (fx.approval || 0) * (p.amb / 100) * pfx(p, 'adviceApproval') + (fx.credibility || 0) * (p.integ / 120);
+    if (o.tags?.includes('inquiry')) v += pfx(p, 'adviceInquiry', 0);
     v += (p.comp / 100) * ((fx.services || 0) + (fx.stability || 0)) * 0.5;
     if (v > bestV) { bestV = v; best = i; }
   });
@@ -84,7 +87,7 @@ export function cabinetTick(s, r) {
   const cands = [];
   for (const role of Object.keys(ROLES)) {
     const p = minister(s, role); if (!p) continue;
-    const scandal = Math.pow((100 - p.integ) / 100, 3) * 0.035;
+    const scandal = Math.pow((100 - p.integ) / 100, 3) * 0.035 * pfx(p, 'scandal');
     cands.push({ ev: 'dyn-scandal', p: scandal, m: p.id });
     if (p.rel < 40) cands.push({ ev: 'dyn-leak', p: (40 - p.rel) / 40 * (100 - p.loy) / 100 * 0.05, m: p.id });
     if (p.rel < 25 && p.amb > 50) cands.push({ ev: 'dyn-resign-threat', p: 0.04, m: p.id });
@@ -92,7 +95,7 @@ export function cabinetTick(s, r) {
     if (p.rel < 30 && p.amb > 55) cands.push({ ev: 'dyn-public-split', p: 0.03, m: p.id });
     if (p.integ < 40) cands.push({ ev: 'dyn-messages', p: Math.pow((100 - p.integ) / 100, 3) * 0.012, m: p.id });
     // Leadership challenges are decided in game.js from the overall threat level (challengeCheck).
-    if (p.rel > 75 && ap < 42) cands.push({ ev: 'dyn-defends', p: 0.03, m: p.id });
+    if (p.rel > 75 && ap < 42) cands.push({ ev: 'dyn-defends', p: 0.03 * pfx(p, 'defends'), m: p.id });
   }
   const a = minister(s, 'chancellor'), b = r.pick(Object.keys(ROLES).filter(x => x !== 'chancellor').map(x => minister(s, x)));
   if (a && b && Math.abs(a.lean - b.lean) >= 2) cands.push({ ev: 'dyn-cabinet-row', p: 0.035, m: b.id, m2: a.id });
@@ -110,8 +113,9 @@ export function reshuffleCost(s, pid) {
   const recent = s.reshuffles.filter(t => s.turn - t < 12).length;
   return {
     loyalty: -(2 + p.pop / 25 + (p.amb > 70 ? 2 : 0) + recent * 1.5),
-    approval: -(recent * 1.2 + (p.pop > 65 ? 2 : 0)) + (p.pop < 35 ? 1.5 : 0) + (p.integ < 35 ? 1 : 0),
-    grudge: p.amb > 55 || p.loy < 50,
+    approval: -(recent * 1.2 + (p.pop > 65 ? 2 : 0)) + (p.pop < 35 ? 1.5 : 0) + (p.integ < 35 ? 1 : 0) + pfx(p, 'sackApproval', 0),
+    grudge: p.amb > 55 || p.loy < 50 || pfx(p, 'sackGrudge', false),
+    bb: pfx(p, 'sackBB', 0),
   };
 }
 
@@ -120,6 +124,8 @@ export function dismiss(s, role, replacementId, r) {
   const cost = reshuffleCost(s, old.id);
   s.ind.loyalty = clamp(s.ind.loyalty + cost.loyalty); note(s, 'loyalty', cost.loyalty, `Sacked ${old.name} as ${ROLES[role].label}`);
   s.ind.approval = clamp(s.ind.approval + cost.approval); note(s, 'approval', cost.approval, `Reaction to the reshuffle`);
+  if (cost.bb && s.surv) s.surv.bb = clamp(s.surv.bb + cost.bb);
+  s.sackedCount = (s.sackedCount || 0) + 1;
   old.role = null; old.grudge = cost.grudge; old.out = true; old.rel = clamp(old.rel - 30);
   s.bench.push(old.id);
   delete s.cabinet[role];
@@ -139,6 +145,7 @@ export function appoint(s, role, pid) {
     return;
   }
   s.bench = s.bench.filter(x => x !== pid);
+  if (role === 'chancellor') s.chancellors = (s.chancellors || 1) + 1;
   p.role = role; p.since = s.turn; p.out = false; p.rel = clamp(p.rel + 15);
   if (p.grudge) { p.grudge = false; s.parl.grudges = Math.max(0, (s.parl.grudges || 0) - 1); }
   s.cabinet[role] = pid;

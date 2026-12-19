@@ -208,3 +208,18 @@ can't play as well as a good human, so real players should last longer than thes
 1. Add an `ev(...)` to the relevant pack in `js/data/scenarios/`.
 2. Use tokens (`{country}`, `{min}`, `{rival}` …) instead of names.
 3. Run `node test/simulate.mjs 400`; check the repetition and extremes sections.
+
+
+## The comedy layer (1.4)
+Audit of the 1.3 library before the rewrite:
+- Many scenarios were administrative briefings with three neutral options and no outcome text, so the
+  consequence read as a list of numbers.
+- The order of options often gave the answer away (cautious option last); satire was confined to a handful of
+  "Satire" events whose options mostly did nothing.
+- Ministers were attribute bundles: nothing recurred about a person, and storylines rarely remembered choices.
+- Place names that carry "the" produced "the the" in text.
+
+What changed: see `docs/COMEDY.md` (the writing guide and schema) and the 1.4.0 changelog. Principles:
+the joke is about politicians and institutions, never people in difficulty; the funny option is not always the
+worst and the sensible one sometimes backfires; every option has a real effect; the satire layer reads the
+state and uses its own hash, so text can never change the balance.

@@ -6,6 +6,7 @@
 import { clamp, note } from './core.js';
 import { DIFFICULTY, ROLES } from '../data/world.js';
 import { minister } from './cabinet.js';
+import { pfx } from '../data/personas.js';
 import { majority, manifestoScore, manifestoDefs } from './politics.js';
 
 // Calibration constants (see docs/DESIGN.md, section 8c). Tuned on development seeds only.
@@ -76,7 +77,7 @@ export function cabinetConfidence(s) {
   return n ? a / n : 50;
 }
 export function rivalScore(p, s) {
-  return p.amb * (110 - p.loy) * (p.pop + 20) * (p.role ? 1.25 : 1) * (p.grudge ? 1.3 : 1) * (p.rel < 40 ? 1.2 : 1) * (1 + Math.abs(p.lean - s.party.lean) * 0.12);
+  return pfx(p, 'rival') * p.amb * (110 - p.loy) * (p.pop + 20) * (p.role ? 1.25 : 1) * (p.grudge ? 1.3 : 1) * (p.rel < 40 ? 1.2 : 1) * (1 + Math.abs(p.lean - s.party.lean) * 0.12);
 }
 export function strongestRival(s) {
   const pool = [...Object.values(s.cabinet), ...s.bench].map(id => s.people[id]).filter(Boolean);
@@ -126,7 +127,8 @@ function crisisTick(s, r, D, news) {
         continue;
       }
     }
-    if (!held && p > -0.15 && c.stage < 5 && r.chance(clamp((p + 0.2) * 0.28 * D.esc + strain, 0.02, 0.55))) {
+    const esc = D.esc * pfx(minister(s, A.min), 'crisisEsc'); // a process-minded minister slows things down
+    if (!held && p > -0.15 && c.stage < 5 && r.chance(clamp((p + 0.2) * 0.28 * esc + strain, 0.02, 0.55))) {
       c.stage++; c.peak = Math.max(c.peak, c.stage);
       if (c.stage >= 2) raise(s, 'crisis-' + area, { area, stage: c.stage, m: s.cabinet[A.min] }, 2 + c.stage);
       if (c.stage >= 4) turning(s, `The ${A.label.toLowerCase()} became a ${STAGES[c.stage].toLowerCase()}`, c.stage - 2);

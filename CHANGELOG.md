@@ -1,5 +1,36 @@
 # Changelog
 
+## 1.4.0 — political survival comedy (2026-12-19)
+*A political survival comedy. Running a country is easy. Keeping your job is harder.*
+- **Scenario library rewritten and expanded:** 318 scenarios (was 203) and 73 storylines (was 45), about 60% comic,
+  30% dilemmas and 10% serious. Every title, text and option is rewritten, every option has its own outcome
+  line, and many outcomes react to the state of the game (time in office, finances, approval, earlier choices,
+  how many inquiries or U-turns you have made). Dull scenarios were redesigned around a situation rather than
+  given a joke. Serious events (disasters, crises, violence, strikes in health and emergency services) are
+  written straight. One serious scenario about an attack on an MP was reframed as threats and security.
+- **New storylines** include Operation Replace the PM, the massage chair, the high-speed railway, the bridge to
+  nowhere, the 12-billion hole, 47 advisers on advisers, the citizens' assembly, the national app that works on
+  Tuesdays, the 19-year temporary levy and the eleven-year inquiry. Seven storylines bring a concealed problem
+  back 6–18 months later.
+- **Cabinet personalities** (`js/data/personas.js`): every minister is a leader-in-waiting, untouchable,
+  loyalist, survivor, announcer, liability, process person, open microphone or safe pair of hands. Each changes
+  behaviour (plotting, scandal risk, the cost of sacking them, their advice, crisis escalation, gaffes) and
+  scenarios are written about them. Cards show the personality and their latest incidents.
+- **Satire layer** (`js/engine/wit.js`): newspaper headlines in each outlet's voice from things that really
+  happened (reshuffles, U-turns, inquiries, recession, scandals); status quips under the leadership label; a
+  comic obituary from the career's real numbers; a share card ("I survived X as Prime Minister", ministers
+  sacked, scandals, challenges, promises, reason for departure, personal best, difficulty).
+- **Twelve comic achievements** for the record only (It Was Like That When I Got Here, Lessons Will Be
+  Learned, The Art of the U-Turn, …). They give no advantage.
+- **Options are shown in a varied order** (a stable hash), so position never reveals the best choice.
+- **Fixes:** "the the" and lower-case sentence starts from place names; a youth-centre consequence that never
+  fired; resignations counted as sackings; five satire options with no effect now have a small trade-off.
+- **Balance:** the bigger library lowered survival slightly, so Standard's `base` moved −8 → −12 and `fatigue`
+  1.0 → 0.8. 5,000 careers each: survive 6 months 83.1 / 82.4%, 1 year 77.8 / 77.5%, 18 months 75.1 / 74.5%,
+  2 years 69.8 / 68.7% (dev / validation), mean 3.8 / 3.7 years, matching 1.2's curve. `simulate.mjs 3000`:
+  no flags. No scenario other than the budget repeats five times in a career. Saves from 1.3 load (ministers
+  get personalities) and play on.
+
 ## 1.3.0 — one level, no difficulty picker (2026-12-19)
 - Every new career is played on the Standard tuning from 1.2 (the reference survival curve: 82 / 78 / 75 /
   70% survive 6 / 12 / 18 / 24 months); the difficulty picker is gone from setup (owner's decision).

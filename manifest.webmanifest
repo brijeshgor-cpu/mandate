@@ -1,7 +1,7 @@
 {
   "name": "MANDATE",
   "short_name": "MANDATE",
-  "description": "Power is temporary. Your decisions aren't. A political strategy simulation.",
+  "description": "A political survival comedy. Running a country is easy. Keeping your job is harder.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

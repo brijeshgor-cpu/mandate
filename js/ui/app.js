@@ -9,8 +9,10 @@ import { PART_LABEL } from '../engine/legacy.js';
 import { LIBRARY_STATS } from '../data/scenarios/index.js';
 import { spark, lineChart, hemicycle, ring } from './charts.js';
 import * as store from './store.js';
+import { statusQuip, comicSummary, shareText } from '../engine/wit.js';
+import { personaOf } from '../data/personas.js';
 
-const VERSION = '1.3.0';
+const VERSION = '1.4.0';
 const app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const initials = n => esc(String(n).split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase());
@@ -70,7 +72,7 @@ function renderTitle() {
     <div class="hero fadein">
       <img class="emblem" src="icons/icon.svg" alt="" width="76" height="76">
       <div class="wordmark">MAND<b>A</b>TE</div>
-      <p class="tagline">Power is temporary. Your decisions aren’t.</p>
+      <p class="tagline">A political survival comedy.<span>Running a country is easy. Keeping your job is harder.</span></p>
       <div class="menu">
         ${last ? `<button class="btn primary" data-a="continue" data-id="${esc(last.id)}">Continue<small>${esc(last.pm)} · ${esc(last.label || '')}</small></button>` : ''}
         <button class="btn ${last ? '' : 'primary'}" data-a="new" data-mode="campaign">New career<small>Campaign</small></button>
@@ -218,6 +220,7 @@ function survivalHeader() {
     <summary>
       <div class="tio"><span class="label">Time in office</span><b>${S.turn ? tenureLong(S.turn) : 'First month'}</b><small>${best ? (beat ? '<span class="chip good">New personal best</span>' : `Personal best: ${tenureLong(best.months)}`) : 'Your first premiership'}${V.lameDuck ? ' · <span class="chip">Standing down</span>' : ''}</small></div>
       <div class="lead"><span class="label">Leadership</span><b>${esc(t.level)}</b><span class="segs" aria-hidden="true">${G.STATUS.map((x, i) => `<i class="${i <= t.rank ? 'on' : ''}"></i>`).join('')}</span><small class="more">${ui.survOpen ? 'Hide' : 'Why?'}</small></div>
+      <p class="quip">${esc(statusQuip(S, t))}</p>
     </summary>
     <div class="surv-body">
       <ul class="why">${why.map(w => `<li>${esc(w)}</li>`).join('')}</ul>
@@ -402,7 +405,7 @@ function renderEnd() {
   const rec = store.addRecord(S);
   if (got.length) setTimeout(() => toasts(got.map(a => `Achievement unlocked: ${a.name}`)), 400);
   const st = E.stats || {};
-  const share = S.mode === 'daily' ? `MANDATE Daily ${S.daily.key}: ${E.dailyScore} points · "${E.title}" · legacy ${E.score}/100` : S.mode === 'campaign' ? `MANDATE: ${S.pm.name} lasted ${tenureLong(E.turn)} · ${E.why} · legacy ${E.score}/100` : '';
+  const share = S.mode === 'daily' ? `MANDATE Daily ${S.daily.key}: ${E.dailyScore} points · "${E.title}" · legacy ${E.score}/100` : S.mode === 'campaign' ? shareText(S, rec) : '';
   const campaign = S.mode === 'campaign';
   const who = { ousted_cab: `${E.successor} led a cabinet-backed challenge and won.`, ousted_bb: `${E.successor} rallied the backbenches and won the leadership contest.`, confidence: `Parliament withdrew its confidence, and ${E.successor} formed a government.`, lost: `The voters chose ${E.successor || 'the opposition'}.`, lost_conf: 'A lost confidence vote forced an election, and the voters chose change.', stooddown: 'You kept your promise and handed over at the election.' }[E.detail] || '';
   const ach = store.ACHIEVEMENTS.filter(a => a.check(S, { best: rec?.prevBest || 0 }));
@@ -420,7 +423,8 @@ function renderEnd() {
       </dl>
       <div class="end-actions"><button class="btn primary" data-a="again">Start new career</button><button class="btn" data-a="records">View career records</button></div>
     </div>
-    <div class="card"><h3>Political obituary</h3><p class="obit">${esc(`${S.pm.name} led ${/^(the|your) /i.test(S.party.name) ? S.party.name : 'the ' + S.party.name} for ${tenureLong(E.turn)}. ${who} ${E.obit || ''}`.replace(/\s+/g, ' ').trim())}</p>
+    <div class="card"><h3>Political obituary</h3><p class="obit">${esc(`${S.pm.name} led ${/^(the|your) /i.test(S.party.name) ? S.party.name : 'the ' + S.party.name} for ${tenureLong(E.turn)}. ${who}`.replace(/\s+/g, ' ').trim())}</p>
+      <p class="obit">${esc(comicSummary(S, E.title))}</p>
       ${E.factors?.length ? `<h4>Turning points</h4><ol class="tps">${E.factors.map(f => `<li>${esc(f)}</li>`).join('')}</ol>` : ''}
       ${ach.length ? `<h4>Milestones this career</h4><div class="row" style="flex-wrap:wrap;gap:6px">${ach.map(a => `<span class="chip gold">${esc(a.name)}</span>`).join('')}</div>` : ''}</div>`
     : `<div class="label">${esc(E.date)} · ${esc(E.why || '')}</div><h1 style="margin:6px 0 18px">The verdict of history</h1>`}
@@ -432,7 +436,7 @@ function renderEnd() {
       <div class="card"><h3>How the legacy score was built</h3><div class="stack" style="margin-top:10px">${Object.entries(E.parts).map(([k, v]) => `<div><div class="row between xs"><span style="color:var(--ink)">${esc(PART_LABEL[k])}</span><span>${Math.round(v)}</span></div><div class="bar ${tone(v)}"><i style="width:${v}%"></i></div></div>`).join('')}</div><p class="xs" style="margin-top:10px">50 means the country is where you found it. Popularity and election wins are not part of the score.</p></div>
       <div class="card"><h3>The country, then and now</h3><table class="cmp" style="margin-top:8px"><thead><tr><th></th><th>Took office</th><th>Left office</th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r[0])}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table></div>
     </div>
-    ${share ? `<div class="card"><h3>Share</h3><p class="num" id="share-text">${esc(share)}</p><button class="btn" data-a="copyshare">Copy</button></div>` : ''}
+    ${share ? `<div class="card"><h3>Share your result</h3><pre class="share-card" id="share-text">${esc(share)}</pre><button class="btn" data-a="copyshare">Copy</button></div>` : ''}
     <div class="sticky-actions"><button class="btn" data-a="home">Title screen</button><button class="btn primary" data-a="${campaign ? 'again' : 'new'}" data-mode="${esc(S.mode === 'crisis' ? 'crisis' : 'campaign')}">${campaign ? 'Start new career' : 'New career'}</button></div>
   </div></div>`;
 }
@@ -466,6 +470,13 @@ function renderRecords() {
 // ---------- cabinet ----------
 function attr(label, v) { return `<div class="attr"><span>${label}<b class="num">${Math.round(v)}</b></span><div class="bar ${tone(v)}"><i style="width:${v}%"></i></div></div>`; }
 const leanLabel = l => ['Left wing', 'Centre-left', 'Centre', 'Centre-right', 'Right wing'][l + 2];
+// The minister's personality, and what they've been up to lately.
+function persLine(p, short) {
+  const P = personaOf(p);
+  if (!P) return '';
+  const log = short ? [] : (p.log || []).slice(-2).reverse();
+  return `<div class="pers"><span class="chip">${esc(P.label)}</span><div class="xs">${esc(P.blurb)}</div>${log.length ? `<ul class="plog">${log.map(l => `<li>${esc(l.h)} <span class="xs">(${esc(l.c)})</span></li>`).join('')}</ul>` : ''}</div>`;
+}
 function renderCabinet() {
   const deptPerf = role => ({ chancellor: ['Economy', S.ind.economy], home: ['Public safety', S.svc.safety], foreign: ['Global influence', S.ind.influence], health: ['Healthcare', S.svc.health], education: ['Education', S.svc.education], defence: ['Global influence', S.ind.influence], transport: ['Transport', S.svc.transport], environment: ['Environment', S.svc.environment] }[role]);
   const relText = r => (r >= 70 ? 'Close ally' : r >= 50 ? 'Supportive' : r >= 32 ? 'Cool' : 'Hostile');
@@ -474,6 +485,7 @@ function renderCabinet() {
     const p = G.minister(S, role); const [dl, dv] = deptPerf(role);
     const settling = S.turn - p.since < 3;
     return `<div class="card minister"><div class="top"><span class="avatar">${initials(p.name)}</span><div><b>${esc(p.name)}</b><div class="xs">${esc(ROLES[role].label)} · ${leanLabel(p.lean)} · ${p.exp} yrs in parliament</div></div></div>
+      ${persLine(p)}
       <div class="attrs">${attr('Competence', p.comp)}${attr('Loyalty', p.loy)}${attr('Ambition', p.amb)}${attr('Integrity', p.integ)}${attr('Popularity', p.pop)}${attr(esc(dl), dv)}</div>
       <div class="row between"><span class="rel">Relationship: <b>${relText(p.rel)}</b>${settling ? ' · <span class="chip warn">Settling in</span>' : ''}${p.amb > 75 && p.loy < 45 ? ' · <span class="chip bad">Leadership ambitions</span>' : ''}</span>
       <button class="btn" data-a="reshuffle" data-v="${role}" ${['campaign', 'preelection'].includes(S.phase) ? 'disabled' : ''}>Reshuffle</button></div></div>`;
@@ -488,7 +500,7 @@ function reshuffleSheet(role) {
   const cands = [...S.bench.map(id => S.people[id]), ...Object.keys(ROLES).filter(r => r !== role).map(r => G.minister(S, r))];
   return `<h2>${esc(ROLES[role].label)}</h2><p class="muted">Replace ${esc(cur.name)} from the backbenches, or swap with another cabinet minister.</p>
     <div class="vote" style="display:block"><b>If you sack ${esc(cur.name)}:</b> <span class="muted">${cost.loyalty < -5 ? 'Party loyalty will fall sharply' : 'Party loyalty will dip'}${cost.approval < -1.5 ? '; voters will see chaos' : cost.approval > 0.5 ? '; voters will welcome it' : ''}${cost.grudge ? '; they will become a backbench critic' : ''}. New ministers need three months to settle in. A reshuffle uses 8 political capital (a swap uses 3); you have ${Math.round(S.surv?.pc ?? 0)}.</span></div>
-    <div>${cands.map(p => `<div class="cand"><span class="avatar">${initials(p.name)}</span><div><b>${esc(p.name)}</b> ${p.role ? `<span class="chip">${esc(ROLES[p.role].label)}</span>` : p.grudge ? '<span class="chip bad">Grudge</span>' : ''}<div class="mini-attrs"><span>Competence ${p.comp}</span><span>Loyalty ${p.loy}</span><span>Ambition ${p.amb}</span><span>Integrity ${p.integ}</span><span>${leanLabel(p.lean)}</span></div></div><button class="btn" data-a="appoint" data-role="${role}" data-v="${esc(p.id)}">${p.role ? 'Swap' : 'Appoint'}</button></div>`).join('')}</div>`;
+    <div>${cands.map(p => `<div class="cand"><span class="avatar">${initials(p.name)}</span><div><b>${esc(p.name)}</b> ${p.role ? `<span class="chip">${esc(ROLES[p.role].label)}</span>` : p.grudge ? '<span class="chip bad">Grudge</span>' : ''}<div class="mini-attrs"><span>Competence ${p.comp}</span><span>Loyalty ${p.loy}</span><span>Ambition ${p.amb}</span><span>Integrity ${p.integ}</span><span>${leanLabel(p.lean)}</span></div>${persLine(p, true)}</div><button class="btn" data-a="appoint" data-role="${role}" data-v="${esc(p.id)}">${p.role ? 'Swap' : 'Appoint'}</button></div>`).join('')}</div>`;
 }
 
 // ---------- treasury ----------

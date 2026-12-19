@@ -7,8 +7,10 @@ import politics from './politics.js';
 import strikes from './strikes.js';
 import media from './media.js';
 import survival from './survival.js';
+import comedy from './comedy.js';
+import whitehall from './whitehall.js';
 
-const ALL = [...economy, ...services, ...society, ...world, ...politics, ...strikes, ...media, ...survival];
+const ALL = [...economy, ...services, ...society, ...world, ...politics, ...strikes, ...media, ...survival, ...comedy, ...whitehall];
 
 // Normalise authoring slips (a `later` written inside fx) and catch duplicate ids or
 // consequences that point at scenarios that don't exist.
@@ -47,4 +49,5 @@ export const LIBRARY_STATS = {
   storylines: STORYLINES.length,
   connectedGroups: STORYLINE_GROUPS.length,
   withConsequences: ALL.filter(e => e.opts.some(op => op.later?.length)).length,
+  tone: ALL.filter(e => !e.dyn && !e.campaign).reduce((a, e) => (a[e.tone || 'untagged'] = (a[e.tone || 'untagged'] || 0) + 1, a), {}),
 };

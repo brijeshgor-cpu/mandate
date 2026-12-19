@@ -8,8 +8,9 @@ import { econTick, serviceTick, refreshFinances, projectBudget, LIMITS, BUDGET_K
 import { cabinetTick, dismiss, appoint, refillBench, minister, makePerson, reshuffleCost } from './cabinet.js';
 import { indicatorTick, oppositionTick, votingIntention, seatsFrom, commonsVote, manifestoScore, manifestoDefs, factionReact, majority } from './politics.js';
 import { initSurvival, survivalTick, threat, raise, turning, spendPC, gainPC, contestChance, cabinetConfidence, obituary, REASON_TEXT, STATUS, CRISIS_AREAS, STAGES } from './survival.js';
-import { LIB, processPending, pickRandomEvent, renderEvent, resolveEvent, applyFx } from './events.js';
+import { LIB, processPending, pickRandomEvent, renderEvent, resolveEvent, applyFx, whoPick } from './events.js';
 import { makeNews, roundupNews } from './news.js';
+import { satireTick } from './wit.js';
 import { snap, legacyParts, legacyTitle, assessment } from './legacy.js';
 import { LIBRARY } from '../data/scenarios/index.js';
 
@@ -29,7 +30,7 @@ export function newCareer(opts) {
   if (s.mode === 'daily') {
     s.daily = { key: opts.dailyKey, turns: DAILY.turns };
     const r = new Rng('daily-seq-' + opts.dailyKey);
-    const pool = LIBRARY.filter(e => !e.chain && !e.dyn && !e.campaign && !e.cond);
+    const pool = LIBRARY.filter(e => !e.chain && !e.dyn && !e.campaign && !e.cond && !e.who);
     s.daily.seq = r.shuffle(pool).slice(0, DAILY.turns).map(e => e.id);
   }
   return s;
@@ -73,7 +74,7 @@ export function beginMonth(s) {
     let ev = null;
     if (s.mode === 'daily' && s.daily.seq[s.turn]) ev = LIB[s.daily.seq[s.turn]];
     else ev = pickRandomEvent(s, r, D, seen);
-    if (ev) s.queue.push({ id: ev.id, ctx: { region: r.pick(REGIONS) } });
+    if (ev) { const ctx = { region: r.pick(REGIONS) }; if (ev.who) ctx.m = whoPick(s, ev, r); s.queue.push({ id: ev.id, ctx }); }
   }
   s.queue.forEach(q => { if (!q.ctx.region) q.ctx.region = r.pick(REGIONS); });
   s.phase = isBudgetMonth(s) ? 'budget' : s.queue.length ? 'brief' : 'quiet';
@@ -120,6 +121,7 @@ export function endMonth(s) {
   // Record why indicators moved this month (drift towards conditions).
   for (const k of IND_KEYS) note(s, k, s.ind[k] - s.diag.monthStart.ind[k] - s.log.filter(l => l.t === s.turn && l.k === k).reduce((a, l) => a + l.d, 0), 'Monthly drift towards underlying conditions');
   roundupNews(s, r, news, prevVi);
+  satireTick(s, news, prevVi);
   s.history.push({ t: s.turn, ind: Object.fromEntries(IND_KEYS.map(k => [k, Math.round(s.ind[k])])), svc: Object.fromEntries(SVC_KEYS.map(k => [k, Math.round(s.svc[k])])), g: round1(s.econ.growth), i: round1(s.econ.inflation), u: round1(s.econ.unemployment), d: Math.round(s.econ.debtRatio), def: round1(s.econ.deficitPct), vg: round1(s.vi.gov), vo: round1(s.vi.opp), cred: Math.round(s.cred), res: round1(s.econ.reserves) });
   s.turn++; s.termTurn++;
   s.developments = s.developments.filter(d => s.turn - d.t <= 3);
@@ -143,7 +145,7 @@ function doAct(s, act, ctx, result, o = {}) {
   const resignMin = (q, why) => {
     if (!q?.role) return '';
     const role = q.role, rep = replace(role);
-    dismiss(s, role, rep.id, r); q.grudge = true; s.parl.grudges = (s.parl.grudges || 0);
+    dismiss(s, role, rep.id, r); s.sackedCount--; q.grudge = true; s.parl.grudges = (s.parl.grudges || 0); // a resignation, not a sacking
     V?.resigns.push(s.turn);
     if (q.comp >= 70) { s.cred = clamp(s.cred - 2); s.ind.approval = clamp(s.ind.approval - 1); }
     news(`${q.name} resigns as ${ROLES[role].label}${why ? ' ' + why : ''}`, 'party', -0.7);

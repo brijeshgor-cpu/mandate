@@ -2,7 +2,7 @@
 
 # MANDATE
 
-*Power is temporary. Your decisions aren't.*
+*A political survival comedy. Running a country is easy. Keeping your job is harder.*
 
 A political strategy game in plain HTML, CSS and JavaScript. You lead a fictional country through monthly briefings,
 budgets, reshuffles, crises and elections. Every country, party, politician and publication is invented.

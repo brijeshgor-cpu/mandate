@@ -4,9 +4,11 @@
 import { OUTLETS } from '../data/world.js';
 
 export function makeNews(s, r) {
-  return (h, kind = 'gov', tone = 0, src = null) => {
+  return (h, kind = 'gov', tone = 0, src = null, oid = null) => {
     let outlet;
-    if (kind === 'satire') outlet = OUTLETS.find(o => o.id === 'lantern');
+    if (oid) outlet = OUTLETS.find(o => o.id === oid);
+    if (outlet) {}
+    else if (kind === 'satire') outlet = OUTLETS.find(o => o.id === 'lantern');
     else {
       const lean = s.party.lean / 2; // -1..1
       const cands = OUTLETS.filter(o => o.kind !== 'satire').map(o => {
