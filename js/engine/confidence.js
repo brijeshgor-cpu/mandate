@@ -19,7 +19,7 @@ export const START = 69;
 const clamp = (v, a = 1, b = 99) => Math.max(a, Math.min(b, v));
 
 // How much a leadership plot weighs on the cabinet at each stage (the last stages are the dangerous ones).
-const PLOT = [0, 2, 5, 9, 27, 43];
+const PLOT = [0, 3, 7, 12, 20, 30]; // smoothed in 3.1.1: one stage costs 6–12 points, not 21
 // How dangerous the most ambitious colleague is (0–6), as the survival engine weighs it.
 function rivalThreat(s) {
   const rv = strongestRival(s); if (!rv) return 0;

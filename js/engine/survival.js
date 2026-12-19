@@ -280,7 +280,7 @@ function plotTick(s, r, D, news, th) {
   if (V.lameDuck || s.phase === 'preelection' || s.phase === 'campaign') return;
   if (V.plot && !s.people[V.plot.pid]) V.plot = null;
   const feudOn = V.feud > 0 && (!V.plot || V.plot.pid === V.feudPid) && s.people[V.feudPid];
-  if (s.turn < (feudOn ? 1 : D.settle ?? 3) || (s.term > 1 && s.termTurn < 3) || s.turn - (s.lastChallenge ?? -99) <= 4) return;
+  if (s.turn < (feudOn ? D.feudGrace ?? 1 : D.settle ?? 3) || (s.term > 1 && s.termTurn < 3) || s.turn - (s.lastChallenge ?? -99) <= 4) return;
   const pS = T.pS - (feudOn ? V.feud : 0);
   if (!V.plot) {
     if (sc >= pS && r.chance(((sc - pS) / (100 - pS)) * T.plotStart * D.chal)) {

@@ -606,3 +606,4 @@ body.house { overflow: hidden; overscroll-behavior: none; }
 .memo .opt.sel .l { text-decoration: underline; text-decoration-color: rgba(158,47,40,.45); text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
 .memo .confirm .xs { font-family: var(--serif); font-style: italic; font-size: 14.5px; color: var(--ink-3); text-align: center; }
 .btn.stamp { background: var(--accent); color: var(--accent-ink); font-family: var(--sans); letter-spacing: .02em; border-radius: 10px; }
+.imp .ik { display: block; font-size: 11.5px; color: var(--ink-3); font-weight: 500; margin-top: 1px; }

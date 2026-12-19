@@ -271,3 +271,20 @@ now uses `rival 0.92, feud 62` (was 0.72 and 55). 4,000 careers each:
 | target | 82 | 78 | 75 | 70 | | | |
 
 `test/simulate.mjs`: no flags.
+
+## A fairer start (3.1.1)
+
+Owner feedback: a −21 Cabinet drop and an advancing plot in month two. Cause: the leadership rival is seeded at plot
+stage 3 in 92% of careers and could advance from the first month, and the Cabinet meter weighed stage 4 at 27 against
+9 for stage 3. Changes: `feudGrace: 2` (the feud plot can't advance before turn 2), `feud 75` (was 62) to keep the
+curve, and `PLOT = [0, 3, 7, 12, 20, 30]` (was `[0, 2, 5, 9, 27, 43]`; display only, the engine is unchanged).
+A full three-month grace can't meet the six-month target (89–99% survive six months), because almost every early
+exit comes from this rival.
+
+| Set (4,000) | 6 m | 1 y | 18 m | 2 y | 5 y | 10 y |
+|---|---|---|---|---|---|---|
+| dev | 85.1 | 77.5 | 75.4 | 71.2 | 34.9 | 4.9 |
+| val | 85.1 | 76.8 | 74.2 | 70.2 | 34.7 | 5.8 |
+
+Player-facing (dev, 1,500): careers with a 15+ point Cabinet drop in the first six months 90% → 6%; median worst
+monthly drop −22 → −12; plot drift by month two 71% → 0% (by month three 87% → 71%).

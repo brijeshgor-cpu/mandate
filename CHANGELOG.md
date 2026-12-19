@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.1.1: a fairer start (2026-12-19)
+- **A two-month honeymoon:** the rival you beat for the leadership can't move their plot on in your first two months.
+  Before, 71% of careers saw it advance by month two.
+- **No more 21-point cliffs:** each stage of a plot now costs the Cabinet meter 6–12 points instead of up to 21. The
+  share of careers with a 15+ point Cabinet drop in the first six months falls from 90% to 6%.
+- The meter page marks each change as *Your decision* or *During the month, not your decision*.
+- Fix: the meter chart showed the first month twice.
+- Survival curve kept (Standard: feud 75, 2-month grace): about 85% survive six months, 77% a year, 75% eighteen
+  months and 70% two years.
+
 ## 3.1.0: official papers (2026-12-19)
 - **No hints:** options no longer show which meters they move, or flags such as *Needs a vote*. You find out on the
   outcome card.

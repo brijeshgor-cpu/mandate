@@ -15,7 +15,7 @@ import { randomIdentity, bust, LOOKS, CVS, partyFor } from './identity.js';
 import { fill } from '../engine/events.js';
 import { METERS, meters, moodWord, meterRead, extremes, ENDING_METER, tone as mtone } from '../engine/confidence.js';
 
-const VERSION = '3.1.0';
+const VERSION = '3.1.1';
 const app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const initials = n => esc(String(n).split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase());
@@ -254,13 +254,13 @@ function meterGrid() {
 }
 function meterSheet(k) {
   const x = METERS.find(m => m.k === k), v = meters(S)[k];
-  const H = S.conf?.hist || [], log = [...(S.conf?.log[k] || [])].reverse().slice(0, 12);
+  const H0 = S.conf?.hist || [], H = H0.filter((h, i) => H0[i + 1]?.t !== h.t), log = [...(S.conf?.log[k] || [])].reverse().slice(0, 12);
   return `<div class="msheet"><div class="row between"><div><span class="label">${esc(x.label)}</span><h2 style="margin:2px 0 0">${esc(moodWord(v))}</h2></div><b class="mbig ${mtone(v)}">${Math.round(v)}%</b></div>
     <div class="bar ${mtone(v)}" style="margin:10px 0"><i style="width:${v}%"></i></div>
     <p class="mread">${esc(meterRead(k, v))}</p>
     ${H.length > 2 ? lineChart([{ label: x.label, color: MCOL[k], values: H.map(h => h[k]) }], { min: 0, max: 100, ticks: [0, 50, 100], h: 140, xLabel: i => monthShort(H[i]?.t ?? 0) }) : ''}
     <h3 style="margin-top:14px">Recent impact</h3>
-    ${log.length ? `<div class="impacts">${log.map(l => `<div class="imp"><span class="chip ${l.d > 0 ? 'good' : 'bad'}">${l.d > 0 ? '▲ +' : '▼ '}${l.d}</span><span class="ih">${esc(l.h)}</span><span class="xs">${esc(monthShort(l.t))}</span></div>`).join('')}</div>` : '<p class="muted">Nothing has moved this yet. Your decisions will show here.</p>'}
+    ${log.length ? `<div class="impacts">${log.map(l => `<div class="imp"><span class="chip ${l.d > 0 ? 'good' : 'bad'}">${l.d > 0 ? '▲ +' : '▼ '}${l.d}</span><span class="ih">${esc(l.h)}${l.kind === 'month' ? '<small class="ik">During the month, not your decision</small>' : '<small class="ik">Your decision</small>'}</span><span class="xs">${esc(monthShort(l.t))}</span></div>`).join('')}</div>` : '<p class="muted">Nothing has moved this yet. Your decisions will show here.</p>'}
     <button class="btn ghost" style="margin-top:12px" data-a="closesheet">Close</button></div>`;
 }
 
