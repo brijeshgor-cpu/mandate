@@ -15,14 +15,16 @@ function motion(i, o) {
   const calm = MOOD >= 3, tense = MOOD === 1 || MOOD === 2, wild = MOOD === 0;
   let body = '', head = '', arm = '';
   if (wild) body = at('translate', `0 0;0 -${(1.4 + (i % 3) * .5).toFixed(1)};0 0`, .55 + (i % 4) * .12, i);
-  else if (o.walk) body = at('translate', `0 0;${o.walk} 0;${o.walk} 0;0 0;0 0`, 11 + (i % 3) * 2, i);
-  else body = at('rotate', `0 0 0;${calm ? 1.6 : 1} 0 0;0 0 0;-${calm ? 1.6 : 1} 0 0;0 0 0`, calm ? 5 + (i % 4) : 3 + (i % 3) * .6, i);
-  if (!o.seated || i % 2) head = at('rotate', `0 0 -33;${tense ? 7 : 4} 0 -33;0 0 -33;${tense ? -3 : -2} 0 -33;0 0 -33`, tense ? 1.3 + (i % 3) * .3 : 3.5 + (i % 3), i + 1);
-  if (o.arm === 'cup') arm = at('rotate', '0 4.5 -27;0 4.5 -27;-34 4.5 -27;-34 4.5 -27;0 4.5 -27', 5 + (i % 3), i);
-  else if (o.arm === 'pad') arm = at('rotate', '0 4.5 -27;-6 4.5 -27;0 4.5 -27;-4 4.5 -27;0 4.5 -27', 1.1 + (i % 3) * .2, i);
-  else if (o.arm === 'paper') arm = at('rotate', '0 4.5 -27;-10 4.5 -27;0 4.5 -27', 2.4, i);
-  else if (o.arm === 'up') arm = at('rotate', '0 4.5 -28;14 4.5 -28;-6 4.5 -28;0 4.5 -28', .7 + (i % 3) * .15, i);
-  else if (o.arm === 'point') arm = at('rotate', '0 4.5 -28;-9 4.5 -28;0 4.5 -28', 1 + (i % 2) * .3, i);
+  if (o.stride) body = at('translate', '0 0;0 -1.8;0 0', .5, i);
+  else if (wild) body = at('translate', `0 0;0 -${(2.4 + (i % 3) * .8).toFixed(1)};0 0`, .5 + (i % 4) * .1, i);
+  else if (o.walk) body = at('translate', `0 0;${o.walk} 0;${o.walk} 0;0 0;0 0`, 7 + (i % 3) * 1.5, i);
+  else body = at('rotate', `0 0 0;${calm ? 3.2 : 2.2} 0 0;0 0 0;-${calm ? 3.2 : 2.2} 0 0;0 0 0`, calm ? 3.6 + (i % 4) * .6 : 2.4 + (i % 3) * .5, i);
+  if (!o.seated || i % 2) head = at('rotate', `0 0 -33;${tense ? 12 : 8} 0 -33;0 0 -33;${tense ? -6 : -5} 0 -33;0 0 -33`, tense ? 1.1 + (i % 3) * .25 : 2.6 + (i % 3) * .7, i + 1);
+  if (o.arm === 'cup') arm = at('rotate', '0 4.5 -27;0 4.5 -27;-44 4.5 -27;-44 4.5 -27;0 4.5 -27', 3.6 + (i % 3), i);
+  else if (o.arm === 'pad') arm = at('rotate', '0 4.5 -27;-12 4.5 -27;0 4.5 -27;-8 4.5 -27;0 4.5 -27', .9 + (i % 3) * .2, i);
+  else if (o.arm === 'paper') arm = at('rotate', '0 4.5 -27;-22 4.5 -27;0 4.5 -27', 1.8, i);
+  else if (o.arm === 'up') arm = at('rotate', '0 4.5 -28;22 4.5 -28;-10 4.5 -28;0 4.5 -28', .65 + (i % 3) * .15, i);
+  else if (o.arm === 'point') arm = at('rotate', '0 4.5 -28;-16 4.5 -28;0 4.5 -28', .9 + (i % 2) * .3, i);
   return [body, head, arm];
 }
 
@@ -44,6 +46,8 @@ function fig(x, b, k = 1, o = {}) {
   if (o.arm === 'paper') g += arm('M4.5 -27 L8 -20 L4 -17') + '<rect x="2" y="-25" width="8" height="10" rx=".6" fill="#F1E6CC" stroke="none" opacity=".85" transform="rotate(-8 6 -20)"/>';
   if (o.arm === 'pad') g += arm('M4.5 -27 L7 -20 L2 -18') + '<rect x="0" y="-24" width="6" height="7.5" rx=".6" fill="#F1E6CC" stroke="none" opacity=".75"/>';
   if (o.arm === 'head') g += arm('M-4.5 -28 L-9.5 -36 L-4.5 -41.5');
+  if (o.arm === 'umb') g += arm('M4.5 -27 L4 -40') + '<path d="M4 -40 L4 -58" stroke-width="1.2"/><path d="M-12 -54 Q4 -70 20 -54 Q16 -57 12 -54 Q8 -57 4 -54 Q0 -57 -4 -54 Q-8 -57 -12 -54Z"/>';
+  if (o.arm === 'case') g += arm('M4.5 -27 L6 -15') + '<rect x="2" y="-15" width="10" height="7" rx="1"/>';
   return g + '</g></g></g>';
 }
 const lamp = (x = 60) => `<g class="lamp"><path d="M${x - 24} 36 L${x + 24} 36 L${x + 58} 144 L${x - 58} 144Z" fill="#FFF1C8" opacity=".10"/>
@@ -116,13 +120,44 @@ function crowd(b, colour) {
     const placard = (b <= 2 && i % [0, 0, 5][b] === 2) || (b === 1 && i % 2 === 0) || (b === 0 && i % 3 !== 1);
     const flag = (b === 4 && i % 3 === 1) || (b === 3 && i % 5 === 2);
     const fist = b === 0 && i % 3 === 1, cheer = b === 4 && i % 4 === 3;
-    let g = fig(x, base, k, { hair: i % 4, dress: i % 3 === 2, arm: fist || cheer ? 'up' : undefined, flip: i % 2 === 1 });
+    let g = fig(x, base, k, { hair: i % 4, dress: i % 3 === 2, arm: fist || cheer ? 'up' : undefined, flip: i % 2 === 1, walk: b > 0 && i % 3 === 0 ? (i % 2 ? -7 : 7) : 0 });
     if (placard) g += `<g class="bob" style="animation-delay:${(i % 4) * .35}s"><line x1="${x + 6 * k}" y1="${base - 26 * k}" x2="${x + 6 * k}" y2="${base - 60 * k}" stroke="#1E1710" stroke-width="1.6"/>
       <rect x="${x - 6 * k}" y="${base - 72 * k}" width="${24 * k}" height="${14 * k}" rx="1" fill="${b === 0 ? '#F3D9CF' : '#F1E6CC'}"/><path d="M${x - 3 * k} ${base - 67 * k} h${17 * k} M${x - 3 * k} ${base - 63 * k} h${12 * k}" stroke="${b === 0 ? '#A3362C' : '#6B5B45'}" stroke-width="1.3"/></g>`;
     if (flag) g += `<line x1="${x - 6 * k}" y1="${base - 24 * k}" x2="${x - 6 * k}" y2="${base - 62 * k}" stroke="#1E1710" stroke-width="1.3"/><path class="wave" d="M${x - 6 * k} ${base - 62 * k} q${7 * k} -3 ${14 * k} 0 v${9 * k} q${-7 * k} -3 ${-14 * k} 0Z" fill="${colour}"/>`;
     out.push(g);
   }
   return out.join('');
+}
+
+// Weather for one in-game month, seeded so it stays put while you play the month. Season from the month (0 = Jan).
+const SEASON = [0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 0];
+const WX = [ // winter, spring, summer, autumn
+  [['clear', 18], ['cloudy', 22], ['rain', 20], ['snow', 25], ['sleet', 10], ['fog', 5]],
+  [['clear', 32], ['cloudy', 26], ['rain', 30], ['fog', 5], ['sleet', 4], ['snow', 3]],
+  [['clear', 56], ['cloudy', 20], ['rain', 19], ['fog', 5]],
+  [['clear', 25], ['cloudy', 25], ['rain', 34], ['fog', 12], ['sleet', 4]],
+];
+export function weatherFor(key, month) {
+  let h = 2166136261; for (const ch of String(key)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  const rnd = () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
+  const list = WX[SEASON[month % 12]], tot = list.reduce((a, x) => a + x[1], 0);
+  let r = rnd() * tot, kind = list[0][0]; for (const [k, w] of list) { if ((r -= w) < 0) { kind = k; break; } }
+  const wind = kind !== 'fog' && rnd() < [0.4, 0.3, 0.18, 0.42][SEASON[month % 12]];
+  return { kind, wind };
+}
+// Time of day from the device's clock.
+export function timeOfDay(d = new Date()) { const h = d.getHours() + d.getMinutes() / 60; return h >= 5.5 && h < 7.5 ? 'dawn' : h >= 7.5 && h < 17.5 ? 'day' : h >= 17.5 && h < 20.5 ? 'dusk' : 'night'; }
+
+// Someone crossing in front of the building: a staffer with a briefcase, or an umbrella in bad weather.
+function passer(dir, dur, delay, kit, n) {
+  const from = dir > 0 ? -30 : 390, to = dir > 0 ? 390 : -30;
+  const mv = STILL ? '' : `<animateTransform attributeName="transform" type="translate" values="${from} 0;${to} 0" dur="${dur}s" begin="-${delay}s" repeatCount="indefinite"/>`;
+  return `<g transform="translate(${STILL ? 60 + n * 200 : from} 0)">${mv}${fig(0, 55, .62, { flip: dir < 0, stride: true, arm: kit, hair: n % 4, dress: n % 2 === 1 })}</g>`;
+}
+function birds() {
+  if (STILL) return '';
+  return [[0, 40, 22, 0], [1, 52, 26, 9], [2, 34, 30, 15]].map(([i, y, dur, dl]) => `<g class="bird"><animateTransform attributeName="transform" type="translate" values="-30 ${y};390 ${y - 14}" dur="${dur}s" begin="-${dl}s" repeatCount="indefinite"/>
+    ${[0, 1, 2].slice(0, 3 - (i % 2)).map(j => `<path transform="translate(${j * 11} ${j % 2 ? 4 : 0})" d="M0 0 q3 -3 6 0 q3 -3 6 0" fill="none" stroke="#2A2A3A" stroke-width="1.2"><animate attributeName="d" values="M0 0 q3 -3 6 0 q3 -3 6 0;M0 0 q3 2 6 0 q3 2 6 0;M0 0 q3 -3 6 0 q3 -3 6 0" dur="${.5 + j * .07}s" repeatCount="indefinite"/></path>`).join('')}</g>`).join('');
 }
 
 export function officeScene(o) {
@@ -133,21 +168,27 @@ export function officeScene(o) {
   const lbl = Object.fromEntries(METERS.map(x => [x.k, x.label]));
   const stars = [[22, 14], [58, 30], [96, 10], [130, 40], [232, 18], [268, 36], [300, 12], [338, 30], [158, 8], [204, 44]];
   const ang = (o.turn % 12) * 30;
-  return `<section class="scene${danger ? ' storm' : ''} p${pb}" style="--party:${esc(colour)}" aria-label="The Chancellery">
+  const wx = danger ? 'storm' : o.wx?.kind || 'clear', windy = danger || !!o.wx?.wind, tod = o.tod || 'dusk';
+  const wet = ['rain', 'sleet', 'snow', 'storm'].includes(wx);
+  const CL = '<path d="M-10 44 Q20 26 52 38 Q70 22 100 34 Q128 30 132 48 Q90 58 40 54 Q0 58 -10 44Z"/><path d="M200 30 Q232 12 262 26 Q290 16 318 30 Q352 30 370 44 Q320 56 272 48 Q226 54 200 30Z"/><path class="c2" d="M110 22 Q140 6 168 18 Q190 8 214 22 Q232 24 236 36 Q200 44 160 38 Q120 42 110 22Z"/><path class="c2" d="M-40 70 Q-10 56 20 64 Q44 54 70 66 Q86 70 84 80 Q40 86 0 80 Q-36 84 -40 70Z"/>';
+  return `<section class="scene${danger ? ' storm' : ''} p${pb} tod-${tod} wx-${wx}${windy ? ' windy' : ''}" style="--party:${esc(colour)}" aria-label="The Chancellery">
   <div class="sc-top">
     <svg viewBox="0 18 360 142" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       <defs><linearGradient id="scSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky1)"/><stop offset=".62" stop-color="var(--sky2)"/><stop offset="1" stop-color="var(--sky3)"/></linearGradient></defs>
       <rect width="360" height="160" fill="url(#scSky)"/>
       ${stars.map(([x, y], i) => `<circle class="star" style="animation-delay:${i * .4}s" cx="${x}" cy="${y}" r="${i % 3 ? .9 : 1.4}" fill="#FFF6DE"/>`).join('')}
       <g fill="var(--skyline)"><path d="M0 120 L0 98 L14 98 L14 90 L22 90 L22 98 L40 98 L40 104 L60 104 L60 92 Q70 78 80 92 L80 104 L100 104 L100 120Z"/><path d="M260 120 L260 100 L276 100 L276 86 L280 80 L284 86 L284 100 L300 100 L300 94 L318 94 L318 102 L340 102 L340 96 L360 96 L360 120Z"/></g>
-      <g class="clouds"><path d="M-10 44 Q20 26 52 38 Q70 22 100 34 Q128 30 132 48 Q90 58 40 54 Q0 58 -10 44Z"/><path d="M200 30 Q232 12 262 26 Q290 16 318 30 Q352 30 370 44 Q320 56 272 48 Q226 54 200 30Z"/></g>
-      <g class="rain">${Array.from({ length: 22 }, (_, i) => `<line x1="${i * 17 + 6}" y1="${(i * 23) % 60}" x2="${i * 17 + 1}" y2="${(i * 23) % 60 + 12}"/>`).join('')}</g>
+      <g class="sun"><circle cx="292" cy="46" r="22" fill="#FFE9A8" opacity=".25"/><circle cx="292" cy="46" r="11" fill="#FFF1C2"/></g>
+      <g class="moon"><circle cx="292" cy="42" r="16" fill="#F6EFD8" opacity=".08"/><path d="M296 32 A10 10 0 1 0 299 51 A8 8 0 1 1 296 32Z" fill="#F3EBD2"/></g>
+      <g class="clouds"><g class="drift">${CL}<g transform="translate(360 0)">${CL}</g></g></g>
+      ${tod !== 'night' && !wet && wx !== 'fog' ? `<g class="birds">${birds()}</g>` : ''}
       <line x1="180" y1="24" x2="180" y2="64" stroke="#3B3224" stroke-width="1.6"/><circle cx="180" cy="23" r="1.8" fill="#C9AE73"/>
       <path class="wave" d="M181 26 q9 -4 18 0 t18 0 v15 q-9 -4 -18 0 t-18 0Z" fill="var(--party)"/>
       <rect x="18" y="118" width="324" height="42" class="stone"/>
       <rect x="8" y="111" width="344" height="8" class="stone-dk"/>
       <path d="M22 111 L180 62 L338 111Z" class="stone"/><path d="M46 107 L180 70 L314 107Z" class="stone-in"/>
       <path d="M14 111 q0 -12 8 -14 q8 2 8 14Z M330 111 q0 -12 8 -14 q8 2 8 14Z" class="stone-dk"/>
+      <path class="snowcap" d="M20 112 L180 61 L340 112 M8 111.5 L352 111.5" fill="none" stroke="#F6F8FA" stroke-width="3.2" stroke-linecap="round"/>
       <circle cx="180" cy="94" r="11.5" fill="#F4EBD8" stroke="#8C7B5E" stroke-width="1.6"/>
       <line x1="180" y1="94" x2="180" y2="86.5" stroke="#2A2016" stroke-width="1.4" stroke-linecap="round" transform="rotate(${ang} 180 94)"/>
       <line x1="180" y1="94" x2="185" y2="94" stroke="#2A2016" stroke-width="1.6" stroke-linecap="round" transform="rotate(${(o.turn * 7) % 360} 180 94)"/>
@@ -172,11 +213,13 @@ export function officeScene(o) {
         <line x1="180" y1="10" x2="180" y2="50" stroke="var(--door)" stroke-width="2"/><rect x="138" y="4" width="8" height="46" class="stone"/><rect x="214" y="4" width="8" height="46" class="stone"/></g>
       <rect y="55" width="360" height="97" fill="var(--cobble)"/><g stroke="var(--cobble-ln)" stroke-width=".8">${Array.from({ length: 9 }, (_, i) => `<line x1="0" y1="${62 + i * 10}" x2="360" y2="${62 + i * 10}"/>`).join('')}</g>
       <g stroke="#1E1710" stroke-width="1.4">${Array.from({ length: 45 }, (_, i) => `<line x1="${4 + i * 8}" y1="58" x2="${4 + i * 8}" y2="82"/>`).join('')}<line x1="0" y1="63" x2="360" y2="63"/><line x1="0" y1="80" x2="360" y2="80"/></g>
-      ${[16, 344].map(x => `<g><rect x="${x - 1.5}" y="40" width="3" height="110" fill="#1E1710"/><path d="M${x - 7} 40 L${x + 7} 40 L${x + 4} 30 L${x - 4} 30Z" fill="#1E1710"/><circle cx="${x}" cy="36" r="4" fill="#FFE2A0"/><circle cx="${x}" cy="36" r="14" fill="#FFE2A0" opacity=".18"/></g>`).join('')}
+      ${[16, 344].map(x => `<g><rect x="${x - 1.5}" y="40" width="3" height="110" fill="#1E1710"/><path d="M${x - 7} 40 L${x + 7} 40 L${x + 4} 30 L${x - 4} 30Z" fill="#1E1710"/><circle class="bulb" cx="${x}" cy="36" r="4" fill="#FFE2A0"/><circle class="glow" cx="${x}" cy="36" r="14" fill="#FFE2A0" opacity=".18"/></g>`).join('')}
+      <g class="sil">${(MOOD = 3, passer(1, 24, 3, wet ? 'umb' : 'case', 1) + passer(-1, 31, 17, wet ? 'umb' : undefined, 2))}</g>
       <g class="sil">${(MOOD = pb, crowd(pb, colour))}</g>
     </svg>
     <span class="sq-plaque"><b>${esc(lbl.public)}</b><span class="${mtone(v('public'))}">${Math.round(v('public'))}%${d('public') ? ` <i>${d('public') > 0 ? '▲' : '▼'}${Math.abs(d('public'))}</i>` : ''}</span><small>${esc(moodWord(v('public')))}</small></span>
   </button>
+  <div class="wx" aria-hidden="true"><i class="l1"></i><i class="l2"></i></div>
   ${banner ? `<button class="sc-banner${banner.pending ? ' pending' : ''}" data-a="tobrief"><span class="seal" aria-hidden="true">${esc((o.party || 'M').trim()[0] || 'M')}</span><span class="bt"><small>${esc(banner.kicker)}</small><b>${esc(banner.title)}</b></span><span class="chev" aria-hidden="true">›</span></button>` : ''}
 </section>`;
 }

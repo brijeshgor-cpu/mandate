@@ -10,12 +10,12 @@ import { spark, lineChart, hemicycle, ring } from './charts.js';
 import * as store from './store.js';
 import { statusQuip, comicSummary, shareText } from '../engine/wit.js';
 import { personaOf } from '../data/personas.js';
-import { officeScene } from './scene.js';
+import { officeScene, weatherFor, timeOfDay } from './scene.js';
 import { randomIdentity, bust, LOOKS, CVS, partyFor } from './identity.js';
 import { fill } from '../engine/events.js';
 import { METERS, meters, moodWord, meterRead, extremes, ENDING_METER, tone as mtone } from '../engine/confidence.js';
 
-const VERSION = '3.1.3';
+const VERSION = '3.2.0';
 const app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const initials = n => esc(String(n).split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase());
@@ -272,6 +272,10 @@ function meterSheet(k) {
     <button class="btn ghost" style="margin-top:12px" data-a="closesheet">Close</button></div>`;
 }
 
+// ?tod=day|dawn|dusk|night, ?wx=clear|cloudy|rain|snow|sleet|fog and ?wind=1 preview the sky (testing and screenshots).
+const skyOverride = k => new URLSearchParams(location.search).get(k);
+// The sky follows the clock: check every few minutes and swap the time-of-day class without redrawing.
+setInterval(() => { const sc = document.querySelector('.scene'); if (!sc || skyOverride('tod')) return; const t = timeOfDay(); if (!sc.classList.contains('tod-' + t)) { sc.className = sc.className.replace(/tod-\w+/, 'tod-' + t); } }, 120000);
 function sceneHTML() {
   const m = meters(S), H = S.conf?.hist || [], prev = H.length > 1 ? H[H.length - 2] : null;
   const deltas = Object.fromEntries(METERS.map(x => [x.k, prev ? Math.round(m[x.k] - prev[x.k]) : 0]));
@@ -287,7 +291,9 @@ function sceneHTML() {
   if (banner) banner.pending = true;
   return officeScene({ m, deltas, danger, dangerText: danger ? t.why[0] : '', turn: S.turn,
     tenure: S.turn ? `${tenureLong(S.turn)} in office` : 'First month', capital: S.country.capital,
-    colour: S.party.colour, party: S.party.name, pm: S.pm.name, banner, still: matchMedia('(prefers-reduced-motion: reduce)').matches });
+    colour: S.party.colour, party: S.party.name, pm: S.pm.name, banner, still: matchMedia('(prefers-reduced-motion: reduce)').matches,
+    wx: skyOverride('wx') ? { kind: skyOverride('wx'), wind: !!skyOverride('wind') } : weatherFor(`${S.id}:${S.turn}`, (S.startMonth + S.turn) % 12),
+    tod: skyOverride('tod') || timeOfDay() });
 }
 
 function mainCard() {
@@ -620,7 +626,7 @@ app.addEventListener('click', async ev => {
     case 'shuffle': { const daily = u.mode === 'daily'; Object.assign(u, randomIdentity(daily ? { ideology: 'centrist' } : {}));
       if (!daily) u.seed = rand32(); if (u.mode === 'crisis') u.crisis = G.CRISES[Math.floor(Math.random() * G.CRISES.length)].id; autoPicks(); renderSetup(); break; }
     case 'custom': u.step = 1; renderSetup(); scrollTo(0, 0); break;
-    case 'takeoffice': { if (u.step === 1) { u.name = document.getElementById('f-name')?.value ?? u.name; u.party = document.getElementById('f-party')?.value ?? u.party; } const s = previewState(); G.startTerm(s, []); ui.setup = null; persist(); openCareer(s); break; }
+    case 'takeoffice': { if (u.step === 1) { u.name = document.getElementById('f-name')?.value ?? u.name; u.party = document.getElementById('f-party')?.value ?? u.party; } const s = previewState(); G.startTerm(s, []); ui.setup = null; openCareer(s); persist(); break; }
     case 'sback': u.step--; renderSetup(); break;
     case 'nav': ui.sheet = null; render(); break;
     case 'selopt': { ui.sel = +v; render(); document.querySelector('.confirm')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); break; }

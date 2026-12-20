@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.2.0: weather and time of day (2026-12-20)
+- **The sky follows your clock:** dawn, daylight with the sun, dusk, and night with the moon and stars. It updates
+  while you play.
+- **Weather changes each month, by season:** sun, cloud, rain, sleet, snow (it settles on the roof, the sills and the
+  square), fog and wind (faster clouds, a snapping flag, blown leaves). Storms still mean your position is in danger,
+  now with lightning.
+- **More life outside:** clouds drift, birds cross the sky, staff walk past the door (under umbrellas when it's wet)
+  and the street lamps switch on at dusk.
+- **People move more:** bigger sways, nods and gestures in every room, quicker walkers, and more of the crowd shuffling.
+- Fix: a new career is saved as soon as you take office (before, only after the first month).
+
 ## 3.1.3 (2026-12-20)
 - The Chancellery fills the screen: it takes the full width and its windows grow or shrink in height so the
   building ends at the bottom of the screen. Only very short screens still shrink the whole scene.
