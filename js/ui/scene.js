@@ -229,8 +229,10 @@ export function officeScene(o) {
 // The same people as in the window, drawn large in their own room: wall, panelling, a side window showing
 // the real sky, and decor of the room's own. The Public is the square, seen from the pavement.
 const SKY = { night: ['#0A1024', '#1E2747'], dawn: ['#4A4F7E', '#E7A98C'], day: ['#6FA8DD', '#CFE4F5'], dusk: ['#262B52', '#D4936A'] };
-const WALL = { cabinet: '#22362C', backbench: '#3E2226', media: '#1F2A40' };
+const WALL = { cabinet: '#22362C', backbench: '#3E2226', media: '#1F2A40', study: '#2E2A3E' };
 const DECOR = {
+  study: `<rect x="40" y="48" width="22" height="16" rx="1" fill="#3A2A1B"/><rect x="42" y="50" width="18" height="12" fill="#C9B88E" opacity=".75"/>
+    <path d="M44 58 Q47 52 51 55 Q54 51 58 54 L58 60 L44 60Z" fill="#7E9A6A" opacity=".8"/><path d="M45 53 Q50 56 57 52" fill="none" stroke="#5E7FA0" stroke-width=".7"/>`,
   cabinet: `<rect x="44" y="46" width="32" height="24" rx="1" fill="#3A2A1B"/><rect x="47" y="49" width="26" height="18" fill="#6E5A3A" opacity=".55"/>
     <path d="M47 67 L54 57 L59 62 L64 54 L73 67Z" fill="#3B4A36" opacity=".8"/>
     <g fill="#C9AE73" opacity=".7"><circle cx="98" cy="58" r="7" fill="none" stroke="#C9AE73" stroke-width="1.2"/><line x1="98" y1="58" x2="98" y2="53.5" stroke="#C9AE73" stroke-width="1"/><line x1="98" y1="58" x2="101" y2="59" stroke="#C9AE73" stroke-width="1"/></g>`,
@@ -239,7 +241,8 @@ const DECOR = {
   media: `<rect x="30" y="50" width="48" height="22" rx="1.5" fill="#141B2C"/><g fill="#E7D9B8" opacity=".9" font-family="Georgia, serif" font-size="5.6" letter-spacing=".7" text-anchor="middle"><text x="54" y="59">THE</text><text x="54" y="67">BRIEFING ROOM</text></g>
     <rect x="32" y="52" width="44" height="1" fill="#C9AE73" opacity=".7"/><rect x="32" y="69" width="44" height="1" fill="#C9AE73" opacity=".7"/>`,
 };
-function sideWindow(tod) {
+function sideWindow(tod, x0 = 0) {
+  if (x0) return `<g transform="translate(${x0} 0)">${sideWindow(tod).replace(/<path d="M-2 34[^>]*>|<path d="M-2 34 L10 34 Q8 70 13 102"[^>]*>/g, '')}</g>`;
   const [a, c] = SKY[tod] || SKY.dusk;
   const stars = tod === 'night' ? [[6, 46], [14, 52], [10, 64], [18, 70], [5, 80]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".6" fill="#FFF6DE"/>`).join('') : '';
   return `<defs><linearGradient id="rmSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${c}"/></linearGradient></defs>
@@ -274,11 +277,11 @@ export function roomStage(k, v, o = {}) {
       <rect x="-60" y="0" width="240" height="160" fill="${WALL[k]}" opacity=".62"/>
       <g opacity=".07" fill="#000">${Array.from({ length: 30 }, (_, i) => `<rect x="${-60 + i * 8}" y="0" width="4" height="100"/>`).join('')}</g>
       <rect x="-60" y="14" width="240" height="3" fill="#000" opacity=".25"/>
-      ${sideWindow(o.tod)}${DECOR[k]}
+      ${sideWindow(o.tod, k === 'study' ? 86 : 0)}${DECOR[k]}
       <rect x="-60" y="100" width="240" height="2" fill="#C9AE73" opacity=".35"/>
       <g fill="#000" opacity=".22"><rect x="-60" y="102" width="240" height="30"/></g>
       <g fill="none" stroke="#000" stroke-opacity=".25" stroke-width=".8">${Array.from({ length: 10 }, (_, i) => `<rect x="${-58 + i * 24}" y="106" width="20" height="22" rx="1"/>`).join('')}</g>
       <rect x="-60" y="132" width="240" height="30" fill="#2A1C12"/><g stroke="#1A110B" stroke-width=".6">${Array.from({ length: 16 }, (_, i) => `<line x1="${-60 + i * 16}" y1="132" x2="${-50 + i * 16}" y2="162"/>`).join('')}</g>
-      <g class="sil">${ROOMS[k](b)}</g>
+      <g class="sil">${ROOMS[k](b, o.danger)}</g>
     </svg></div>`;
 }

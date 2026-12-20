@@ -719,10 +719,10 @@ html:has(body.house), body.house { background: var(--house-ground, #D8CDB6) line
 @media (prefers-reduced-motion: reduce) { .scene .wx .l3 { animation: none !important; } }
 
 /* ---------- 3.4: a room, full size, with its numbers below ---------- */
-.sheet-bg:has(.sheet-meter) { align-items: stretch; }
-.sheet.sheet-meter { width: min(640px, 100%); height: 100dvh; max-height: 100dvh; border-radius: 0; padding: 0; display: flex; flex-direction: column; overflow: hidden; background: #15110C; animation: roomin .32s ease-out; }
+.sheet-bg:has(.sheet-meter, .sheet-surv) { align-items: stretch; }
+.sheet.sheet-meter, .sheet.sheet-surv { width: min(640px, 100%); height: 100dvh; max-height: 100dvh; border-radius: 0; padding: 0; display: flex; flex-direction: column; overflow: hidden; background: #15110C; animation: roomin .32s ease-out; }
 @keyframes roomin { from { opacity: 0; transform: scale(1.04); } }
-.sheet-meter.stay { animation: none; }
+.sheet-meter.stay, .sheet-surv.stay { animation: none; }
 .rm-stage { position: relative; flex: none; height: min(54dvh, 105vw, 560px); overflow: hidden; }
 .rm-stage .stage { all: unset; position: absolute; inset: 0; display: block; overflow: hidden; border-radius: 0; box-shadow: none; background: var(--light, #3A2A1B); }
 .rm-stage .stage.scene { background: #6E6556; }
@@ -738,4 +738,21 @@ html:has(body.house), body.house { background: var(--house-ground, #D8CDB6) line
 .rm-x:focus-visible { outline: 3px solid var(--gold-2); outline-offset: 2px; }
 .rm-panel { position: relative; z-index: 4; flex: 1; min-height: 0; overflow: auto; margin-top: -20px; border-radius: 20px 20px 0 0; background: var(--surface);
   padding: 20px 20px calc(20px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 24px rgba(0,0,0,.35); }
-@media (prefers-reduced-motion: reduce) { .sheet.sheet-meter { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .sheet.sheet-meter, .sheet.sheet-surv { animation: none; } }
+
+/* ---------- 3.5: the PM's study ---------- */
+.pm-panel h3 { margin: 18px 0 8px; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); font-family: var(--sans); }
+.pm-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pm-tiles.three { grid-template-columns: repeat(3, 1fr); }
+.pm-tile { display: grid; align-content: start; gap: 2px; padding: 11px 13px 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); min-width: 0; }
+.pm-tile span { font: 700 10.5px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+.pm-tile b { font: 600 20px/1.2 var(--serif); color: var(--ink); overflow-wrap: anywhere; }
+.pm-tiles.three .pm-tile b { font-size: 24px; }
+.pm-tile small { font-size: 12.5px; color: var(--ink-2); }
+.pm-tile.good b { color: var(--good); } .pm-tile.warn b { color: var(--warn); } .pm-tile.bad b { color: var(--bad); }
+.pm-panel .quip { margin: 14px 0 4px; font-family: var(--serif); font-style: italic; color: var(--ink-2); }
+.pm-panel .why { margin: 0 0 12px; }
+.pm-acts { margin-top: 16px; gap: 10px; } .pm-acts .btn { flex: 1; justify-content: center; }
+.pm-panel.surv { border: 0; margin-bottom: 0; border-radius: 20px 20px 0 0; }
+.pm-panel .sms { margin-bottom: 8px; }
+.pm-tiles.three .pm-tile span { min-height: 2.5em; }

@@ -15,7 +15,7 @@ import { randomIdentity, bust, LOOKS, CVS, partyFor } from './identity.js';
 import { fill } from '../engine/events.js';
 import { METERS, meters, moodWord, meterRead, extremes, ENDING_METER, tone as mtone } from '../engine/confidence.js';
 
-const VERSION = '3.4.0';
+const VERSION = '3.5.0';
 const app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const initials = n => esc(String(n).split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase());
@@ -240,22 +240,44 @@ function survivalHeader() {
   const best = store.bestFor(S.difficulty, S.id), beat = best && S.turn > best.months;
   const why = t.why.length ? t.why.slice(0, 5) : ['The party is behind you and no rival is stirring'];
   const crises = V.crises.filter(c => c.stage >= 1).sort((a, b) => b.stage - a.stage);
-  const cc = G.cabinetConfidence(S);
   const m = (label, word, tone2, pct) => `<div class="sm"><span>${label}</span><b class="${tone2}">${word}</b>${pct !== undefined ? `<div class="bar ${tone2}"><i style="width:${Math.max(3, pct)}%"></i></div>` : ''}</div>`;
-  return `<div class="surv surv-in ${t.rank >= 3 ? t.tone : ""}" id="surv">
-    <div class="row between" style="align-items:flex-start"><div class="tio"><span class="label">Time in office</span><b>${S.turn ? tenureLong(S.turn) : 'First month'}</b><small>${best ? (beat ? '<span class="chip good">New personal best</span>' : `Personal best: ${tenureLong(best.months)}`) : 'Your first premiership'}${V.lameDuck ? ' · <span class="chip">Standing down</span>' : ''}</small></div><button class="btn ghost" data-a="closesheet" aria-label="Close">${icon('close')}</button></div>
+  const mv = meters(S), sorted = [...METERS].sort((a, b) => mv[a.k] - mv[b.k]), lo = sorted[0], hi = sorted[sorted.length - 1];
+  const H0 = S.conf?.hist || [], H = H0.filter((h, i) => H0[i + 1]?.t !== h.t);
+  const won = (S.termRecords || []).filter(x => x.result !== 'lost').length;
+  const tile = (k, v, sub = '', cls = '') => `<div class="pm-tile ${cls}"><span>${k}</span><b>${v}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
+  const avg = METERS.reduce((a, x) => a + mv[x.k], 0) / METERS.length;
+  return `<div class="rm-stage">${roomStage('study', t.rank >= 3 ? 20 : avg, { ...skyNow(), still: matchMedia('(prefers-reduced-motion: reduce)').matches, danger: t.rank >= 3 })}
+      <div class="rm-tag"><b>Your Study</b><span>${esc(t.level)}</span></div>
+      <button class="rm-x" data-a="closesheet" aria-label="Close">${icon('close')}</button></div>
+    <div class="rm-panel pm-panel surv" id="surv">
+      <div class="pm-tiles">
+        ${tile('Time in office', S.turn ? tenureLong(S.turn) : 'First month', V.lameDuck ? 'Standing down' : `Term ${S.term}`)}
+        ${tile('Personal best', best ? tenureLong(best.months) : 'None yet', beat ? 'New personal best' : best ? '' : 'Your first premiership', beat ? 'good' : '')}
+        ${tile('Most fragile', esc(lo.label), `${Math.round(mv[lo.k])}% · ${esc(moodWord(mv[lo.k]))}`, mtone(mv[lo.k]))}
+        ${tile('Strongest', esc(hi.label), `${Math.round(mv[hi.k])}% · ${esc(moodWord(mv[hi.k]))}`, mtone(mv[hi.k]))}
+      </div>
       <p class="quip">${esc(statusQuip(S, t))}</p>
       ${t.rank >= 3 && t.why[0] ? `<p class="danger">${esc(t.why[0])}</p>` : ''}
-    <div class="surv-body">
-      <ul class="why">${why.map(w => `<li>${esc(w)}</li>`).join('')}</ul>
+      <h3>What's keeping you up at night</h3>
+      <ul class="why">${(t.rank >= 3 && t.why[0] && why.length > 1 ? why.slice(1) : why).map(w => `<li>${esc(w)}</li>`).join('')}</ul>
       <div class="sms">
         ${m('Political capital', `${Math.round(V.pc)} · ${WORDS.pc(V.pc, D.pcMax)}`, V.pc >= D.pcMax * 0.3 ? 'good' : V.pc >= 8 ? 'warn' : 'bad', V.pc / D.pcMax * 100)}
         ${m('Fatigue', WORDS.fat(V.fatigue), V.fatigue < 22 ? 'good' : V.fatigue < 35 ? 'warn' : 'bad')}
       </div>
-      ${crises.length ? `<div class="crises">${crises.map(c => `<span class="chip ${c.stage >= 4 ? 'bad' : c.stage >= 2 ? 'warn' : ''}">${esc(G.CRISIS_AREAS[c.area].label)} · ${esc(G.STAGES[c.stage].toLowerCase())}</span>`).join('')}</div>` : ''}
       <p class="xs">Political capital pays for controversial votes, emergency measures and deals with rebels. It grows when you are popular and your party is united.</p>
-    </div>
-  </div>`;
+      ${crises.length ? `<h3>Crises</h3><div class="crises">${crises.map(c => `<span class="chip ${c.stage >= 4 ? 'bad' : c.stage >= 2 ? 'warn' : ''}">${esc(G.CRISIS_AREAS[c.area].label)} · ${esc(G.STAGES[c.stage].toLowerCase())}</span>`).join('')}</div>` : ''}
+      <h3>Battles survived</h3>
+      <div class="pm-tiles three">
+        ${tile('Leadership challenges', `${V.challengesWon || 0}`, `of ${S.challenges || 0} faced`)}
+        ${tile('Confidence votes', `${V.confWon || 0}`, 'won')}
+        ${tile('Elections', `${won}`, 'won')}
+      </div>
+      ${H.length > 2 ? `<h3>Confidence over time</h3>${lineChart(METERS.map(x => ({ label: x.label, color: MCOL[x.k], values: H.map(h => h[x.k]) })), { min: 0, max: 100, ticks: [0, 50, 100], h: 150, xLabel: i => monthShort(H[i]?.t ?? 0) })}` : ''}
+      <div class="row pm-acts">
+        <button class="btn" data-a="records">Career records</button>
+        ${S.mode === 'campaign' && !['campaign', 'preelection'].includes(S.phase) ? '<button class="btn danger" data-a="stepdown">Step down</button>' : ''}
+      </div>
+    </div>`;
 }
 
 // The four confidence meters. Tap one to see what moved it.

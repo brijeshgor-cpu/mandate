@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.5.0: the PM's study (2026-12-20)
+- **Tap your study window** (or the date pill) to step into your study, full screen, like the other rooms: your figure
+  at work (head in hands when you're in danger), with your status on the tag.
+- **Below it:** time in office, personal best, your most fragile and strongest relationships (meter and mood), what's
+  keeping you up at night, political capital and fatigue, crises, battles survived (leadership challenges, confidence
+  votes, elections), confidence over time for all four meters, and Career records and Step down buttons.
+
 ## 3.4.0: one briefing a month, the seasons, and inside the rooms (2026-12-20)
 - **One briefing a month.** If more urgent business arrives than fits, up to two items wait for next month's desk
   instead of being lost. Leadership challenges still come first. Survival is unchanged (4,000 careers on each seed set:
