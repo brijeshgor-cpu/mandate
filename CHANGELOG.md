@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.12.2: a move is a move (2026-12-20)
+- Fixed: "Move {minister} to a quieter job" in the gown-contract story said they became Minister for Coastal Affairs but
+  left them in their cabinet post, so later cards still called them, say, the Health Secretary. It now moves them out
+  of cabinet to that junior post and appoints a replacement. Later cards call them by the junior title, and cards
+  that need a cabinet minister no longer pick them. "Move them to a job they will hate" works the same way.
+- A minister's memory line now mentions being moved or sacked ahead of an ordinary disagreement.
+- Checked every option whose wording moves, demotes or sacks a minister: no others were out of step.
+
 ## 3.12.1: no recommendations (2026-12-20)
 - Briefings no longer show the minister's recommendation: the "Private Office note" and the "Minister's advice" tag on
   an option are gone. The memo still comes from the minister responsible, and ministers still have their own views and

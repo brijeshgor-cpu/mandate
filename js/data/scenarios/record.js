@@ -55,7 +55,7 @@ export default [
         out: '{mname} leaves with a promise and a better mood. Your diary secretary moves their next three meetings to the morning, when you are nicer.' }),
       o('Tell them disagreement comes with the job', { loyalty: -1 }, { tags: ['hardline'], act: 'reldown', risk: true,
         out: 'You tell {mname} that cabinet is a team and you are its captain. They say they had noticed. The list gets longer.' }),
-      o('Move them to a job they will hate', { loyalty: -2, approval: -1 }, { tags: ['hardline'], act: 'sack',
+      o('Move them to a job they will hate', { loyalty: -2, approval: -1 }, { tags: ['hardline'], act: 'demote', junior: 'Minister for Paperwork Reduction',
         out: '{mname} is moved on. They take the list with them.' }) ],
     { dyn: true, cd: 0, recur: true, cond: (s, ctx) => !!s.people[ctx?.m]?.role, tone: 'dilemma' }),
 

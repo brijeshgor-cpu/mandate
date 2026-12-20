@@ -305,7 +305,7 @@ ev('arc-gown-2', SC, 'health', (s, ctx) => by(ctx, ['The Christmas dinner', 'Gow
     o('Say lessons will be learned', { credibility: -2, approval: -1 }, { tags: ['spin'],
       out: 'You say lessons will be learned. A journalist asks which lessons. You say the important ones. The clip is played on a loop for a week.',
       later: [next('arc-gown-3', 0.75, [2, 4])] }),
-    o('Move {mname} to a quieter job', { pc: -1, loyalty: 1, credibility: -1 }, { tags: ['cautious'], act: 'reldown',
+    o('Move {mname} to a quieter job', { pc: -1, credibility: -1 }, { tags: ['cautious'], act: 'demote', junior: 'Minister for Coastal Affairs',
       out: '{mname} becomes Minister for Coastal Affairs. Within a week the brother-in-law has a firm making sea walls.',
       later: [next('arc-gown-3', 0.75, [2, 4])] }) ],
   { ...ARC, story: 'arc-gown' }),

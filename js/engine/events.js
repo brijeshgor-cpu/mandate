@@ -29,7 +29,7 @@ export function fill(s, str, ctx = {}) {
     ...Object.fromEntries(Object.keys(ROLES).map(k => [k, minister(s, k)?.name || 'the ' + ROLES[k].label])),
     mpers: m?.pers && PERSONAS[m.pers] ? PERSONAS[m.pers].label.replace(/^The /, 'the ') : 'the minister',
     prev: ctx.prev ? ctx.prev.charAt(0).toLowerCase() + ctx.prev.slice(1) : 'what you decided', prevago: ctx.prevT == null ? 'earlier' : agoText(s.turn - ctx.prevT), Prevago: ctx.prevT == null ? 'Earlier' : agoText(s.turn - ctx.prevT).replace(/^./, c => c.toUpperCase()),
-    mname: m?.name || '', mrole: m?.role ? ROLES[m.role].label : 'backbencher', m2name: m2?.name || '', m2role: m2?.role ? ROLES[m2.role].label : '',
+    mname: m?.name || '', mrole: m?.role ? ROLES[m.role].label : m?.junior || 'backbencher', m2name: m2?.name || '', m2role: m2?.role ? ROLES[m2.role].label : '',
     ...FOREIGN,
   };
   // Some names carry their own "the" (the Northern Uplands): tidy "the the" and a sentence that now starts with "the".

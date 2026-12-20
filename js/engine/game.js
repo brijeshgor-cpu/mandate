@@ -173,6 +173,16 @@ function doAct(s, act, ctx, result, o = {}) {
       news(`${p.name} leaves the cabinet; ${rep.name} becomes ${ROLES[role].label}`, 'gov', -0.2);
       return ` ${rep.name} replaces ${p.name} as ${ROLES[role].label}.`;
     }
+    case 'demote': { // moved out of cabinet to a junior post: they leave the cabinet and later cards know it
+      if (!p?.role) return '';
+      const role = p.role;
+      const rep = s.bench.map(id => s.people[id]).filter(x => !x.grudge).sort((a, b) => b.comp + b.loy - a.comp - a.loy)[0] || s.people[s.bench[0]];
+      dismiss(s, role, rep.id, r);
+      p.junior = o.junior || 'a junior minister';
+      const m = p.mem?.[p.mem.length - 1]; if (m?.k === 's') m.k = 'm';
+      news(`${p.name} moved out of cabinet; ${rep.name} becomes ${ROLES[role].label}`, 'gov', -0.1);
+      return ` ${rep.name} replaces ${p.name} as ${ROLES[role].label}.`;
+    }
     case 'scandal': s.scandals++; return '';
     case 'sackChancellor': case 'sackHealth': {
       const role = act === 'sackChancellor' ? 'chancellor' : 'health';

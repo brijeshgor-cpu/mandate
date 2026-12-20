@@ -147,7 +147,7 @@ export function appoint(s, role, pid) {
   }
   s.bench = s.bench.filter(x => x !== pid);
   if (role === 'chancellor') s.chancellors = (s.chancellors || 1) + 1;
-  p.role = role; p.since = s.turn; p.out = false; p.rel = clamp(p.rel + 15);
+  p.role = role; p.since = s.turn; p.out = false; p.junior = null; p.rel = clamp(p.rel + 15);
   if (p.grudge) { p.grudge = false; s.parl.grudges = Math.max(0, (s.parl.grudges || 0) - 1); }
   s.cabinet[role] = pid;
 }
