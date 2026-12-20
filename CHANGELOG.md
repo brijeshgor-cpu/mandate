@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.10.1: a plot that comes back reads like the next chapter (2026-12-20)
+- When you push a leadership plot back a stage, the plotters can regroup and the same card used to return word for word,
+  sometimes the very next month. A returning plot card now has its own title, text and options: "The plotters book
+  the same table", "Demand loyalty pledges again, this time in writing", "Meet the waverers again, with better biscuits".
+- The plot still returns (holding the card back would take away your chance to push back: early challenges rose from
+  28% to 43% when tested), so the difficulty is unchanged.
+
 ## 3.10.0: impact by story, and a better Public sign (2026-12-20)
 - **Recent impact shows the story.** Each meter's list now has one row per month, headed by that month's briefing
   ("Words on the lectern"), with the total change and what made it up: your decision, the budget, and the knock-on
