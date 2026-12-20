@@ -212,13 +212,17 @@ export function officeScene(o) {
       <rect width="360" height="58" class="stone"/><rect y="50" width="360" height="5" class="stone-dk"/>
       <g><rect x="146" y="0" width="68" height="50" class="stone-dk"/><path d="M156 50 L156 18 Q180 -2 204 18 L204 50Z" fill="var(--door)"/><path d="M160 50 L160 20 Q180 3 200 20 L200 50Z" fill="#E9C77E" opacity=".55"/>
         <line x1="180" y1="10" x2="180" y2="50" stroke="var(--door)" stroke-width="2"/><rect x="138" y="4" width="8" height="46" class="stone"/><rect x="214" y="4" width="8" height="46" class="stone"/></g>
+      <g class="noticebd"><rect x="240" y="8" width="96" height="40" rx="2" fill="#5B4632"/><rect x="243" y="11" width="90" height="34" fill="#8A6E4E"/>
+        <rect x="247" y="14" width="24" height="28" fill="#EFE6D2" transform="rotate(-3 259 28)"/><rect x="276" y="15" width="26" height="20" fill="#F4ECDA"/><rect x="306" y="14" width="23" height="27" fill="var(--party)" opacity=".85" transform="rotate(2 317 27)"/>
+        <g fill="#B9AC93"><rect x="251" y="19" width="16" height="2"/><rect x="251" y="24" width="12" height="2"/><rect x="280" y="20" width="18" height="2"/><rect x="280" y="25" width="13" height="2"/></g>
+        <g fill="#C33"><circle cx="259" cy="15" r="1.4"/><circle cx="289" cy="16" r="1.4"/><circle cx="317" cy="15" r="1.4"/></g></g>
       <rect y="55" width="360" height="97" fill="var(--cobble)"/><g stroke="var(--cobble-ln)" stroke-width=".8">${Array.from({ length: 9 }, (_, i) => `<line x1="0" y1="${62 + i * 10}" x2="360" y2="${62 + i * 10}"/>`).join('')}</g>
       <g stroke="#1E1710" stroke-width="1.4">${Array.from({ length: 45 }, (_, i) => `<line x1="${4 + i * 8}" y1="58" x2="${4 + i * 8}" y2="82"/>`).join('')}<line x1="0" y1="63" x2="360" y2="63"/><line x1="0" y1="80" x2="360" y2="80"/></g>
       ${[16, 344].map(x => `<g><rect x="${x - 1.5}" y="40" width="3" height="110" fill="#1E1710"/><path d="M${x - 7} 40 L${x + 7} 40 L${x + 4} 30 L${x - 4} 30Z" fill="#1E1710"/><circle class="bulb" cx="${x}" cy="36" r="4" fill="#FFE2A0"/><circle class="glow" cx="${x}" cy="36" r="14" fill="#FFE2A0" opacity=".18"/></g>`).join('')}
       <g class="sil">${(MOOD = 3, passer(1, 24, 3, wet ? 'umb' : 'case', 1) + passer(-1, 31, 17, wet ? 'umb' : undefined, 2))}</g>
       <g class="sil">${(MOOD = pb, crowd(pb, colour))}</g>
     </svg>
-    <span class="sq-plaque"><b>${esc(lbl.public)}</b><span class="${mtone(v('public'))}">${Math.round(v('public'))}%${d('public') ? ` <i>${d('public') > 0 ? '▲' : '▼'}${Math.abs(d('public'))}</i>` : ''}</span><small>${esc(moodWord(v('public')))}</small></span>
+    <span class="sq-plaque"><b>${esc(lbl.public)}</b><span class="sq-v ${mtone(v('public'))}">${Math.round(v('public'))}%${d('public') ? ` <i>${d('public') > 0 ? '▲' : '▼'}${Math.abs(d('public'))}</i>` : ''}</span><small>${esc(moodWord(v('public')))}</small></span>
   </button>
   <div class="wx" aria-hidden="true"><i class="l1"></i><i class="l2"></i><i class="l3"></i></div>
   ${banner ? `<button class="sc-banner${banner.pending ? ' pending' : ''}" data-a="tobrief"><span class="seal" aria-hidden="true">${esc((o.party || 'M').trim()[0] || 'M')}</span><span class="bt"><small>${esc(banner.kicker)}</small><b>${esc(banner.title)}</b></span><span class="chev" aria-hidden="true">›</span></button>` : ''}

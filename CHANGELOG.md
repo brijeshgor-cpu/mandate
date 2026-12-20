@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.10.0: impact by story, and a better Public sign (2026-12-20)
+- **Recent impact shows the story.** Each meter's list now has one row per month, headed by that month's briefing
+  ("Words on the lectern"), with the total change and what made it up: your decision, the budget, and the knock-on
+  effects through the month ("the backbenches calm down"). Scroll back to read your premiership as a story.
+- **Small moves are no longer lost.** Changes under a point used to be dropped, so a meter could read 70% while saying
+  nothing had moved. They now add up until they reach a point, and the list always totals to the meter.
+- **The Public sign** matches the window sills (label on top, percentage and mood on one line, brass edge), and a
+  noticeboard with posters in your party colour balances the other side of the door.
+
 ## 3.9.0: fewer early leadership challenges (2026-12-20)
 - **Leadership challenges come less often early on.** Your defeated leadership rival now holds a grudge in about half
   of careers (was nine in ten). In 3,000 test careers, a challenge by month 6 fell from 51% to 28%, and by the end of

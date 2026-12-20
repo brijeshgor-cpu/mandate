@@ -38,9 +38,9 @@ function raw(s) {
 }
 
 export function initConfidence(s) {
-  s.conf = { base: raw(s), log: { cabinet: [], backbench: [], media: [], public: [] }, hist: [], last: null };
+  s.conf = { base: raw(s), log: { cabinet: [], backbench: [], media: [], public: [] }, hist: [], last: null, shown: null };
   s.conf.hist.push({ t: s.turn, ...meters(s) });
-  s.conf.last = meters(s);
+  s.conf.last = meters(s); s.conf.shown = { ...s.conf.last };
   return s.conf;
 }
 const C = s => s.conf || initConfidence(s);
@@ -54,11 +54,19 @@ export function meters(s) {
 }
 
 // Record what one decision (or the month's events) did to each meter. Returns the deltas.
-export function logImpact(s, before, title, kind = 'decision') {
+// Changes are logged against the value last logged (c.shown), so small moves under a point add up until they
+// reach a whole point and the log always explains the meter's movement. `card` is the month's briefing title,
+// so a month's knock-on effects can be read against the story that caused them.
+export function logImpact(s, before, title, kind = 'decision', card) {
   const c = C(s), now = meters(s), d = {};
+  c.shown ||= { ...(c.last || before) };
   for (const m of METERS) {
-    const x = Math.round(now[m.k] - before[m.k]);
-    if (Math.abs(x) >= 1) { d[m.k] = x; c.log[m.k].push({ t: s.turn, h: typeof title === 'function' ? title(m.k, x) : title, d: x, kind }); if (c.log[m.k].length > 40) c.log[m.k].shift(); }
+    const x = Math.round(now[m.k] - c.shown[m.k]);
+    if (Math.abs(x) >= 1) {
+      d[m.k] = x; c.shown[m.k] += x;
+      c.log[m.k].push({ t: s.turn, h: typeof title === 'function' ? title(m.k, x) : title, d: x, kind, card: card ?? (kind === 'decision' ? title : undefined) });
+      if (c.log[m.k].length > 60) c.log[m.k].shift();
+    }
   }
   c.last = now;
   return d;
@@ -74,7 +82,8 @@ export function monthTick(s, monthLabel) {
     media: d => (d < 0 ? 'A rough month in the papers' : 'A kinder month in the papers'),
     public: d => (d < 0 ? (s.econ?.growth < 0 ? 'Polls slide as the economy struggles' : 'Polls slip') : 'Polls improve'),
   };
-  if (c.last) logImpact(s, c.last, monthLabel || ((k, d) => LBL[k](d)), 'month');
+  const card = [...(s.decisions || [])].reverse().find(x => x.t === s.turn)?.title;
+  if (c.last) logImpact(s, c.last, monthLabel || ((k, d) => LBL[k](d)), 'month', card);
   c.hist.push({ t: s.turn, ...meters(s) });
   if (c.hist.length > 400) c.hist.shift();
   c.last = meters(s);

@@ -15,7 +15,7 @@ import { randomIdentity, bust, LOOKS, CVS, partyFor } from './identity.js';
 import { fill } from '../engine/events.js';
 import { METERS, meters, moodWord, meterRead, extremes, ENDING_METER, tone as mtone } from '../engine/confidence.js';
 
-const VERSION = '3.9.0';
+const VERSION = '3.10.0';
 const app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const initials = n => esc(String(n).split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase());
@@ -301,7 +301,7 @@ function meterGrid() {
 }
 function meterSheet(k) {
   const x = METERS.find(m => m.k === k), v = meters(S)[k];
-  const H0 = S.conf?.hist || [], H = H0.filter((h, i) => H0[i + 1]?.t !== h.t), log = [...(S.conf?.log[k] || [])].reverse().slice(0, 12);
+  const H0 = S.conf?.hist || [], H = H0.filter((h, i) => H0[i + 1]?.t !== h.t), log = impactMonths(S.conf?.log[k] || []);
   return `<div class="rm-stage">${roomStage(k, v, { ...skyNow(), colour: S.party.colour, still: matchMedia('(prefers-reduced-motion: reduce)').matches })}
       <div class="rm-tag"><b>${esc(ROOM_NAME[k] || x.label)}</b><span>${esc(moodWord(v))}</span></div>
       <button class="rm-x" data-a="closesheet" aria-label="Close">${icon('close')}</button></div>
@@ -310,8 +310,22 @@ function meterSheet(k) {
     <p class="mread">${esc(meterRead(k, v))}</p>
     ${H.length > 2 ? lineChart([{ label: x.label, color: MCOL[k], values: H.map(h => h[k]) }], { min: 0, max: 100, ticks: [0, 50, 100], h: 140, xLabel: i => monthShort(H[i]?.t ?? 0) }) : ''}
     <h3 style="margin-top:14px">Recent impact</h3>
-    ${log.length ? `<div class="impacts">${log.map(l => `<div class="imp"><span class="chip ${l.d > 0 ? 'good' : 'bad'}">${l.d > 0 ? '▲ +' : '▼ '}${l.d}</span><span class="ih">${esc(l.h)}${l.kind === 'month' ? '<small class="ik">During the month, not your decision</small>' : '<small class="ik">Your decision</small>'}</span><span class="xs">${esc(monthShort(l.t))}</span></div>`).join('')}</div>` : '<p class="muted">Nothing has moved this yet. Your decisions will show here.</p>'}
+    ${log.length ? `<div class="impacts">${log.map(g => `<div class="imp"><span class="chip ${g.d > 0 ? 'good' : g.d < 0 ? 'bad' : ''}">${g.d > 0 ? '▲ +' + g.d : g.d < 0 ? '▼ ' + g.d : '±0'}</span><span class="ih">${esc(g.title)}${g.parts.map(p => `<small class="ik">${esc(p.label)} <b class="${p.d > 0 ? 'up' : 'down'}">${p.d > 0 ? '+' : ''}${p.d}</b></small>`).join('')}</span><span class="xs">${esc(monthShort(g.t))}</span></div>`).join('')}</div>` : '<p class="muted">Nothing has moved this yet. Your decisions will show here.</p>'}
     <button class="btn ghost" style="margin-top:12px" data-a="closesheet">Close</button></div>`;
+}
+// One row per month: the month's briefing as the headline, the total change, and what made it up
+// (your decision, the budget, and the knock-on effects through the rest of the month).
+function impactMonths(entries) {
+  const by = new Map();
+  for (const l of entries) {
+    const g = by.get(l.t) || { t: l.t, d: 0, title: '', parts: [] }; by.set(l.t, g);
+    g.d += l.d;
+    if (l.kind === 'month') { if (!g.title && l.card) g.title = l.card; g.parts.push({ label: `Through the month: ${l.h.charAt(0).toLowerCase() + l.h.slice(1)}`, d: l.d }); }
+    else if (l.h === "The Chancellor's budget") g.parts.push({ label: "The Chancellor's budget", d: l.d });
+    else { g.title = l.h; g.parts.unshift({ label: 'Your decision', d: l.d }); }
+  }
+  for (const g of by.values()) { if (!g.title) g.title = g.parts.length === 1 && g.parts[0].label === "The Chancellor's budget" ? "The Chancellor's budget" : 'A quiet month on your desk'; if (g.parts.length === 1 && g.parts[0].label === "The Chancellor's budget" && g.title === "The Chancellor's budget") g.parts = []; }
+  return [...by.values()].sort((a, b) => b.t - a.t).slice(0, 12);
 }
 const ROOM_NAME = { cabinet: 'The Cabinet Room', backbench: "The Members' Lounge", media: 'The Briefing Room', public: 'The Square' };
 
