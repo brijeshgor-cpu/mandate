@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.10.2: a crisis that comes back picks up where you left it (2026-12-20)
+- When a crisis worsens within five months of its last briefing, the card now follows on from what you did:
+  "Economic downturn worsens: now a political crisis", opening with your last choice ("The Jobs and Growth Council,
+  funded last month, has a logo and a weekly press release. The problem has read neither."; "The global conditions
+  you blamed last month have been asked for comment and have not replied.").
+- Its options are reworded ("More emergency money, and a second task force", "Relaunch the plan with a shorter
+  timetable", "Blame global conditions again, more firmly"). Effects are unchanged, so survival is unchanged.
+
 ## 3.10.1: a plot that comes back reads like the next chapter (2026-12-20)
 - When you push a leadership plot back a stage, the plotters can regroup and the same card used to return word for word,
   sometimes the very next month. A returning plot card now has its own title, text and options: "The plotters book

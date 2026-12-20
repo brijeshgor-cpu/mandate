@@ -53,15 +53,30 @@ const stageOf = ctx => Math.max(2, Math.min(5, ctx?.stage || 2));
 // What the task force is called, per area (the money is real; the name is the press office's).
 const TASK = { health: 'the Hospital Recovery Taskforce', economy: 'the Jobs and Growth Council', prices: 'the Household Support Unit', housing: 'the Homes Delivery Board', safety: 'the Safer Streets Command', unrest: 'the Fair Settlement Group' };
 
-const crisisEvents = Object.keys(CRISIS_TEXT).map(area => ev('crisis-' + area, CR, MIN[area], (s, ctx) => `${LABEL[area]}: ${STAGE_T[stageOf(ctx)]}`,
-  (s, ctx) => CRISIS_TEXT[area][Math.max(0, Math.min(3, (ctx?.stage || 2) - 2))],
-  [ o('Emergency money and a task force, starting today', { cost: 4, pc: -6, approval: 1, relief: 1, hold: 3, ...RELIEF[area] }, { tags: ['spend'], act: 'emergency',
+// A crisis can worsen soon after its last briefing. The returning card picks up from what you did last time,
+// with its own title, opening and option wording (3.10.2); the options' effects are unchanged.
+const AGO = m => (m <= 1 ? 'last month' : `${['', 'one', 'two', 'three', 'four', 'five'][m] || m} months ago`);
+const lastCrisis = (s, area) => { const d = [...(s.decisions || [])].reverse().find(x => x.id === 'crisis-' + area); return d && s.turn - d.t <= 5 ? d : null; };
+const crisisBack = (s, area) => {
+  const d = lastCrisis(s, area); if (!d) return '';
+  const ago = AGO(s.turn - d.t), c = d.choice || '';
+  if (/emergency|task force/i.test(c)) return `${TASK[area][0].toUpperCase() + TASK[area].slice(1)}, funded ${ago}, has a logo and a weekly press release. The problem has read neither. `;
+  if (/plan/i.test(c)) return `The long-term plan you unveiled ${ago} is still in its first year, and the crisis has not agreed to wait for the second. `;
+  if (/blame|nerve/i.test(c)) return `The global conditions you blamed ${ago} have been asked for comment and have not replied. Voters have noticed who has. `;
+  if (/replace|fresh/i.test(c)) return `The new ${ROLE[MIN[area]]}, appointed ${ago}, has inherited the crisis, the department and a drawer of the last one's notes. `;
+  return `Since the last briefing ${ago}, it has got worse. `;
+};
+const again = (area, first, repeat) => (s => (lastCrisis(s, area) ? repeat : first));
+
+const crisisEvents = Object.keys(CRISIS_TEXT).map(area => ev('crisis-' + area, CR, MIN[area], (s, ctx) => `${LABEL[area]}${lastCrisis(s, area) ? ' worsens' : ''}: ${STAGE_T[stageOf(ctx)]}`,
+  (s, ctx) => { const t = CRISIS_TEXT[area][Math.max(0, Math.min(3, (ctx?.stage || 2) - 2))], back = crisisBack(s, area); return back ? back + t.slice(0, t.indexOf('. ') + 1 || t.length) : t; },
+  [ o(again(area, 'Emergency money and a task force, starting today', 'More emergency money, and a second task force'), { cost: 4, pc: -6, approval: 1, relief: 1, hold: 3, ...RELIEF[area] }, { tags: ['spend'], act: 'emergency',
       out: `The money is announced by lunchtime and ${TASK[area]} has a logo by teatime. Whether it works depends on what caused the crisis in the first place.` }),
-    o('Unveil a long-term plan to fix it properly', { approval: 0.5, hold: 1, credibility: -0.5 }, { tags: ['cautious'], act: 'announce',
+    o(again(area, 'Unveil a long-term plan to fix it properly', 'Relaunch the plan with a shorter timetable'), { approval: 0.5, hold: 1, credibility: -0.5 }, { tags: ['cautious'], act: 'announce',
       out: (s, ctx) => (stageOf(ctx) >= 4 ? 'A ten-year plan, launched in the middle of a crisis. It buys a little time, and voters will be watching the first year very closely.' : 'A detailed plan with a ten-year timetable. It buys a little time. Voters will judge it on whether anything happens in the first year.') }),
-    o('Blame global conditions and hold your nerve', { approval: -1.5, credibility: -2, pc: 2 }, { tags: ['spin', 'blame'],
+    o(again(area, 'Blame global conditions and hold your nerve', 'Blame global conditions again, more firmly'), { approval: -1.5, credibility: -2, pc: 2 }, { tags: ['spin', 'blame'],
       out: 'Your spokesman lists six international factors and a difficult inheritance. You keep your powder dry. The problem is still there in the morning.' }),
-    o(`Replace the ${ROLE[MIN[area]]} and promise a fresh start`, { approval: 1, credibility: 1, relief: 1, pc: -5, loyalty: -2 }, { tags: ['hardline'], act: 'crisisSack',
+    o(again(area, `Replace the ${ROLE[MIN[area]]} and promise a fresh start`, `Replace the ${ROLE[MIN[area]]} and promise a fresher start`), { approval: 1, credibility: 1, relief: 1, pc: -5, loyalty: -2 }, { tags: ['hardline'], act: 'crisisSack',
       out: `The outgoing ${ROLE[MIN[area]]} leaves with a warm letter and a cold expression. A new face brings a new approach; the old one takes a grudge to the backbenches.` }) ],
   { dyn: true, cd: 0, recur: true, tone: 'serious',
     say: ['Money now, questions later. It is the only thing anyone will notice.',
