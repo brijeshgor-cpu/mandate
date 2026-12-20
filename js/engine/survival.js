@@ -276,7 +276,7 @@ export function survivalTick(s, r, news) {
   V.bb = clamp(V.bb + (bbT - V.bb) * 0.12 * D.esc);
   const BBT = [0, 35, 50, 62, 72, 82];
   const st = BBT.filter(x => V.bb >= x).length - 1;
-  if (st > V.bbStage && st > V.bbPeak && st <= 4) { raise(s, 'bb-' + st, {}, 2 + st); V.bbPeak = st; }
+  if (st > V.bbStage && st > V.bbPeak && st <= 4) { raise(s, BB_CARDS[st] ? leastUsed(s, r, BB_CARDS[st]) : 'bb-' + st, {}, 2 + st); V.bbPeak = st; }
   if (V.bb < BBT[Math.max(0, V.bbPeak)] - 8) V.bbPeak = Math.max(0, V.bbPeak - 1);
   V.bbStage = st;
   if (st >= 2 && r.chance(0.03 * (st - 1) * D.esc)) { // rebels sink a minor government bill
@@ -330,8 +330,15 @@ function plotTick(s, r, D, news, th) {
   if (!steps) return;
   P.stage = Math.min(5, P.stage + steps);
   if (P.stage === 5) { raise(s, 'dyn-challenge', { m: P.pid }, 10); s.lastChallenge = s.turn; turning(s, `${rv.name} launched a leadership challenge`, 2); }
-  else if (P.stage >= 2) raise(s, 'plot-' + P.stage, { m: P.pid }, 4 + P.stage);
+  else if (P.stage >= 2) raise(s, plotCard(s, r, P.stage), { m: P.pid }, 4 + P.stage);
 }
+
+// Each plot stage has several cards. Pick one this career has used least, at random among those,
+// so no single card turns up in every career.
+const PLOT_CARDS = { 2: ['plot-2', 'plot-2b', 'plot-2c'], 3: ['plot-3', 'plot-3b', 'plot-3c'], 4: ['plot-4', 'plot-4b', 'plot-4c'] };
+const BB_CARDS = { 1: ['bb-1', 'bb-1b', 'bb-1c'], 2: ['bb-2', 'bb-2b', 'bb-2c'] };
+function leastUsed(s, r, ids) { const n = id => s.fired[id] || 0, lo = Math.min(...ids.map(n)); return r.pick(ids.filter(id => n(id) === lo)); }
+const plotCard = (s, r, stage) => leastUsed(s, r, PLOT_CARDS[stage]);
 
 // ---------- the opposition ----------
 function opposition(s, r, D, news, th, campaign) {

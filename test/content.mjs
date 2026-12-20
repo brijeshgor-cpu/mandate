@@ -46,6 +46,8 @@ for (let i = 0; i < N; i++) {
 const mean = a => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length), f1 = v => Math.round(v * 10) / 10, f2 = v => Math.round(v * 100) / 100;
 const never = playable.filter(e => !fires[e.id]).map(e => e.id);
 const top = Object.entries(careersWith).filter(([id]) => !G.LIB[id].dyn).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([id, n]) => `${id} ${f1(100 * n / N)}%`);
+const dynTop = Object.entries(careersWith).filter(([id]) => G.LIB[id].dyn).sort((a, b) => b[1] - a[1]).slice(0, 15).map(([id, n]) => `${id} ${f1(100 * n / N)}%`);
+console.log("dynamic cards by share of careers:", dynTop.join(", "));
 const res = {
   careers: N, meanMonths: f1(mean(months)), cardsPerCareer: f1(out.cards / N),
   storylinesPerCareer: f1(mean(stories)), boringMonths: f1(100 * mean(boring)) + '%',

@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.12.7: less predictable plots and rebellions (2026-12-20)
+- Each stage of a leadership plot now has three different cards, and a career uses the one it has seen least, picked at
+  random. New: a minister's podcast, a think-tank speech about "values", a colour-coded spreadsheet of MPs, a very well
+  attended birthday party, a resignation letter left in the printer, and five cabinet ministers with the same dentist.
+  The dinner card used to appear in 68% of careers; now about 38%.
+- The first two stages of a backbench rebellion get the same treatment: a "study group", MPs who have stopped laughing
+  at your jokes, a "friendly amendment" and a letter with forty signatures.
+- The options and their effects are unchanged, so survival odds are the same.
+- `test/content.mjs` now lists the dynamic cards that turn up in the most careers.
+
 ## 3.12.6: coloured month swings, no month pop-up (2026-12-20)
 - The ▲/▼ swings on the house windows and the Public plaque are now green for a rise and red for a fall (they took the
   meter's colour, so a fall on a healthy meter showed green).
