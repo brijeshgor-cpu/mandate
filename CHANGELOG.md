@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.13.1: Back works on Career records (2026-12-20)
+- Fixed: on an iPhone running the game full screen, Career records (and the other setup-style screens) started under
+  the status bar, where iOS takes the taps, so Back couldn't be pressed. These screens now leave room for it.
+- Career records' header (with Back) stays at the top while you scroll.
+
 ## 3.13.0: harder for good play (2026-12-20)
 A skilled player could coast: the best bots survived two years 95% of the time with ratings in the 60s–80s, and a
 well-run government rarely saw a crisis. Now:
