@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.6.0: stories that follow through, and a sharper satire pass (2026-12-20)
+- **Your decisions come back.** A follow-up briefing now quotes what you decided and when ("Your decision, December
+  2028: Refer it to an independent panel"), and its text changes with the option you picked: "The independent panel
+  you set up last month has approved the peerage."
+- **Ten new three-part stories (30 cards):** a gnome-maker's peerage, the pothole "recalibration", a hot mic, a
+  40-million-crown logo, a summit photo, the wallpaper and the swan, the gowns contract and the brother-in-law, a
+  floating garden with a heron, a leaders' debate against a cardboard cutout, and a plot lunch.
+- **Every scenario file rewritten in a deadpan, Private Eye-style voice:** about 280 cards sharpened (cronyism, u-turns
+  as "recalibrations", consultants, PR misfires). Serious cards (war, refugees, coups, disasters) stay straight. Effects,
+  odds and timings are unchanged.
+- **Survival unchanged** (4,000 careers): 84% at 6 months, 76% at a year, 74% at 18 months, 70% at two years.
+- Money is in crowns throughout.
+
 ## 3.5.0: the PM's study (2026-12-20)
 - **Tap your study window** (or the date pill) to step into your study, full screen, like the other rooms: your figure
   at work (head in hands when you're in danger), with your status on the tag.

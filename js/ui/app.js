@@ -15,7 +15,7 @@ import { randomIdentity, bust, LOOKS, CVS, partyFor } from './identity.js';
 import { fill } from '../engine/events.js';
 import { METERS, meters, moodWord, meterRead, extremes, ENDING_METER, tone as mtone } from '../engine/confidence.js';
 
-const VERSION = '3.5.0';
+const VERSION = '3.6.0';
 const app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const initials = n => esc(String(n).split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase());
@@ -363,7 +363,7 @@ function briefingCard() {
       <dt>To</dt><dd>The Prime Minister, ${esc(S.pm.name)}</dd>
       <dt>From</dt><dd>${adv ? `${esc(adv.name)}, ${esc(adv.role)}` : 'The Cabinet Office'}</dd>
       <dt>Date</dt><dd>${esc(G.dateLabel(S))}</dd>
-      ${from ? `<dt>Ref</dt><dd>Further to: ${esc(titleOf(from, item.ctx).replace(/\{[^}]+\}/g, '').slice(0, 48))}</dd>` : ''}
+      ${from ? `<dt>Ref</dt><dd>Further to: ${esc(titleOf(from, item.ctx).replace(/\{[^}]+\}/g, '').slice(0, 48))}${item.ctx.prev ? `<br><span class="memo-prev">Your decision${item.ctx.prevT != null ? `, ${esc(G.dateLabel({ ...S, turn: item.ctx.prevT }))}` : ''}: “${esc(item.ctx.prev)}”</span>` : ''}</dd>` : ''}
     </dl>
     <h2>${esc(e.title)}</h2>
     <div class="body"><p>${esc(e.text)}</p></div>

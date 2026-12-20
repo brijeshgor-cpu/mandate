@@ -14,6 +14,9 @@ export const LIB = Object.fromEntries(LIBRARY.map(e => [e.id, e]));
 
 const val = (x, s, ctx) => (typeof x === 'function' ? x(s, ctx) : x);
 
+const AGO_N = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven'];
+// "last month", "three months ago", "a year ago", "two years ago"
+export function agoText(m) { return m <= 1 ? 'last month' : m < 12 ? `${AGO_N[m]} months ago` : m < 24 ? 'a year ago' : `${AGO_N[Math.floor(m / 12)] || Math.floor(m / 12)} years ago`; }
 export function fill(s, str, ctx = {}) {
   if (typeof str === 'function') str = str(s, ctx);
   if (!str) return '';
@@ -24,6 +27,7 @@ export function fill(s, str, ctx = {}) {
     opp: s.opp.name, oppLeader: s.opp.leader, region: ctx.region || REGIONS[0], min: adv?.name || 'The minister',
     ...Object.fromEntries(Object.keys(ROLES).map(k => [k, minister(s, k)?.name || 'the ' + ROLES[k].label])),
     mpers: m?.pers && PERSONAS[m.pers] ? PERSONAS[m.pers].label.replace(/^The /, 'the ') : 'the minister',
+    prev: ctx.prev ? ctx.prev.charAt(0).toLowerCase() + ctx.prev.slice(1) : 'what you decided', prevago: ctx.prevT == null ? 'earlier' : agoText(s.turn - ctx.prevT),
     mname: m?.name || '', mrole: m?.role ? ROLES[m.role].label : 'backbencher', m2name: m2?.name || '', m2role: m2?.role ? ROLES[m2.role].label : '',
     ...FOREIGN,
   };
@@ -212,7 +216,9 @@ export function schedule(s, r, evId, oIdx, ctx, base = false) {
   const list = base ? ev.later : ev.opts[oIdx].later;
   (list || []).forEach((L, l) => {
     const [a, b] = Array.isArray(L.in) ? L.in : [L.in, L.in];
-    s.pending.push({ due: s.turn + r.int(a, b), src: { ev: evId, o: oIdx, l, base }, ctx: { ...ctx } });
+    // Story memory: the follow-up knows which option you chose, its wording and when, so it can quote it back.
+    const mem = base ? {} : { via: oIdx, prev: fill(s, ev.opts[oIdx].label, ctx), prevT: s.turn };
+    s.pending.push({ due: s.turn + r.int(a, b), src: { ev: evId, o: oIdx, l, base }, ctx: { ...ctx, ...mem } });
   });
 }
 

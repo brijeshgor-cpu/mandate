@@ -756,3 +756,4 @@ html:has(body.house), body.house { background: var(--house-ground, #D8CDB6) line
 .pm-panel.surv { border: 0; margin-bottom: 0; border-radius: 20px 20px 0 0; }
 .pm-panel .sms { margin-bottom: 8px; }
 .pm-tiles.three .pm-tile span { min-height: 2.5em; }
+.memo .memo-prev { display: inline-block; margin-top: 2px; color: var(--ink); font-style: italic; }

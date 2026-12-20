@@ -15,6 +15,13 @@ Keeping your job is harder."
   newspapers, companies, brands or apps (say "group chat", not a brand; "video call", not a product).
 - Avoid puns, forced jokes, childish humour, meme or internet slang, swearing, repeated punchlines,
   and "LOL random" absurdity. Understatement beats exclamation marks (use none).
+- **Outrageous but plausible (3.6, owner's brief):** push situations further than real life, in the deadpan
+  Private Eye register: the donor whose ermine has a gnome on it, the 40 million pound logo that is a slightly
+  different shade, the swan the state turns out to own. Mundane headaches sit next to unhinged spirals.
+- **Stories follow through (3.6):** a follow-up opens from what the player did. The engine passes `ctx.via` (index
+  of the option chosen on the earlier card), `ctx.prev` (its label), `ctx.prevT` (when), and the placeholders
+  `{prev}` and `{prevago}` ("three months ago"). Branch the text on `ctx.via` so each choice leads to its own next
+  chapter, and keep a fallback. Multi-part stories live in `js/data/scenarios/arcs.js`.
 - **Serious events stay serious.** Deaths, disasters, abuse, terrorism, war and humanitarian emergencies are
   written straight and respectfully. The comedy can be in the politics around them (the minister who
   turns up in the wrong boots), never in the suffering.

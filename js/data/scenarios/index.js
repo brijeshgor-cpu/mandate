@@ -9,8 +9,9 @@ import media from './media.js';
 import survival from './survival.js';
 import comedy from './comedy.js';
 import whitehall from './whitehall.js';
+import arcs from './arcs.js';
 
-const ALL = [...economy, ...services, ...society, ...world, ...politics, ...strikes, ...media, ...survival, ...comedy, ...whitehall];
+const ALL = [...economy, ...services, ...society, ...world, ...politics, ...strikes, ...media, ...survival, ...comedy, ...whitehall, ...arcs];
 
 // Normalise authoring slips (a `later` written inside fx) and catch duplicate ids or
 // consequences that point at scenarios that don't exist.
