@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.9.0: fewer early leadership challenges (2026-12-20)
+- **Leadership challenges come less often early on.** Your defeated leadership rival now holds a grudge in about half
+  of careers (was nine in ten). In 3,000 test careers, a challenge by month 6 fell from 51% to 28%, and by the end of
+  the first year from 74% to 44%.
+- When the rival does hold a grudge, they are more dangerous, so the survival curve holds: 84% at 6 months, 77% at a
+  year, 75% at 18 months and 71% at two years (4,000 careers).
+
 ## 3.8.0: 160 new briefings from recent politics (2026-12-20)
 - **500 scenarios and 123 storylines** (from 340 and 83). Five new packs, each 32 cards with 8 storylines, retell
   real recent events in the game's invented country with a satirical twist:

@@ -288,3 +288,18 @@ exit comes from this rival.
 
 Player-facing (dev, 1,500): careers with a 15+ point Cabinet drop in the first six months 90% → 6%; median worst
 monthly drop −22 → −12; plot drift by month two 71% → 0% (by month three 87% → 71%).
+
+## Fewer early leadership challenges (3.9)
+
+Owner feedback: the leadership challenge came too often early on. Measured over 3,000 careers (validation seeds, the
+test strategies), about half faced a challenge by month 6 and three-quarters by month 12, because the leadership rival
+started a plot in 92% of careers. Standard now uses `rival 0.5` (was 0.92), `feud 120` (was 75) and `chal 0.38` (was
+0.35): the feuding rival appears in half of careers and is more dangerous when they do, and plots elsewhere are a little
+more likely, so the survival curve holds.
+
+| 3,000 careers (val) | Challenge by 6 m | by 12 m | Alive 6 m | 1 y | 18 m | 2 y |
+|---|---|---|---|---|---|---|
+| before | 51% | 74% | 83.7 | 75.1 | 73.0 | 69.0 |
+| after | 28% | 44% | 84.8 | 77.5 | 75.8 | 71.6 |
+
+`test/survival.mjs 4000 --diff normal`: dev 84.0 / 76.4 / 74.8 / 71.3, val 84.9 / 77.1 / 75.4 / 71.6 (target 82/78/75/70).
