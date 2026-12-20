@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.1.2 (2026-12-20)
+- Removed the *Party reaction* section from the outcome card. Factions still react behind the scenes, through the
+  Backbenchers meter and Commons votes.
+
 ## 3.1.1: a fairer start (2026-12-19)
 - **A two-month honeymoon:** the rival you beat for the leadership can't move their plot on in your first two months.
   Before, 71% of careers saw it advance by month two.

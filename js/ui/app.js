@@ -15,7 +15,7 @@ import { randomIdentity, bust, LOOKS, CVS, partyFor } from './identity.js';
 import { fill } from '../engine/events.js';
 import { METERS, meters, moodWord, meterRead, extremes, ENDING_METER, tone as mtone } from '../engine/confidence.js';
 
-const VERSION = '3.1.1';
+const VERSION = '3.1.2';
 const app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const initials = n => esc(String(n).split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase());
@@ -341,7 +341,6 @@ function optionsHTML(e) {
 function outcomeCard() {
   const o = S.outcome;
   const main = o.changes.filter(c => !c.faction && c.k !== 'campaign');
-  const fac = o.changes.filter(c => c.faction);
   const camp = o.changes.find(c => c.k === 'campaign');
   const goodUp = k => !['inflation', 'unemployment', 'opposition'].includes(k);
   const line = c => {
@@ -358,7 +357,6 @@ function outcomeCard() {
     ${o.text ? `<p>${esc(o.text.trim())}</p>` : ''}
     ${camp ? `<div class="chg"><span>Campaign momentum</span><b class="${camp.d >= 0 ? 'up' : 'down'}">${camp.d >= 0 ? 'Gaining' : 'Losing'}</b></div>` : ''}
     ${o.meters && Object.keys(o.meters).length ? `<div class="changes">${METERS.filter(x => o.meters[x.k]).map(x => `<div class="chg"><span>${esc(x.label)}</span><b class="${o.meters[x.k] > 0 ? 'up' : 'down'}">${o.meters[x.k] > 0 ? '▲ +' : '▼ '}${o.meters[x.k]}</b></div>`).join('')}</div>` : '<p class="muted">No immediate change in confidence. Some effects take time to appear.</p>'}
-    ${fac.length ? `<details><summary class="xs">Party reaction</summary><div class="changes">${fac.map(c => `<div class="chg"><span>${esc(c.label)}</span><b class="${c.d > 0 ? 'up' : 'down'}">${c.d > 0 ? 'Pleased' : 'Unhappy'}</b></div>`).join('')}</div></details>` : ''}
     <p class="xs">Not every consequence is visible yet.</p>
     <button class="btn primary" data-a="${S.phase === 'campaign' ? 'campnext' : 'proceed'}">${S.phase === 'campaign' ? (last ? 'Go to the polls' : 'Next campaign decision') : last ? 'End the month' : 'Next briefing'}</button>
   </article>`;
