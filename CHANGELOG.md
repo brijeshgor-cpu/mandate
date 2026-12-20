@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.12.6: coloured month swings, no month pop-up (2026-12-20)
+- The ▲/▼ swings on the house windows and the Public plaque are now green for a rise and red for a fall (they took the
+  meter's colour, so a fall on a healthy meter showed green).
+- Removed the dark pop-up that summarised the month's changes after each decision. The swings on the windows show the
+  same thing. Achievement and personal-best notes still appear, now sooner.
+
 ## 3.12.5: you can't sack a backbencher (2026-12-20)
 - Fixed: the "what comes next" plot card offered to sack a plotter who had already left government. The options now
   depend on where they sit:

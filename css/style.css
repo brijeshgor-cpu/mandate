@@ -458,6 +458,7 @@ a.btn { text-decoration: none; color: inherit; }
 .win .sill span, .sq-plaque span { font: 600 19px var(--serif); color: #2A2016; }
 .win .sill span.good, .sq-plaque span.good { color: #2F6E4C; } .win .sill span.warn, .sq-plaque span.warn { color: #8E5F12; } .win .sill span.bad, .sq-plaque span.bad { color: #A3362C; }
 .win .sill i, .sq-plaque i { font: 700 11px var(--sans); font-style: normal; vertical-align: 3px; }
+.win .sill i.up, .sq-plaque i.up { color: #2F6E4C; } .win .sill i.down, .sq-plaque i.down { color: #A3362C; }
 .win .sill small, .sq-plaque small { font: 500 11.5px var(--sans); color: #5F5442; }
 .win.study .sill b { letter-spacing: .4px; text-transform: none; font: 600 13px var(--serif); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .win:focus-visible .frame, .sc-square:focus-visible, .sc-banner:focus-visible { outline: 3px solid var(--gold-2); outline-offset: 2px; }

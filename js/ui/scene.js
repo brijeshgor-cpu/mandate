@@ -110,7 +110,7 @@ function win(k, label, room, v, d, extra = '') {
   return `<button class="win b${b}" data-a="meter" data-v="${k}" aria-label="${esc(label)}: ${Math.round(v)} percent, ${esc(moodWord(v))}${d ? `, ${d > 0 ? 'up' : 'down'} ${Math.abs(d)} since last month` : ''}">
     <span class="frame"><span class="glass"><svg class="room" viewBox="8 26 104 110" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g class="sil">${(MOOD = b, ROOMS[room](b, extra))}</g></svg>
       <span class="blind" style="height:${BLIND[b]}%"></span>${GLAZE}</span></span>
-    <span class="sill"><b>${esc(label)}</b><span class="${mtone(v)}">${Math.round(v)}%${d ? ` <i>${d > 0 ? '▲' : '▼'}${Math.abs(d)}</i>` : ''}</span><small>${esc(moodWord(v))}</small></span></button>`;
+    <span class="sill"><b>${esc(label)}</b><span class="${mtone(v)}">${Math.round(v)}%${d ? ` <i class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'}${Math.abs(d)}</i>` : ''}</span><small>${esc(moodWord(v))}</small></span></button>`;
 }
 
 function crowd(b, colour) {
@@ -222,7 +222,7 @@ export function officeScene(o) {
       <g class="sil">${(MOOD = 3, passer(1, 24, 3, wet ? 'umb' : 'case', 1) + passer(-1, 31, 17, wet ? 'umb' : undefined, 2))}</g>
       <g class="sil">${(MOOD = pb, crowd(pb, colour))}</g>
     </svg>
-    <span class="sq-plaque"><b>${esc(lbl.public)}</b><span class="sq-v ${mtone(v('public'))}">${Math.round(v('public'))}%${d('public') ? ` <i>${d('public') > 0 ? '▲' : '▼'}${Math.abs(d('public'))}</i>` : ''}</span><small>${esc(moodWord(v('public')))}</small></span>
+    <span class="sq-plaque"><b>${esc(lbl.public)}</b><span class="sq-v ${mtone(v('public'))}">${Math.round(v('public'))}%${d('public') ? ` <i class="${d('public') > 0 ? 'up' : 'down'}">${d('public') > 0 ? '▲' : '▼'}${Math.abs(d('public'))}</i>` : ''}</span><small>${esc(moodWord(v('public')))}</small></span>
   </button>
   <div class="wx" aria-hidden="true"><i class="l1"></i><i class="l2"></i><i class="l3"></i></div>
   ${banner ? `<button class="sc-banner${banner.pending ? ' pending' : ''}" data-a="tobrief"><span class="seal" aria-hidden="true">${esc((o.party || 'M').trim()[0] || 'M')}</span><span class="bt"><small>${esc(banner.kicker)}</small><b>${esc(banner.title)}</b></span><span class="chev" aria-hidden="true">›</span></button>` : ''}

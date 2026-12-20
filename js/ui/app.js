@@ -15,7 +15,7 @@ import { randomIdentity, bust, LOOKS, CVS, partyFor } from './identity.js';
 import { fill } from '../engine/events.js';
 import { METERS, meters, moodWord, meterRead, extremes, ENDING_METER, tone as mtone } from '../engine/confidence.js';
 
-const VERSION = '3.12.5';
+const VERSION = '3.12.6';
 const app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const initials = n => esc(String(n).split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase());
@@ -683,14 +683,7 @@ function milestones() {
   const best = store.bestFor(S.difficulty, S.id);
   if (best && S.turn > best.months && !S.surv.pbNote) { S.surv.pbNote = true; persist(); msgs.push(`New personal best: past ${tenureLong(best.months)}`); }
   for (const a of store.checkAchievements(S)) msgs.push(`Achievement unlocked: ${a.name}`);
-  if (msgs.length) setTimeout(() => toasts(msgs), 2900);
-}
-function monthSummary(before) {
-  if (!before || !S.history.length || S.ended) return;
-  const H = S.conf?.hist || [], a = H[H.length - 2], b = H[H.length - 1];
-  if (!a || !b) return;
-  const parts = METERS.map(x => [x.label, Math.round(b[x.k] - a[x.k])]).filter(([, d]) => d).map(([l, d]) => `${l} ${d > 0 ? '+' : ''}${d}`);
-  toast(`${G.dateLabel(S)}${parts.length ? ' · ' + parts.join(' · ') : ' · confidence steady'}`);
+  if (msgs.length) setTimeout(() => toasts(msgs), 600);
 }
 
 app.addEventListener('click', async ev => {
@@ -727,7 +720,7 @@ app.addEventListener('click', async ev => {
     case 'nav': ui.sheet = null; render(); break;
     case 'selopt': { ui.sel = +v; render(); document.querySelector('.confirm')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); break; }
     case 'choose': { if (S.phase === 'campaign') G.campaignChoose(S, +v); else G.choose(S, +v); persist(); render(); deskTop(); break; }
-    case 'proceed': { const before = { ...S.ind }; const turn = S.turn; G.proceed(S); persist(); if (S.turn !== turn) ui.sheet = null; render(); deskTop(); if (S.turn !== turn) { monthSummary(before); milestones(); } break; }
+    case 'proceed': { const turn = S.turn; G.proceed(S); persist(); if (S.turn !== turn) ui.sheet = null; render(); deskTop(); if (S.turn !== turn) milestones(); break; }
     case 'campnext': G.campaignNext(S); persist(); render(); deskTop(); break;
     case 'campaign': G.beginCampaign(S); persist(); render(); deskTop(); break;
     case 'skipcount': if (ui.elec) { ui.elec.k = 450; ui.elec.done = true; clearInterval(ui.elec.timer); ui.elec.timer = null; } render(); break;
