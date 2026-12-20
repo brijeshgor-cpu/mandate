@@ -10,12 +10,12 @@ import { spark, lineChart, hemicycle, ring } from './charts.js';
 import * as store from './store.js';
 import { statusQuip, comicSummary, shareText } from '../engine/wit.js';
 import { personaOf } from '../data/personas.js';
-import { officeScene, weatherFor, timeOfDay } from './scene.js';
+import { officeScene, roomStage, weatherFor, timeOfDay } from './scene.js';
 import { randomIdentity, bust, LOOKS, CVS, partyFor } from './identity.js';
 import { fill } from '../engine/events.js';
 import { METERS, meters, moodWord, meterRead, extremes, ENDING_METER, tone as mtone } from '../engine/confidence.js';
 
-const VERSION = '3.3.0';
+const VERSION = '3.4.0';
 const app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const initials = n => esc(String(n).split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase());
@@ -216,6 +216,7 @@ function fitScene() {
   // Tint the browser's own bars to the sky above and the square below.
   const cs = getComputedStyle(sc), sky = cs.getPropertyValue('--sky1').trim();
   document.documentElement.style.setProperty('--house-sky', sky);
+  document.documentElement.style.setProperty('--house-ground', cs.getPropertyValue('--stone').trim());
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', sky || '#0E1A2B');
 }
 addEventListener('resize', () => { if (screen === 'game' && document.body.classList.contains('house')) fitScene(); });
@@ -271,7 +272,10 @@ function meterGrid() {
 function meterSheet(k) {
   const x = METERS.find(m => m.k === k), v = meters(S)[k];
   const H0 = S.conf?.hist || [], H = H0.filter((h, i) => H0[i + 1]?.t !== h.t), log = [...(S.conf?.log[k] || [])].reverse().slice(0, 12);
-  return `<div class="msheet"><div class="row between"><div><span class="label">${esc(x.label)}</span><h2 style="margin:2px 0 0">${esc(moodWord(v))}</h2></div><b class="mbig ${mtone(v)}">${Math.round(v)}%</b></div>
+  return `<div class="rm-stage">${roomStage(k, v, { ...skyNow(), colour: S.party.colour, still: matchMedia('(prefers-reduced-motion: reduce)').matches })}
+      <div class="rm-tag"><b>${esc(ROOM_NAME[k] || x.label)}</b><span>${esc(moodWord(v))}</span></div>
+      <button class="rm-x" data-a="closesheet" aria-label="Close">${icon('close')}</button></div>
+    <div class="msheet rm-panel"><div class="row between"><div><span class="label">${esc(x.label)}</span><h2 style="margin:2px 0 0">${esc(moodWord(v))}</h2></div><b class="mbig ${mtone(v)}">${Math.round(v)}%</b></div>
     <div class="bar ${mtone(v)}" style="margin:10px 0"><i style="width:${v}%"></i></div>
     <p class="mread">${esc(meterRead(k, v))}</p>
     ${H.length > 2 ? lineChart([{ label: x.label, color: MCOL[k], values: H.map(h => h[k]) }], { min: 0, max: 100, ticks: [0, 50, 100], h: 140, xLabel: i => monthShort(H[i]?.t ?? 0) }) : ''}
@@ -279,6 +283,7 @@ function meterSheet(k) {
     ${log.length ? `<div class="impacts">${log.map(l => `<div class="imp"><span class="chip ${l.d > 0 ? 'good' : 'bad'}">${l.d > 0 ? '▲ +' : '▼ '}${l.d}</span><span class="ih">${esc(l.h)}${l.kind === 'month' ? '<small class="ik">During the month, not your decision</small>' : '<small class="ik">Your decision</small>'}</span><span class="xs">${esc(monthShort(l.t))}</span></div>`).join('')}</div>` : '<p class="muted">Nothing has moved this yet. Your decisions will show here.</p>'}
     <button class="btn ghost" style="margin-top:12px" data-a="closesheet">Close</button></div>`;
 }
+const ROOM_NAME = { cabinet: 'The Cabinet Room', backbench: "The Members' Lounge", media: 'The Briefing Room', public: 'The Square' };
 
 // ?tod=day|dawn|dusk|night, ?wx=clear|cloudy|rain|snow|sleet|fog and ?wind=1 preview the sky (testing and screenshots).
 const skyOverride = k => new URLSearchParams(location.search).get(k);
@@ -300,8 +305,13 @@ function sceneHTML() {
   return officeScene({ m, deltas, danger, dangerText: danger ? t.why[0] : '', turn: S.turn,
     tenure: S.turn ? `${tenureLong(S.turn)} in office` : 'First month', capital: S.country.capital,
     colour: S.party.colour, party: S.party.name, pm: S.pm.name, banner, still: matchMedia('(prefers-reduced-motion: reduce)').matches,
-    wx: skyOverride('wx') ? { kind: skyOverride('wx'), wind: !!skyOverride('wind') } : weatherFor(`${S.id}:${S.turn}`, (S.startMonth + S.turn) % 12),
-    tod: skyOverride('tod') || timeOfDay() });
+    ...skyNow() });
+}
+// This month's weather (seeded, so it stays put for the month) and the time of day from the device's clock.
+function skyNow() {
+  const mo = (S.startMonth + S.turn) % 12;
+  return { wx: skyOverride('wx') ? { kind: skyOverride('wx'), wind: !!skyOverride('wind'), season: skyOverride('season') || weatherFor('', mo).season } : weatherFor(`${S.id}:${S.turn}`, mo),
+    tod: skyOverride('tod') || timeOfDay() };
 }
 
 function mainCard() {

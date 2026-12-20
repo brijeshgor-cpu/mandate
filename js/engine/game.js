@@ -70,9 +70,11 @@ export function beginMonth(s) {
   for (const q of dq) { if (q.pri >= 9 || nDyn < 1) { forced.unshift({ id: q.ev, ctx: q.ctx }); nDyn++; } else if (q.pri >= 3 && q.ev.startsWith('crisis')) s.dynQ.push(q); }
   forced.sort((a, b) => (LIB[b.id]?.cat === 'Leadership') - (LIB[a.id]?.cat === 'Leadership'));
   if ((s.econ.debtRatio > 150 || s.econ.premium > 5.5) && (s.fired['dyn-bailout'] || 0) < 3 && s.turn - (s.lastBailout ?? -99) > 18) { forced.unshift({ id: 'dyn-bailout', ctx: {} }); s.lastBailout = s.turn; }
-  const seen = new Set();
-  for (const f of forced) { if (s.queue.length >= 2) break; if (seen.has(f.id)) continue; seen.add(f.id); s.queue.push(f); }
-  if (s.queue.length < 2 && (s.queue.length === 0 || r.chance(0.3))) {
+  // One briefing a month (3.4). Urgent business that doesn't fit waits for next month's desk, at most two items.
+  if (s.carry?.length) forced.push(...s.carry);
+  const seen = new Set(); s.carry = [];
+  for (const f of forced) { if (seen.has(f.id)) continue; seen.add(f.id); if (s.queue.length < 1) s.queue.push(f); else if (s.carry.length < 2) s.carry.push(f); }
+  if (s.queue.length === 0) {
     let ev = null;
     if (s.mode === 'daily' && s.daily.seq[s.turn]) ev = LIB[s.daily.seq[s.turn]];
     else ev = pickRandomEvent(s, r, D, seen);

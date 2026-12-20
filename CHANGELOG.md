@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.4.0: one briefing a month, the seasons, and inside the rooms (2026-12-20)
+- **One briefing a month.** If more urgent business arrives than fits, up to two items wait for next month's desk
+  instead of being lost. Leadership challenges still come first. Survival is unchanged (4,000 careers on each seed set:
+  84.6/76.6/73.7/69.9% at 6/12/18/24 months on the development seeds, 84.0/75.5/73.1/69.6% on the validation seeds).
+- **The weather follows the game's month.** Summer is mostly sunny with a deeper blue sky. Winter brings snow and sleet,
+  and snow lies on the roof and sills all season. Spring has showers and drifting blossom. Autumn has rain and fog,
+  more wind, and leaves falling all season.
+- **Step inside a room:** tapping a window opens it full screen: the Cabinet Room, the Members' Lounge and the Briefing
+  Room each have their own wall, decor and a side window showing the real sky, with the same people (moving, in the
+  room's mood) drawn large. The square is seen from the pavement. The numbers and recent impact sit below.
+- Fix: on iPhone Safari a strip of sky colour could show under the house; the space below is now the pavement's stone.
+
 ## 3.3.0: the house fills the screen (2026-12-20)
 - **Edge to edge:** no frame or margins. The sky runs to the top of the screen and the square to the bottom, and the
   browser's bars take the sky's colour.

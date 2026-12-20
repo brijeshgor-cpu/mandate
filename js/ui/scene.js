@@ -131,19 +131,20 @@ function crowd(b, colour) {
 
 // Weather for one in-game month, seeded so it stays put while you play the month. Season from the month (0 = Jan).
 const SEASON = [0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 0];
+export const SEASON_NAME = ['winter', 'spring', 'summer', 'autumn'];
 const WX = [ // winter, spring, summer, autumn
-  [['clear', 18], ['cloudy', 22], ['rain', 20], ['snow', 25], ['sleet', 10], ['fog', 5]],
-  [['clear', 32], ['cloudy', 26], ['rain', 30], ['fog', 5], ['sleet', 4], ['snow', 3]],
-  [['clear', 56], ['cloudy', 20], ['rain', 19], ['fog', 5]],
-  [['clear', 25], ['cloudy', 25], ['rain', 34], ['fog', 12], ['sleet', 4]],
+  [['clear', 12], ['cloudy', 18], ['rain', 4], ['snow', 46], ['sleet', 14], ['fog', 6]],
+  [['clear', 38], ['cloudy', 24], ['rain', 34], ['fog', 4]],
+  [['clear', 76], ['cloudy', 14], ['rain', 10]],
+  [['clear', 22], ['cloudy', 26], ['rain', 36], ['fog', 16]],
 ];
 export function weatherFor(key, month) {
   let h = 2166136261; for (const ch of String(key)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
   const rnd = () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
   const list = WX[SEASON[month % 12]], tot = list.reduce((a, x) => a + x[1], 0);
   let r = rnd() * tot, kind = list[0][0]; for (const [k, w] of list) { if ((r -= w) < 0) { kind = k; break; } }
-  const wind = kind !== 'fog' && rnd() < [0.4, 0.3, 0.18, 0.42][SEASON[month % 12]];
-  return { kind, wind };
+  const wind = kind !== 'fog' && rnd() < [0.35, 0.3, 0.15, 0.55][SEASON[month % 12]];
+  return { kind, wind, season: SEASON_NAME[SEASON[month % 12]] };
 }
 // Time of day from the device's clock.
 export function timeOfDay(d = new Date()) { const h = d.getHours() + d.getMinutes() / 60; return h >= 5.5 && h < 7.5 ? 'dawn' : h >= 7.5 && h < 17.5 ? 'day' : h >= 17.5 && h < 20.5 ? 'dusk' : 'night'; }
@@ -168,10 +169,10 @@ export function officeScene(o) {
   const lbl = Object.fromEntries(METERS.map(x => [x.k, x.label]));
   const stars = [[22, 14], [58, 30], [96, 10], [130, 40], [232, 18], [268, 36], [300, 12], [338, 30], [158, 8], [204, 44]];
   const ang = (o.turn % 12) * 30;
-  const wx = danger ? 'storm' : o.wx?.kind || 'clear', windy = danger || !!o.wx?.wind, tod = o.tod || 'dusk';
+  const season = o.wx?.season || 'autumn', wx = danger ? 'storm' : o.wx?.kind || 'clear', windy = danger || !!o.wx?.wind, tod = o.tod || 'dusk';
   const wet = ['rain', 'sleet', 'snow', 'storm'].includes(wx);
   const CL = '<path d="M-10 44 Q20 26 52 38 Q70 22 100 34 Q128 30 132 48 Q90 58 40 54 Q0 58 -10 44Z"/><path d="M200 30 Q232 12 262 26 Q290 16 318 30 Q352 30 370 44 Q320 56 272 48 Q226 54 200 30Z"/><path class="c2" d="M110 22 Q140 6 168 18 Q190 8 214 22 Q232 24 236 36 Q200 44 160 38 Q120 42 110 22Z"/><path class="c2" d="M-40 70 Q-10 56 20 64 Q44 54 70 66 Q86 70 84 80 Q40 86 0 80 Q-36 84 -40 70Z"/>';
-  return `<section class="scene${danger ? ' storm' : ''} p${pb} tod-${tod} wx-${wx}${windy ? ' windy' : ''}" style="--party:${esc(colour)}" aria-label="The Chancellery">
+  return `<section class="scene${danger ? ' storm' : ''} p${pb} tod-${tod} wx-${wx} season-${season}${windy ? ' windy' : ''}" style="--party:${esc(colour)}" aria-label="The Chancellery">
   <div class="sc-top">
     <svg viewBox="0 18 360 142" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       <defs><linearGradient id="scSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky1)"/><stop offset=".62" stop-color="var(--sky2)"/><stop offset="1" stop-color="var(--sky3)"/></linearGradient></defs>
@@ -219,7 +220,65 @@ export function officeScene(o) {
     </svg>
     <span class="sq-plaque"><b>${esc(lbl.public)}</b><span class="${mtone(v('public'))}">${Math.round(v('public'))}%${d('public') ? ` <i>${d('public') > 0 ? '▲' : '▼'}${Math.abs(d('public'))}</i>` : ''}</span><small>${esc(moodWord(v('public')))}</small></span>
   </button>
-  <div class="wx" aria-hidden="true"><i class="l1"></i><i class="l2"></i></div>
+  <div class="wx" aria-hidden="true"><i class="l1"></i><i class="l2"></i><i class="l3"></i></div>
   ${banner ? `<button class="sc-banner${banner.pending ? ' pending' : ''}" data-a="tobrief"><span class="seal" aria-hidden="true">${esc((o.party || 'M').trim()[0] || 'M')}</span><span class="bt"><small>${esc(banner.kicker)}</small><b>${esc(banner.title)}</b></span><span class="chev" aria-hidden="true">›</span></button>` : ''}
 </section>`;
+}
+
+// ---------- 3.4: inside a room, full size (tap a window) ----------
+// The same people as in the window, drawn large in their own room: wall, panelling, a side window showing
+// the real sky, and decor of the room's own. The Public is the square, seen from the pavement.
+const SKY = { night: ['#0A1024', '#1E2747'], dawn: ['#4A4F7E', '#E7A98C'], day: ['#6FA8DD', '#CFE4F5'], dusk: ['#262B52', '#D4936A'] };
+const WALL = { cabinet: '#22362C', backbench: '#3E2226', media: '#1F2A40' };
+const DECOR = {
+  cabinet: `<rect x="44" y="46" width="32" height="24" rx="1" fill="#3A2A1B"/><rect x="47" y="49" width="26" height="18" fill="#6E5A3A" opacity=".55"/>
+    <path d="M47 67 L54 57 L59 62 L64 54 L73 67Z" fill="#3B4A36" opacity=".8"/>
+    <g fill="#C9AE73" opacity=".7"><circle cx="98" cy="58" r="7" fill="none" stroke="#C9AE73" stroke-width="1.2"/><line x1="98" y1="58" x2="98" y2="53.5" stroke="#C9AE73" stroke-width="1"/><line x1="98" y1="58" x2="101" y2="59" stroke="#C9AE73" stroke-width="1"/></g>`,
+  backbench: `<g opacity=".85"><rect x="64" y="48" width="36" height="24" rx="1" fill="#4E3A26"/>
+    ${[[67, 50, -4], [77, 51, 3], [88, 50, -2], [71, 61, 5], [84, 61, -6]].map(([x, y, r]) => `<rect x="${x}" y="${y}" width="8" height="10" fill="#E9DFC6" opacity=".85" transform="rotate(${r} ${x + 4} ${y + 5})"/>`).join('')}</g>`,
+  media: `<rect x="30" y="50" width="48" height="22" rx="1.5" fill="#141B2C"/><g fill="#E7D9B8" opacity=".9" font-family="Georgia, serif" font-size="5.6" letter-spacing=".7" text-anchor="middle"><text x="54" y="59">THE</text><text x="54" y="67">BRIEFING ROOM</text></g>
+    <rect x="32" y="52" width="44" height="1" fill="#C9AE73" opacity=".7"/><rect x="32" y="69" width="44" height="1" fill="#C9AE73" opacity=".7"/>`,
+};
+function sideWindow(tod) {
+  const [a, c] = SKY[tod] || SKY.dusk;
+  const stars = tod === 'night' ? [[6, 46], [14, 52], [10, 64], [18, 70], [5, 80]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".6" fill="#FFF6DE"/>`).join('') : '';
+  return `<defs><linearGradient id="rmSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${c}"/></linearGradient></defs>
+    <rect x="0" y="40" width="24" height="56" fill="url(#rmSky)"/>${stars}
+    <g stroke="#D8CDB6" stroke-width="1.4" fill="none"><rect x="0" y="40" width="24" height="56"/><line x1="12" y1="40" x2="12" y2="96"/><line x1="0" y1="68" x2="24" y2="68"/></g>
+    <rect x="-2" y="94" width="28" height="3" fill="#BFB298"/>
+    <path d="M-2 34 L10 34 Q8 70 13 102 L-2 102Z" fill="#4A2E22" opacity=".95"/><path d="M-2 34 L10 34 Q8 70 13 102" fill="none" stroke="#2A1A12" stroke-width=".6"/>
+    <rect x="-4" y="32" width="34" height="3" rx="1.2" fill="#8C6E3E"/>`;
+}
+export function roomStage(k, v, o = {}) {
+  STILL = !!o.still; SEQ = 0;
+  const b = band(v);
+  if (k === 'public') {
+    MOOD = b; const [a, c] = SKY[o.tod] || SKY.dusk;
+    return `<div class="stage scene st-public b${b} tod-${o.tod || 'dusk'} wx-${o.wx?.kind || 'clear'} season-${o.wx?.season || 'autumn'}${o.wx?.wind ? ' windy' : ''}">
+      <svg viewBox="70 0 220 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <defs><linearGradient id="stSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${c}"/></linearGradient></defs>
+        <rect x="0" y="0" width="360" height="220" fill="url(#stSky)"/>
+        <path d="M50 120 L50 66 L180 40 L310 66 L310 120Z" fill="#D8CDB6"/><rect x="50" y="64" width="260" height="5" fill="#BFB298"/>
+        <g>${[76, 100, 124, 166, 190, 232, 256, 280].map(x => `<path d="M${x} 104 L${x} 84 Q${x + 5} 77 ${x + 10} 84 L${x + 10} 104Z" fill="${o.tod === 'night' || o.tod === 'dusk' ? '#E9C77E' : '#7C8A99'}" stroke="#BFB298" stroke-width="1.5"/>`).join('')}</g>
+        <path d="M168 118 L168 96 Q180 82 192 96 L192 118Z" fill="#3A2A1E"/>
+        <rect x="0" y="118" width="360" height="102" fill="#6E6556"/>
+        <g stroke="#5E5648" stroke-width=".8">${Array.from({ length: 10 }, (_, i) => `<line x1="0" y1="${126 + i * 10}" x2="360" y2="${126 + i * 10}"/>`).join('')}</g>
+        <g stroke="#1E1710" stroke-width="1.6">${Array.from({ length: 34 }, (_, i) => `<line x1="${66 + i * 7}" y1="112" x2="${66 + i * 7}" y2="142"/>`).join('')}<line x1="60" y1="118" x2="300" y2="118"/><line x1="60" y1="138" x2="300" y2="138"/></g>
+        ${[84, 278].map(x => `<g><rect x="${x - 1.5}" y="66" width="3" height="150" fill="#1E1710"/><path d="M${x - 7} 66 L${x + 7} 66 L${x + 4} 56 L${x - 4} 56Z" fill="#1E1710"/><circle cx="${x}" cy="62" r="4" fill="#FFE2A0"/><circle cx="${x}" cy="62" r="14" fill="#FFE2A0" opacity=".18"/></g>`).join('')}
+        <g class="sil" transform="translate(0 64)">${crowd(b, o.colour || '#2F5DA8')}</g>
+      </svg><div class="wx" aria-hidden="true"><i class="l1"></i><i class="l2"></i><i class="l3"></i></div></div>`;
+  }
+  MOOD = b;
+  return `<div class="stage st-room win b${b}">
+    <svg viewBox="0 14 120 130" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <rect x="-60" y="0" width="240" height="160" fill="${WALL[k]}" opacity=".62"/>
+      <g opacity=".07" fill="#000">${Array.from({ length: 30 }, (_, i) => `<rect x="${-60 + i * 8}" y="0" width="4" height="100"/>`).join('')}</g>
+      <rect x="-60" y="14" width="240" height="3" fill="#000" opacity=".25"/>
+      ${sideWindow(o.tod)}${DECOR[k]}
+      <rect x="-60" y="100" width="240" height="2" fill="#C9AE73" opacity=".35"/>
+      <g fill="#000" opacity=".22"><rect x="-60" y="102" width="240" height="30"/></g>
+      <g fill="none" stroke="#000" stroke-opacity=".25" stroke-width=".8">${Array.from({ length: 10 }, (_, i) => `<rect x="${-58 + i * 24}" y="106" width="20" height="22" rx="1"/>`).join('')}</g>
+      <rect x="-60" y="132" width="240" height="30" fill="#2A1C12"/><g stroke="#1A110B" stroke-width=".6">${Array.from({ length: 16 }, (_, i) => `<line x1="${-60 + i * 16}" y1="132" x2="${-50 + i * 16}" y2="162"/>`).join('')}</g>
+      <g class="sil">${ROOMS[k](b)}</g>
+    </svg></div>`;
 }
