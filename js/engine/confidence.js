@@ -25,12 +25,16 @@ function rivalThreat(s) {
   const rv = strongestRival(s); if (!rv) return 0;
   return Math.max(0, Math.min(6, (rv.amb - 60) * 0.06 + (rv.pop - 50) * 0.08 + (rv.grudge ? 1.5 : 0)));
 }
+// Relations above 62 still count, at a third of the rate, so a warm cabinet can still warm or cool.
+const softCap = x => (x > 62 ? 62 + (x - 62) * 0.35 : x);
+// The cabinet's reaction to your recent decisions (set in events.js), fading by a tenth a month.
+export function cabinetMood(s, d) { const c = C(s); c.mood = clamp((c.mood || 0) + d, -15, 15); }
 // The underlying signal for each meter. Higher is better.
 function raw(s) {
   const V = s.surv || {}, plot = V.plot ? V.plot.stage : 0;
   const recentScandals = (V.scandalT || []).filter(t => s.turn - t < 9).length;
   return {
-    cabinet: Math.min(cabinetConfidence(s), 62) * 0.5 - PLOT[plot] * 1.2 - rivalThreat(s) * 3 - (V.feud || 0) * 0.1 - (V.resigns || []).filter(t => s.turn - t < 6).length * 5,
+    cabinet: softCap(cabinetConfidence(s)) * 0.5 + (s.conf?.mood || 0) - PLOT[plot] * 1.2 - rivalThreat(s) * 3 - (V.feud || 0) * 0.1 - (V.resigns || []).filter(t => s.turn - t < 6).length * 5,
     backbench: s.ind.loyalty * 0.8 - (V.bb ?? 28) * 0.8 - (V.bbStage || 0) * 3 - (s.parl?.defeats || []).filter(t => s.turn - t < 12).length * 3,
     media: s.cred * 1.2 - recentScandals * 6,
     public: s.ind.approval * 0.7 - ((s.vi?.opp ?? 0) - (s.vi?.gov ?? 0)) * 0.9,
@@ -82,6 +86,7 @@ export function monthTick(s, monthLabel) {
     media: d => (d < 0 ? 'A rough month in the papers' : 'A kinder month in the papers'),
     public: d => (d < 0 ? (s.econ?.growth < 0 ? 'Polls slide as the economy struggles' : 'Polls slip') : 'Polls improve'),
   };
+  if (c.mood) c.mood *= 0.9;
   const card = [...(s.decisions || [])].reverse().find(x => x.t === s.turn)?.title;
   if (c.last) logImpact(s, c.last, monthLabel || ((k, d) => LBL[k](d)), 'month', card);
   c.hist.push({ t: s.turn, ...meters(s) });

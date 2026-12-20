@@ -7,6 +7,7 @@ import { effComp, minister, adviceFor } from './cabinet.js';
 import { factionReact, commonsVote } from './politics.js';
 import { truce, spendPC, gainPC, crisisOf, turning } from './survival.js';
 import { notePromise, noteNeglect, repEffect, remember, memLine } from './memory.js';
+import { cabinetMood } from './confidence.js';
 import { ROLES, REGIONS, FOREIGN, GROUPS, FACTIONS } from '../data/world.js';
 import { LIBRARY } from '../data/scenarios/index.js';
 import { PERSONAS } from '../data/personas.js';
@@ -288,18 +289,34 @@ export function resolveEvent(s, r, D, item, idx, news, acts) {
     news(`Government defeated in parliament over ${fill(s, ev.title, ctx).toLowerCase()}`, 'gov', -0.8, ev.id);
   }
 
-  // A minister whose advice is ignored on a matter of conviction takes it personally.
+  // The cabinet's view of the decision. The minister in charge reacts to being backed or overruled (more so on a
+  // matter of conviction); the rest of the table reacts to U-turns, defeats, popular wins and how far the choice is
+  // from where they stand. Shown on the Cabinet meter as this month's decision.
+  let mood = 0;
   if (advisor) {
     const advIdx = adviceFor(s, ev, ev.opts)?.idx;
-    if (advIdx === idx) { advisor.rel = clamp(advisor.rel + 3); remember(advisor, s, 'b', result.title); }
-    else if (advIdx !== undefined) remember(advisor, s, 'c', result.title);
-    else if (advIdx !== undefined && (o.fx?.approval || 0) > 0) s.againstAdvice = (s.againstAdvice || 0) + 1; // and it worked
-    else if (o.lean !== undefined && Math.abs(o.lean - advisor.lean) >= 2) {
-      advisor.rel = clamp(advisor.rel - 9);
-      if (s.surv) spendPC(s, 2, 'Overruling a cabinet minister');
-      if (advisor.rel < 25 && advisor.amb > 50) s.pending.push({ due: s.turn + r.int(1, 3), direct: 'dyn-resign-threat', ctx: { m: advisor.id } });
+    if (advIdx === idx) { advisor.rel = clamp(advisor.rel + 3); remember(advisor, s, 'b', result.title); mood += 2; }
+    else if (advIdx !== undefined) {
+      remember(advisor, s, 'c', result.title);
+      if ((o.fx?.approval || 0) > 0) s.againstAdvice = (s.againstAdvice || 0) + 1; // and it worked
+      if (o.lean !== undefined && Math.abs(o.lean - advisor.lean) >= 2) { // overruled on a matter of conviction
+        advisor.rel = clamp(advisor.rel - 6); mood -= 3;
+        if (s.surv) spendPC(s, 2, 'Overruling a cabinet minister');
+        if (advisor.rel < 25 && advisor.amb > 50) s.pending.push({ due: s.turn + r.int(1, 3), direct: 'dyn-resign-threat', ctx: { m: advisor.id } });
+      } else { advisor.rel = clamp(advisor.rel - 1); mood -= 1.5; }
     }
+  } else if (o.lean !== undefined) {
+    const ms = Object.values(s.cabinet).map(id => s.people[id]).filter(Boolean);
+    const avg = ms.length ? ms.reduce((a, p) => a + p.lean, 0) / ms.length : s.party.lean;
+    mood += clamp(1.2 - Math.abs(o.lean - avg) * 0.9, -1.5, 1.2);
   }
+  if (!passed) mood -= 3;
+  else {
+    if ((o.fx?.reversal || 0) > 0) mood -= 1.5; // ministers had been defending the old line
+    if ((o.fx?.approval || 0) >= 2) mood += 1; // a popular win reflects well on everyone at the table
+    if ((o.tags || []).includes('hardline') && (o.fx?.loyalty || 0) < 0) mood -= 1;
+  }
+  if (mood && s.mode === 'campaign') cabinetMood(s, mood);
 
   // Ministers remember what happened to them, and so do the scenarios written about them.
   const subj = ctx.m && s.people[ctx.m];

@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.12.8: the cabinet has an opinion (2026-12-20)
+- The Cabinet meter now reacts to most decisions (unchanged after 28% of them, was 87%):
+  - backing the minister in charge +2; overruling them −1.5, or −3 on a matter of conviction;
+  - with no minister in charge, the table reacts to how far the choice is from where the cabinet stands (−1.5 to +1);
+  - a U-turn −1.5, a defeat in parliament −3, a popular win +1, a hardline move that costs loyalty −1.
+  The reaction fades by a tenth a month.
+- Fixed: overruling a minister's advice cost no goodwill (the check never ran). It now costs a little, and overruling
+  them on a matter of conviction costs more and some political capital, as intended.
+- Fixed: relations above 62 didn't count at all, so a warm cabinet looked frozen. They now count at a third of the rate.
+- Survival odds unchanged.
+
 ## 3.12.7: less predictable plots and rebellions (2026-12-20)
 - Each stage of a leadership plot now has three different cards, and a career uses the one it has seen least, picked at
   random. New: a minister's podcast, a think-tank speech about "values", a colour-coded spreadsheet of MPs, a very well
