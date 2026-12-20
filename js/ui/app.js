@@ -15,7 +15,7 @@ import { randomIdentity, bust, LOOKS, CVS, partyFor } from './identity.js';
 import { fill } from '../engine/events.js';
 import { METERS, meters, moodWord, meterRead, extremes, ENDING_METER, tone as mtone } from '../engine/confidence.js';
 
-const VERSION = '3.12.0';
+const VERSION = '3.12.1';
 const app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const initials = n => esc(String(n).split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase());
@@ -406,7 +406,6 @@ function briefingCard() {
     <h2>${esc(e.title)}</h2>
     <div class="body"><p>${esc(e.text)}</p>${e.memo ? `<p class="memo-mem">${esc(e.memo)}</p>` : ''}</div>
     ${e.bg ? `<details><summary>Background</summary><p class="muted" style="margin:6px 0 0">${esc(e.bg)}</p></details>` : ''}
-    ${adv ? `<p class="memo-rec"><span class="memo-note">Private Office note</span>${esc(adv.tone)} the ${esc(adv.role)} recommends: <b>“${esc(adv.label)}”</b></p>` : ''}
     ${optionsHTML(e)}
   </article>`;
 }
@@ -423,9 +422,9 @@ function optionsHTML(e) {
   const sel = e.opts.find(o => o.i === ui.sel);
   return `<div class="decide">
     <div class="decide-h"><b>For your decision</b><span>${e.opts.length} options</span></div>
-    <div class="opts" role="radiogroup" aria-label="Options">${e.opts.map((o, j) => `<button class="opt ${e.advice?.idx === o.i ? 'advised' : ''} ${ui.sel === o.i ? 'sel' : ''}" data-a="selopt" data-v="${o.i}" role="radio" aria-checked="${ui.sel === o.i}">
+    <div class="opts" role="radiogroup" aria-label="Options">${e.opts.map((o, j) => `<button class="opt ${ui.sel === o.i ? 'sel' : ''}" data-a="selopt" data-v="${o.i}" role="radio" aria-checked="${ui.sel === o.i}">
       <span class="ltr" aria-hidden="true">${LETTERS[j]}${RING}</span>
-      <span class="ob"><span class="l">${esc(o.label)}</span>${e.advice?.idx === o.i ? '<span class="adv">Minister’s advice</span>' : ''}${o.risky ? '<span class="risk">Could backfire</span>' : ''}</span></button>`).join('')}</div>
+      <span class="ob"><span class="l">${esc(o.label)}</span>${o.risky ? '<span class="risk">Could backfire</span>' : ''}</span></button>`).join('')}</div>
     <div class="confirm">${sel ? `<button class="btn primary block stamp" data-a="choose" data-v="${sel.i}">Sign off ${LETTERS[e.opts.indexOf(sel)]}: ${esc(sel.label)}</button>` : `<p class="xs">Mark an option, then sign it off.</p>`}</div>
   </div>`;
 }

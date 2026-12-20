@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.12.1: no recommendations (2026-12-20)
+- Briefings no longer show the minister's recommendation: the "Private Office note" and the "Minister's advice" tag on
+  an option are gone. The memo still comes from the minister responsible, and ministers still have their own views and
+  remember when you went against them. Help updated, with a new briefing screenshot.
+
 ## 3.12.0: the past comes back (2026-12-20)
 - **Promises fall due.** A decision that clearly improves a service or the economy is now a promise. Eight to twelve
   months later the papers check whether it lasted, and a card quotes your original decision back to you. Kept: take
