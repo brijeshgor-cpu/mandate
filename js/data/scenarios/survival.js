@@ -10,7 +10,10 @@ const L = 'Leadership', BB = 'Backbench rebellion', CR = 'Crisis', CD = 'Cabinet
 const gapOf = s => Math.round(s.vi ? s.vi.opp - s.vi.gov : 0);
 const pcOf = s => s.surv?.pc ?? 50;
 // "{mname}, the {mrole}," for a minister, or "{mname}, from the backbenches," for a backbencher.
-const whoIs = (s, ctx) => (s.people[ctx?.m]?.role ? '{mname}, the {mrole},' : '{mname}, from the backbenches,');
+const hasRole = (s, ctx) => !!s.people[ctx?.m]?.role;
+// Where the plotter sits: in cabinet, a junior post, the backbenches, or without the whip.
+const seat = (s, ctx) => { const p = s.people[ctx?.m]; return p?.role ? 'cab' : p?.whipless ? 'ind' : p?.junior ? 'jun' : 'bb'; };
+const whoIs = (s, ctx) => (hasRole(s, ctx) ? '{mname}, the {mrole},' : s.people[ctx?.m]?.whipless ? '{mname}, now sitting as an independent,' : s.people[ctx?.m]?.junior ? '{mname}, the {mrole},' : '{mname}, from the backbenches,');
 
 // ---------- escalating crises ----------
 // Text for stages 2-5 of each crisis. Stage 1 (an emerging issue) only makes the news.
@@ -118,9 +121,11 @@ ev('bb-4', BB, null, 'Your own MPs call for you to go',
 // ---------- leadership plots: warning signs before a challenge ----------
 ev('plot-2', L, null, s => (s.fired['plot-2'] ? '{mname} talks about "what comes next", again' : '{mname} talks about "what comes next"'),
   (s, ctx) => `In a long interview, ${whoIs(s, ctx)} declined three times to back your policies and spoke warmly about "the party's next chapter". The capital has read it as an opening move${times(s, ctx, 'plot-2') ? ', and not for the first time' : ', which is presumably how it was meant'}.`,
-  [ o('Give {mname} a bigger job and a warm handshake', { pc: -8, plot: -1, loyalty: 1 }, { tags: ['cautious'], act: 'plotPromote', out: 'A bigger job and a photograph of the two of you laughing at something. Whether it lasts depends on how things go.' }),
+  [ o((s, ctx) => ({ cab: 'Give {mname} a bigger job and a warm handshake', jun: 'Give {mname} a grander title and a warm handshake', bb: 'Bring {mname} back inside as your special envoy', ind: 'Restore the whip to {mname} and make them your special envoy' })[seat(s, ctx)], { pc: -8, plot: -1, loyalty: 1 }, { tags: ['cautious'], act: 'plotPromote',
+      out: (s, ctx) => (hasRole(s, ctx) ? 'A bigger job and a photograph of the two of you laughing at something. Whether it lasts depends on how things go.' : seat(s, ctx) === 'jun' ? 'A grander title, a bigger office and a photograph of the two of you laughing at something. Whether it lasts depends on how things go.' : '{mname} becomes your Special Envoy for something nobody can quite define, with a lanyard and a photograph of the two of you laughing. Whether it lasts depends on how things go.') }),
     o('Slap {mname} down in public', { loyalty: -2, bb: 3, credibility: 0.5 }, { tags: ['hardline'], act: 'plotRebuke', risk: true, out: 'Your spokesman tells the lobby that the Prime Minister "has read the interview with interest", which the lobby reads as a declaration of war.' }),
-    o('Sack {mname}', { loyalty: -3, bb: 5, pc: -6 }, { tags: ['hardline'], act: 'plotSack', out: '{mname} is out, and now free to say on the record what they have been saying off it.' }),
+    o((s, ctx) => ({ cab: 'Sack {mname}', jun: 'Sack {mname} as {mrole}', bb: 'Withdraw the whip from {mname}', ind: 'Have the whips brief against {mname}' })[seat(s, ctx)], { loyalty: -3, bb: 5, pc: -6 }, { tags: ['hardline'], act: 'plotSack',
+      out: (s, ctx) => ({ cab: '{mname} is out, and now free to say on the record what they have been saying off it.', jun: '{mname} is out of government, and now free to say on the record what they have been saying off it.', ind: 'The whips spend a week telling anyone who will listen that {mname} was never very good. {mname} tells anyone who will listen that this proves their point.' })[seat(s, ctx)] || ('{mname} loses the whip and now sits as an independent, free to say on the record what they have been saying off it.') }),
     o('Ignore it', {}, { tags: ['cautious'], out: 'You ignore it. {mname} gives another interview, slightly longer, with a photo shoot in a kitchen.' }) ],
   { dyn: true, cd: 0, recur: true, tone: 'comic' }),
 ev('plot-3', L, null, s => (s.fired['plot-3'] ? 'MPs are organising behind {mname}, again' : 'MPs are organising behind {mname}'),

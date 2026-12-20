@@ -274,12 +274,13 @@ export function resolveEvent(s, r, D, item, idx, news, acts) {
     if (o.fx && !o.act?.startsWith('contest') && typeof o.fx === 'object' && (o.fx.approval || 0) >= 2 && !o.vote) gainPC(s, 1); // a popular success
   }
   if (passed) {
+    const outText = fill(s, val(o.out, s, ctx) || '', ctx); // read before the act, so the text matches what the player chose
     result.changes = applyFx(s, o.fx, cause, { role: ev.min, D, dr, ctx, advisor: advisor?.id });
     if (o.act) { const t = acts(o.act, ctx, result, o); if (t) result.text += t; }
     if (s.mem && s.mode === 'campaign') { notePromise(s, r, ev, o, ctx, result.changes, result.title, result.choice); noteNeglect(s, ev, o, result.changes, result.title, result.choice); result.text += repEffect(s, o, result.changes, news); }
     schedule(s, r, ev.id, idx, ctx);
     factionReact(s, o.tags, 1, cause).forEach(x => result.changes.push({ k: 'faction', label: x.f, d: x.d, faction: true }));
-    result.text = fill(s, val(o.out, s, ctx) || '', ctx) + result.text;
+    result.text = outText + result.text;
   } else {
     const fail = o.fail || { approval: -2, loyalty: -4, credibility: -2 };
     result.changes = applyFx(s, fail, `Defeated in parliament: ${cause}`, { D, ctx });

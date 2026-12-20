@@ -294,7 +294,7 @@ ev('wh-inquiry-report', I, 'transport', 'Four thousand pages, one paragraph',
   (s, ctx) => { const v = via(ctx, 'wh-inquiry-late');
     const open = v === 0 ? 'The inquiry into the inquiry has shamed the Harbourside report into existence.' : v === 1 ? 'Your six-month deadline has been met.' : v === 3 ? 'Left to run, the Harbourside Inquiry has finally finished.' : 'The Harbourside report is out.';
     return `${open} It runs to 4,200 pages, mostly about ferries. Page 3,817 criticises "a junior minister at the time" for signing the contract unread. That minister was {mname}.`; },
-  [ o('Sack {mname}', { credibility: 2, approval: 1, loyalty: -2, bb: 2 }, { tags: ['hardline'], lean: 1, act: 'sack',
+  [ o((s, ctx) => (subj(s, ctx)?.role ? 'Sack {mname}' : 'Condemn {mname} in the strongest terms'), { credibility: 2, approval: 1, loyalty: -2, bb: 2 }, { tags: ['hardline'], lean: 1, act: 'sack',
       out: (s, ctx) => subj(s, ctx)?.role ? '{mname} goes, noting that nobody else read the contract either. This is true and does not help.' : '{mname} has already left government, so you condemn them firmly, from a safe distance.' }),
     o('Accept every finding and publish a full response', { cost: 1, credibility: 2, approval: -1, pc: -2 }, { tags: ['reform'], lean: 0,
       out: 'Your response runs to 18 pages and is read by more people than the report, chiefly because it is 4,182 pages shorter.' }),

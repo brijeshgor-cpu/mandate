@@ -109,17 +109,18 @@ export function remember(p, s, k, h) {
   (p.mem ||= []).push({ t: s.turn, k, h });
   if (p.mem.length > 8) p.mem.shift();
 }
-export const crossed = (p, s, m = 24) => (p?.mem || []).filter(x => (x.k === 'c' || x.k === 's' || x.k === 'm') && s.turn - x.t <= m).length;
+export const crossed = (p, s, m = 24) => (p?.mem || []).filter(x => (x.k === 'c' || x.k === 's' || x.k === 'm' || x.k === 'w') && s.turn - x.t <= m).length;
 export const backed = (p, s, m = 24) => (p?.mem || []).filter(x => x.k === 'b' && s.turn - x.t <= m).length;
 // How memory changes a minister's appetite for plotting (used by rivalScore).
 export const memRival = (p, s) => clamp(1 + crossed(p, s) * 0.1 - backed(p, s) * 0.06, 0.75, 1.4);
 // A line for any card about a minister: the last time you crossed or backed them.
 export function memLine(s, p, ago) {
   const rec = (p?.mem || []).filter(x => s.turn - x.t <= 24 && s.turn > x.t);
-  const last = rec.filter(x => x.k === 'm' || x.k === 's').slice(-1)[0] || rec.slice(-1)[0]; // a move or sacking outweighs a disagreement
+  const last = rec.filter(x => x.k === 'm' || x.k === 's' || x.k === 'w').slice(-1)[0] || rec.slice(-1)[0]; // a move or sacking outweighs a disagreement
   if (!last) return '';
   const h = `“${last.h}”`;
   if (last.k === 'm') return `${p.name} hasn’t forgotten that you moved them out of the job of ${last.h} ${ago(s.turn - last.t)}.`;
+  if (last.k === 'w') return `${p.name} hasn’t forgotten that you took the whip away ${ago(s.turn - last.t)}.`;
   if (last.k === 's') return `${p.name} hasn’t forgotten that you sacked them as ${last.h} ${ago(s.turn - last.t)}.`;
   return last.k === 'c' ? `${p.name} hasn’t forgotten that you overruled them over ${h} ${ago(s.turn - last.t)}.` : `${p.name} remembers that you backed them over ${h} ${ago(s.turn - last.t)}.`;
 }

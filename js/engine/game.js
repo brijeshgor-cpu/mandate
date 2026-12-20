@@ -12,7 +12,7 @@ import { LIB, processPending, pickRandomEvent, renderEvent, resolveEvent, applyF
 import { makeNews, roundupNews } from './news.js';
 import { satireTick } from './wit.js';
 import { initConfidence, meters, logImpact, monthTick } from './confidence.js';
-import { memoryTick, settlePledge, repledge, payNeglect, areaLabel, termPhase, reputation } from './memory.js';
+import { memoryTick, settlePledge, repledge, payNeglect, areaLabel, termPhase, reputation, remember } from './memory.js';
 export { termPhase, reputation };
 import { snap, legacyParts, legacyTitle, assessment } from './legacy.js';
 import { LIBRARY } from '../data/scenarios/index.js';
@@ -211,7 +211,7 @@ function doAct(s, act, ctx, result, o = {}) {
     case 'crisisSack': return doAct(s, 'sack', { ...ctx, m: s.cabinet[CRISIS_AREAS[ctx.area]?.min] }, result);
     case 'whipRemove': s.parl.grudges = (s.parl.grudges || 0) + 1; return '';
     case 'lameduck': if (V) { V.lameDuck = true; V.plot = null; turning(s, 'You promised to stand down before the next election', 1.5); news(`${s.pm.name} to stand down before the next election`, 'party', -0.2); } return '';
-    case 'plotPromote': if (p) { p.rel = clamp(p.rel + 20); p.amb = clamp(p.amb - 4); if (V && p.id === V.feudPid) V.feud *= 0.7; } return '';
+    case 'plotPromote': if (p) { p.rel = clamp(p.rel + 20); p.amb = clamp(p.amb - 4); if (!p.role) { p.junior = "the Prime Minister's Special Envoy"; if (p.whipless) { p.whipless = false; s.parl.gov++; s.parl.oth--; } } if (V && p.id === V.feudPid) V.feud *= 0.7; } return '';
     case 'plotRebuke': {
       if (!p || !V?.plot) return '';
       if (r.chance(clamp(V.pc / 100 + 0.25, 0.2, 0.8))) { V.plot.stage = Math.max(1, V.plot.stage - 1); p.rel = clamp(p.rel - 10); truce(s, 3, 'faced down the plot'); return ` ${p.name} backs off, for now.`; }
@@ -219,7 +219,15 @@ function doAct(s, act, ctx, result, o = {}) {
     }
     case 'plotSack': {
       if (!p || !V?.plot) return '';
-      let t = ''; if (p.role) t = doAct(s, 'sack', ctx, result);
+      if (!p.role) { // no cabinet job to take: a junior post goes, a backbencher loses the whip, an independent gets briefed against
+        p.grudge = true; V.plot.stage = Math.max(1, V.plot.stage - 1);
+        if (p.junior) { remember(p, s, 's', p.junior); news(`${p.name} sacked as ${p.junior.replace(/^the |^a /, '')}`, 'party', -0.1); p.junior = null; truce(s, 2, 'sacked the ringleader'); return ` ${p.name} keeps plotting from the backbenches.`; }
+        if (p.whipless) { truce(s, 1, 'briefed against the plotter'); return ''; }
+        if (s.parl.gov > 1) { p.whipless = true; s.parl.gov--; s.parl.oth++; }
+        s.parl.grudges = (s.parl.grudges || 0) + 1; remember(p, s, 'w', 'the whip');
+        news(`${p.name} stripped of the whip`, 'party', -0.2); truce(s, 2, 'withdrew the whip'); return ' Your majority is one vote smaller.';
+      }
+      const t = doAct(s, 'sack', ctx, result);
       p.grudge = true; V.plot.stage = Math.max(1, V.plot.stage - 1); truce(s, 2, 'sacked the ringleader'); return t + ` ${p.name} keeps plotting from the backbenches.`;
     }
     case 'plotThreaten': {
@@ -529,7 +537,7 @@ export function afterElection(s) {
   const V = s.surv;
   // Winning renews authority but doesn't wipe the slate: fatigue and grudges carry over.
   if (V) { V.fatigue *= le.result === 'won' ? 0.65 : 0.85; for (const id of [...Object.values(s.cabinet), ...s.bench]) { const q = s.people[id]; if (q) q.amb = clamp(q.amb + 4); } gainPC(s, le.result === 'won' ? 25 : 8); V.bb = Math.max(15, V.bb - 15); V.plot = null; V.wonAt = []; turning(s, le.result === 'won' ? `You won the general election${s.term > 1 ? ' again' : ''}` : 'You clung on as a minority government', 0.7); }
-  s.parl.gov = le.seats.gov; s.parl.opp = le.seats.opp; s.parl.oth = le.seats.oth; s.parl.defeats = [];
+  s.parl.gov = le.seats.gov; s.parl.opp = le.seats.opp; s.parl.oth = le.seats.oth; s.parl.defeats = []; for (const q of Object.values(s.people)) q.whipless = false;
   s.term++; s.termTurn = 0; s.campaign = null;
   s.ind.loyalty = clamp(s.ind.loyalty + (le.result === 'won' ? Math.max(4, 14 - (s.term - 1) * 4) : 2));
   if (le.result === 'minority') s.flags.minority = 1;

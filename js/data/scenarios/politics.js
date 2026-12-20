@@ -1,4 +1,4 @@
-import { ev, o, P, inOffice, ord, vary, times } from './_h.js';
+import { ev, o, P, inOffice, ord, vary, times, subj } from './_h.js';
 const SC = 'Political scandals', CD = 'Cabinet disputes', PR = 'Parliamentary rebellions', SA = 'Satire', CA = 'Campaign';
 
 // Scandal flavours for the dynamic scandal event (chosen by the minister's id, so it is stable).
@@ -21,7 +21,7 @@ ev('dyn-scandal', SC, null, 'The {mrole} has some explaining to do',
       out: (s, ctx) => (times(s, ctx, 'dyn-scandal') ? 'You stand by {mname} again. Colleagues admire your loyalty and have started a sweepstake on its limits.' : 'You give {mname} your "full and complete confidence". Everyone in politics knows this is the last thing said before the removal van.'),
       news: '{mname}: "I have nothing to hide that the papers have not already printed"',
       later: [{ fx: { approval: -3, credibility: -2 }, in: [1, 3], p: 0.45, note: 'A second newspaper finds what the first one missed', news: 'New claims pile pressure on {mname}' }] }),
-    o('Sack {mname}', { approval: 1, credibility: 2, loyalty: -2 }, { tags: ['integrity'], act: 'sack',
+    o((s, ctx) => (subj(s, ctx)?.role ? 'Sack {mname}' : 'Disown {mname} in public'), { approval: 1, credibility: 2, loyalty: -2 }, { tags: ['integrity'], act: 'sack',
       out: '{mname} leaves to spend more time with their family and, according to three Sunday papers, with your potential challengers.' }),
     o('Refer it to the independent ethics adviser', { approval: -1, credibility: 1 }, { tags: ['integrity', 'cautious', 'inquiry'], act: 'scandal',
       out: 'The ethics adviser, who has no staff, no powers and a strong sense of duty, opens a file. {mname} calls it "a chance to clear my name".',
@@ -34,7 +34,7 @@ ev('dyn-leak', CD, null, 'Cabinet minutes on the front page',
       later: [{ fx: { loyalty: -2 }, in: [1, 2], p: 0.4, note: 'The leak inquiry\'s interim findings are leaked' }] }),
     o('Confront {mname} privately', { loyalty: 1 }, { tags: ['cautious'], act: 'relup',
       out: '{mname} denies everything and thanks you for "the honesty in the room". The next leak is noticeably kinder about you.' }),
-    o('Sack {mname}', { loyalty: -3, approval: 0 }, { tags: ['hardline'], act: 'sack',
+    o((s, ctx) => (subj(s, ctx)?.role ? 'Sack {mname}' : 'Disown {mname} in public'), { loyalty: -3, approval: 0 }, { tags: ['hardline'], act: 'sack',
       out: '{mname} is sacked. Their resignation statement reaches the press before it reaches you, which rather settles the question.' }) ],
   { dyn: true, cd: 0, recur: true, tone: 'comic' }),
 ev('dyn-resign-threat', CD, null, '{mname} threatens to resign',

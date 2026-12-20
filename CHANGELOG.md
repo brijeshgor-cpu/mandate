@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.12.5: you can't sack a backbencher (2026-12-20)
+- Fixed: the "what comes next" plot card offered to sack a plotter who had already left government. The options now
+  depend on where they sit:
+  - in cabinet: sack them, or give them a bigger job (as before);
+  - in a junior post: sack them from it, or give them a grander title;
+  - on the backbenches: withdraw the whip (they sit as an independent and your majority drops by one), or bring them
+    back inside as your special envoy;
+  - without the whip: have the whips brief against them, or restore the whip and make them your envoy.
+- Ministers remember losing the whip ("hasn't forgotten that you took the whip away").
+- The Harbourside report and the scandal and leak cards say "Condemn" or "Disown" instead of "Sack" for someone with no
+  government job.
+- Fixed: an outcome's text was written after its effect, so a sacking card could describe the minister as already gone.
+
 ## 3.12.4: every month's story in Recent impact (2026-12-20)
 - Fixed: a meter's *Recent impact* listed a month only if something moved that meter by a whole point, so a decision
   that didn't touch it (or moved it by less than a point) was missing, and this month's story often seemed absent.
