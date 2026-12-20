@@ -5,7 +5,7 @@ import { clamp, nudge, note, scaleBn, fmtBn, IND_KEYS, SVC_KEYS, IND_LABEL, SVC_
 import { spendBn } from './economy.js';
 import { effComp, minister, adviceFor } from './cabinet.js';
 import { factionReact, commonsVote } from './politics.js';
-import { spendPC, gainPC, crisisOf, turning } from './survival.js';
+import { truce, spendPC, gainPC, crisisOf, turning } from './survival.js';
 import { ROLES, REGIONS, FOREIGN, GROUPS, FACTIONS } from '../data/world.js';
 import { LIBRARY } from '../data/scenarios/index.js';
 import { PERSONAS } from '../data/personas.js';
@@ -94,7 +94,7 @@ export function applyFx(s, fxIn, cause, opts = {}) {
     const V = s.surv;
     if (fx.bb) { const d = fx.bb < 0 ? fx.bb * paid : fx.bb; V.bb = clamp(V.bb + d); out.push({ k: 'bb', label: 'Backbench unrest', d }); }
     if (fx.fatigue) { const d = fx.fatigue < 0 ? fx.fatigue * paid : fx.fatigue; V.fatigue = clamp(V.fatigue + d); out.push({ k: 'fatigue', label: 'Leadership fatigue', d }); }
-    if (fx.plot && V.plot) { V.plot.stage = Math.max(0, Math.min(4, V.plot.stage + Math.round(fx.plot * (fx.plot < 0 ? paid : 1)))); if (!V.plot.stage) V.plot = null; }
+    if (fx.plot && V.plot) { const st0 = V.plot.stage; V.plot.stage = Math.max(0, Math.min(4, V.plot.stage + Math.round(fx.plot * (fx.plot < 0 ? paid : 1)))); if (!V.plot.stage) V.plot = null; if (fx.plot < 0 && (V.plot?.stage ?? 0) < st0) truce(s, 3, 'pushed the plot back'); }
     if (fx.relief && opts.ctx?.area) { const c = crisisOf(s, opts.ctx.area); if (c && paid >= 0.5) c.stage = Math.max(1, c.stage - fx.relief); }
     if (fx.hold && opts.ctx?.area) { const c = crisisOf(s, opts.ctx.area); if (c) c.held = s.turn + Math.round(fx.hold * paid); }
     if (fx.reversal) { V.reversals.push(s.turn); const n = V.reversals.filter(t => s.turn - t <= 12).length; s.cred = clamp(s.cred - 1.5 * n); note(s, 'credibility', -1.5 * n, 'Another U-turn'); if (n >= 2) turning(s, 'Repeated U-turns damaged your credibility', 1); }

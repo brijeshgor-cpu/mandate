@@ -303,3 +303,12 @@ more likely, so the survival curve holds.
 | after | 28% | 44% | 84.8 | 77.5 | 75.8 | 71.6 |
 
 `test/survival.mjs 4000 --diff normal`: dev 84.0 / 76.4 / 74.8 / 71.3, val 84.9 / 77.1 / 75.4 / 71.6 (target 82/78/75/70).
+
+## The truce (3.11)
+
+Owner feedback: after beating a plot, the same plotters came straight back. Wins now start a truce (`truce()` /
+`inTruce()` in survival.js): contest won 9 months, confidence vote 6, `ultWin` 5, `plotPurge` 4, a card pushing the plot
+back or `plotRebuke`/`plotThreaten` succeeding 3, `plotSack` 2, a plot fading on its own 2. During it no plot starts or
+advances (25% a month to fade a stage), `dyn-ultimatum` and `dyn-walkout` aren't raised, and `wounded` is 0. It ends if
+Public or Media falls 10 below its value at the start. Retuned Standard: `chal 0.55, rival 0.55, feud 140, fatigue 0.95`.
+4,000 careers: dev 82.3 / 78.1 / 76.1 / 72.9, val 82.5 / 77.8 / 76.0 / 72.7. Back-to-back plot cards: 1 per 600 careers.

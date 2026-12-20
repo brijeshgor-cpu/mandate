@@ -3,6 +3,7 @@
 // capital, credibility memory, backbench unrest, leadership plots, crisis escalation, cabinet
 // confidence and an opposition that looks for weaknesses. Nothing here removes a PM directly:
 // it raises warning signs and events, and the player's choices decide what happens next.
+import { meters as confMeters } from './confidence.js';
 import { clamp, note } from './core.js';
 import { DIFFICULTY, ROLES } from '../data/world.js';
 import { minister } from './cabinet.js';
@@ -55,6 +56,26 @@ export function raise(s, ev, ctx = {}, pri = 1) {
   s.dynQ ||= [];
   if (s.dynQ.some(q => q.ev === ev)) return;
   s.dynQ.push({ ev, ctx, pri });
+}
+
+// ---------- the truce after a win (3.11) ----------
+// Seeing off a leadership threat buys time: while the truce lasts no new plot starts, an existing plot can't
+// advance (it tends to fade), and ultimatums and walkouts wait. It ends early if the public or the press turn
+// on you: Public or Media down 10 points from where they were when it began.
+export function truce(s, months, why) {
+  const V = s.surv; if (!V) return;
+  const m = confMeters(s), until = s.turn + months;
+  if (V.truce && V.truce.until >= until) return;
+  V.truce = { until, pub: m.public, med: m.media, why };
+}
+export function inTruce(s, news) {
+  const V = s.surv, T0 = V?.truce; if (!T0) return false;
+  if (s.turn > T0.until) { V.truce = null; return false; }
+  const m = confMeters(s);
+  if (m.public < T0.pub - 10 || m.media < T0.med - 10) {
+    V.truce = null; news?.('The truce in the party is over as the polls and the papers turn', 'party', -0.4); return false;
+  }
+  return true;
 }
 
 // ---------- political capital ----------
@@ -164,7 +185,7 @@ export function threat(s) {
     plot: V.plot ? V.plot.stage * 3 : 0,
     rival: rv ? clamp((rv.amb - 60) * 0.06 + (rv.pop - 50) * 0.08 + (rv.grudge ? 1.5 : 0), 0, 6) : 0,
     opposition: (s.opp.strength - 50) * 0.18,
-    wounded: recent(V.wonAt, s, 24) * 4,
+    wounded: V.truce && s.turn <= V.truce.until ? 0 : recent(V.wonAt, s, 24) * 4,
     resignations: recent(V.resigns, s, 6) * 4,
     authority: Math.max(-2, (35 - V.pc) * 0.15),
     succession: (s.term - 1) * T.succ,
@@ -279,6 +300,7 @@ function plotTick(s, r, D, news, th) {
   const V = s.surv, sc = th.score;
   if (V.lameDuck || s.phase === 'preelection' || s.phase === 'campaign') return;
   if (V.plot && !s.people[V.plot.pid]) V.plot = null;
+  if (inTruce(s, news)) { if (V.plot && r.chance(0.25)) { V.plot.stage--; if (V.plot.stage <= 0) { V.plot = null; news('Leadership speculation fades', 'party', 0.3); } } return; }
   const feudOn = V.feud > 0 && (!V.plot || V.plot.pid === V.feudPid) && s.people[V.feudPid];
   if (s.turn < (feudOn ? D.feudGrace ?? 1 : D.settle ?? 3) || (s.term > 1 && s.termTurn < 3) || s.turn - (s.lastChallenge ?? -99) <= 4) return;
   const pS = T.pS - (feudOn ? V.feud : 0);
@@ -296,7 +318,7 @@ function plotTick(s, r, D, news, th) {
   // A defeated leadership rival's supporters are loyal to them, not to you: knock the plot back and
   // they regroup, until the feud fades or you bring the rival inside.
   if (feudOn && P.stage < P.hi && r.chance(V.feud / 30)) { P.stage = P.hi; news(`${rv.name}'s supporters regroup`, 'party', -0.3); }
-  if (sc < pS - 4) { if (r.chance(0.3)) { P.stage--; if (P.stage <= 0) { V.plot = null; news('Leadership speculation fades', 'party', 0.3); } } return; }
+  if (sc < pS - 4) { if (r.chance(0.3)) { P.stage--; truce(s, 2, 'saw the plot fade'); if (P.stage <= 0) { V.plot = null; news('Leadership speculation fades', 'party', 0.3); } } return; }
   if (sc < pS) return;
   let ch = ((sc - pS) / (100 - pS)) * T.plotAdv * D.chal + (V.bbStage >= 4 ? 0.15 : 0) + clamp((rv.amb - 60) / 200, -0.1, 0.15);
   if (V.crises.some(c => c.stage >= 5)) ch += 0.2;

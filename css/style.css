@@ -807,3 +807,4 @@ html:has(.title.screen), body:has(.title.screen) { background: var(--navy); }
 .sc-square:active .sq-plaque { transform: translateY(1px); }
 .imp .ik b { font-weight: 700; } .imp .ik b.up { color: var(--good, #2F6E4C); } .imp .ik b.down { color: var(--bad, #A3362C); }
 .imp .xs { white-space: nowrap; }
+.pm-panel .truce, .truce { background: color-mix(in srgb, var(--good, #2F6E4C) 12%, transparent); color: var(--ink); border-radius: 10px; padding: 9px 12px; font-size: 14px; line-height: 1.35; margin: 8px 0; }

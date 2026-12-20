@@ -15,7 +15,7 @@ import { randomIdentity, bust, LOOKS, CVS, partyFor } from './identity.js';
 import { fill } from '../engine/events.js';
 import { METERS, meters, moodWord, meterRead, extremes, ENDING_METER, tone as mtone } from '../engine/confidence.js';
 
-const VERSION = '3.10.2';
+const VERSION = '3.11.0';
 const app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const initials = n => esc(String(n).split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase());
@@ -266,6 +266,7 @@ function survivalHeader() {
       </div>
       <p class="quip">${esc(statusQuip(S, t))}</p>
       ${t.rank >= 3 && t.why[0] ? `<p class="danger">${esc(t.why[0])}</p>` : ''}
+      ${V.truce && S.turn <= V.truce.until ? `<p class="truce">Truce: you ${esc(V.truce.why)}, and the party has fallen in behind you until ${esc(G.dateLabel({ ...S, turn: V.truce.until }))}. It ends sooner if the public or the press turn on you.</p>` : ''}
       <h3>What's keeping you up at night</h3>
       <ul class="why">${(t.rank >= 3 && t.why[0] && why.length > 1 ? why.slice(1) : why).map(w => `<li>${esc(w)}</li>`).join('')}</ul>
       <div class="sms">

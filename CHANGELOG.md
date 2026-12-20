@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.11.0: winning buys you time (2026-12-20)
+- **A truce after a win.** See off a leadership challenge (9 months), win a confidence vote (6), win round a cabinet
+  delegation (5), or face down, purge or outlast a plot (2–4 months), and the party falls in behind you: no new plot
+  can start, an existing one can only fade, and ultimatums and walkouts wait. Winning a challenge no longer counts
+  against you as a "wound" while the truce lasts.
+- **It ends early if the public or the press turn on you:** Public or Media 10 points below where they were.
+- Your study shows the truce and when it ends.
+- Plot cards no longer come back the month after you beat them (in 600 test careers: about 290 back-to-back plot
+  repeats before, 1 now).
+- Rebalanced so the game is as hard as before: 82% survive 6 months, 78% a year, 76% 18 months, 73% two years
+  (4,000 careers). A challenge by the end of the first year: 31% of careers (was 44%).
+
 ## 3.10.2: a crisis that comes back picks up where you left it (2026-12-20)
 - When a crisis worsens within five months of its last briefing, the card now follows on from what you did:
   "Economic downturn worsens: now a political crisis", opening with your last choice ("The Jobs and Growth Council,

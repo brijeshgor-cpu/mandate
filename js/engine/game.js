@@ -7,7 +7,7 @@ import { newState, suggestManifesto } from './state.js';
 import { econTick, serviceTick, refreshFinances, projectBudget, LIMITS, BUDGET_KEYS } from './economy.js';
 import { cabinetTick, dismiss, appoint, refillBench, minister, makePerson, reshuffleCost } from './cabinet.js';
 import { indicatorTick, oppositionTick, votingIntention, seatsFrom, commonsVote, manifestoScore, manifestoDefs, factionReact, majority } from './politics.js';
-import { initSurvival, survivalTick, threat, raise, turning, spendPC, gainPC, contestChance, cabinetConfidence, obituary, REASON_TEXT, STATUS, CRISIS_AREAS, STAGES } from './survival.js';
+import { truce, inTruce, initSurvival, survivalTick, threat, raise, turning, spendPC, gainPC, contestChance, cabinetConfidence, obituary, REASON_TEXT, STATUS, CRISIS_AREAS, STAGES } from './survival.js';
 import { LIB, processPending, pickRandomEvent, renderEvent, resolveEvent, applyFx, whoPick } from './events.js';
 import { makeNews, roundupNews } from './news.js';
 import { satireTick } from './wit.js';
@@ -120,9 +120,9 @@ export function endMonth(s) {
   oppositionTick(s, r, D, news);
   const th = survivalTick(s, r, news);
   const dyn = cabinetTick(s, r);
-  if (dyn) raise(s, dyn.ev, { m: dyn.m, m2: dyn.m2 }, dyn.ev === 'dyn-walkout' ? 8 : 1);
+  if (dyn && !(dyn.ev === 'dyn-walkout' && inTruce(s))) raise(s, dyn.ev, { m: dyn.m, m2: dyn.m2 }, dyn.ev === 'dyn-walkout' ? 8 : 1);
   const V = s.surv;
-  if (s.mode === 'campaign' && V.plot?.stage >= 3 && cabinetConfidence(s) < 38 && th.score >= 70 && r.chance(0.25 * D.chal)) raise(s, 'dyn-ultimatum', {}, 9);
+  if (s.mode === 'campaign' && V.plot?.stage >= 3 && cabinetConfidence(s) < 38 && th.score >= 70 && !inTruce(s) && r.chance(0.25 * D.chal)) raise(s, 'dyn-ultimatum', {}, 9);
   refreshFinances(s);
   s.vi = votingIntention(s);
   s.seatsProj = seatsFrom(s, s.vi);
@@ -201,18 +201,18 @@ function doAct(s, act, ctx, result, o = {}) {
     case 'plotPromote': if (p) { p.rel = clamp(p.rel + 20); p.amb = clamp(p.amb - 4); if (V && p.id === V.feudPid) V.feud *= 0.7; } return '';
     case 'plotRebuke': {
       if (!p || !V?.plot) return '';
-      if (r.chance(clamp(V.pc / 100 + 0.25, 0.2, 0.8))) { V.plot.stage = Math.max(1, V.plot.stage - 1); p.rel = clamp(p.rel - 10); return ` ${p.name} backs off, for now.`; }
+      if (r.chance(clamp(V.pc / 100 + 0.25, 0.2, 0.8))) { V.plot.stage = Math.max(1, V.plot.stage - 1); p.rel = clamp(p.rel - 10); truce(s, 3, 'faced down the plot'); return ` ${p.name} backs off, for now.`; }
       V.bb = clamp(V.bb + 3); p.rel = clamp(p.rel - 15); return ` The rebuke backfires: ${p.name} is now openly sympathetic to the rebels.`;
     }
     case 'plotSack': {
       if (!p || !V?.plot) return '';
       let t = ''; if (p.role) t = doAct(s, 'sack', ctx, result);
-      p.grudge = true; V.plot.stage = Math.max(1, V.plot.stage - 1); return t + ` ${p.name} keeps plotting from the backbenches.`;
+      p.grudge = true; V.plot.stage = Math.max(1, V.plot.stage - 1); truce(s, 2, 'sacked the ringleader'); return t + ` ${p.name} keeps plotting from the backbenches.`;
     }
     case 'plotThreaten': {
       if (!V?.plot) return '';
       s.parl.grudges = (s.parl.grudges || 0) + 1;
-      if (r.chance(0.5)) { V.plot.stage = Math.max(1, V.plot.stage - 1); return ' The threats work: several MPs fall back into line.'; }
+      if (r.chance(0.5)) { V.plot.stage = Math.max(1, V.plot.stage - 1); truce(s, 3, 'faced down the plot'); return ' The threats work: several MPs fall back into line.'; }
       V.plot.stage = Math.min(4, V.plot.stage + 1); return ' The threats leak to the press and backfire. More MPs join the plotters.';
     }
     case 'plotPurge': {
@@ -220,7 +220,7 @@ function doAct(s, act, ctx, result, o = {}) {
       let t = ''; if (p?.role) t += doAct(s, 'sack', ctx, result);
       const other = Object.keys(ROLES).map(x => minister(s, x)).filter(q => q && q.rel < 35).sort((a, b) => a.rel - b.rel)[0];
       if (other) t += doAct(s, 'sack', { m: other.id }, result);
-      V.plot.stage = Math.max(1, V.plot.stage - 2); if (p) p.grudge = true; return t;
+      V.plot.stage = Math.max(1, V.plot.stage - 2); if (p) p.grudge = true; truce(s, 4, 'purged the plotters'); return t;
     }
     case 'walkoutGive': for (const q of Object.keys(ROLES).map(x => minister(s, x))) if (q && q.rel < 30) q.rel = clamp(q.rel + 15); return '';
     case 'walkout': case 'walkoutSplit': {
@@ -241,7 +241,7 @@ function doAct(s, act, ctx, result, o = {}) {
     }
     case 'ultWin': {
       if (!V) return '';
-      if (r.chance(0.2 + paid * 0.35)) { if (V.plot) V.plot.stage = Math.max(1, V.plot.stage - 2); return ' Your new agenda wins the room. The delegation leaves, if not convinced, then at least quiet.'; }
+      if (r.chance(0.2 + paid * 0.35)) { if (V.plot) V.plot.stage = Math.max(1, V.plot.stage - 2); truce(s, 5, 'won the cabinet round'); return ' Your new agenda wins the room. The delegation leaves, if not convinced, then at least quiet.'; }
       if (V.plot) { V.plot.stage = 5; s.lastChallenge = s.turn; raise(s, 'dyn-challenge', { m: V.plot.pid }, 10); }
       return ' They are not convinced. A challenge is now inevitable.';
     }
@@ -278,7 +278,7 @@ function doAct(s, act, ctx, result, o = {}) {
       s.diag.lastContest = { prob: Math.round(prob * 100), mod: Math.round(mod * 100) / 100, threat: Math.round(threat(s).score), challengerPop: ch.pop };
       if (r.chance(prob)) {
         s.ind.loyalty = clamp(s.ind.loyalty + 3); s.ind.approval = clamp(s.ind.approval + 1);
-        if (V) { V.bb = clamp(V.bb - 12); V.plot = null; V.feud = 0; V.challengesWon++; V.wonAt.push(s.turn); if (o.cm === 0) gainPC(s, 12); }
+        if (V) { V.bb = clamp(V.bb - 12); V.plot = null; V.feud = 0; V.challengesWon++; V.wonAt.push(s.turn); if (o.cm === 0) gainPC(s, 12); truce(s, 9, 'won a leadership contest'); }
         turning(s, `You survived a leadership challenge from ${ch.name}`, 1.5);
         if (p) { p.rel = 15; p.grudge = true; if (p.role) { const role = p.role; const rep = s.bench.map(id => s.people[id]).filter(x => x.id !== p.id).sort((a, b) => b.loy - a.loy)[0]; if (rep) { dismiss(s, role, rep.id, r); s.ind.loyalty = clamp(s.ind.loyalty + 2); } } }
         news(`${s.pm.name} sees off leadership challenge from ${ch.name}`, 'party', 0.6);
@@ -293,7 +293,7 @@ function doAct(s, act, ctx, result, o = {}) {
       if (V) V.confVotes++;
       const th = threat(s).score;
       const v = commonsVote(s, r, clamp(0.06 + (V?.bb || 30) / 400 + Math.max(0, th - 60) / 400, 0.05, 0.45), { reb: m.reb ? (m.reb < 1 ? 1 - (1 - m.reb) * paid : m.reb) : 1, oth: (m.oth || 0) * paid });
-      if (v.pass) { s.ind.loyalty = clamp(s.ind.loyalty + 4); if (V) { V.confWon++; gainPC(s, 5); } news(`Government survives confidence vote ${v.ayes}–${v.noes}`, 'party', 0.3); turning(s, `You survived a no-confidence vote, ${v.ayes}–${v.noes}`, 0.8); return ` The government survived, ${v.ayes}–${v.noes}.`; }
+      if (v.pass) { s.ind.loyalty = clamp(s.ind.loyalty + 4); if (V) { V.confWon++; gainPC(s, 5); truce(s, 6, 'won a confidence vote'); } news(`Government survives confidence vote ${v.ayes}–${v.noes}`, 'party', 0.3); turning(s, `You survived a no-confidence vote, ${v.ayes}–${v.noes}`, 0.8); return ` The government survived, ${v.ayes}–${v.noes}.`; }
       // The country's rules: the government resigns; if the opposition can command a majority it
       // takes office, otherwise parliament is dissolved for an election.
       if (s.mode === 'campaign' && s.parl.opp + s.parl.oth * 0.6 >= s.parl.total / 2) {
