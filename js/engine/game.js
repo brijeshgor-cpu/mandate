@@ -12,6 +12,8 @@ import { LIB, processPending, pickRandomEvent, renderEvent, resolveEvent, applyF
 import { makeNews, roundupNews } from './news.js';
 import { satireTick } from './wit.js';
 import { initConfidence, meters, logImpact, monthTick } from './confidence.js';
+import { memoryTick, settlePledge, repledge, payNeglect, areaLabel, termPhase, reputation } from './memory.js';
+export { termPhase, reputation };
 import { snap, legacyParts, legacyTitle, assessment } from './legacy.js';
 import { LIBRARY } from '../data/scenarios/index.js';
 
@@ -67,7 +69,7 @@ export function beginMonth(s) {
   const dq = (s.dynQ || []).filter(q => LIB[q.ev] && (!LIB[q.ev].cond || LIB[q.ev].cond(s, q.ctx))).sort((a, b) => b.pri - a.pri);
   s.dynQ = [];
   let nDyn = 0;
-  for (const q of dq) { if (q.pri >= 9 || nDyn < 1) { forced.unshift({ id: q.ev, ctx: q.ctx }); nDyn++; } else if (q.pri >= 3 && q.ev.startsWith('crisis')) s.dynQ.push(q); }
+  for (const q of dq) { if (q.pri >= 9 || nDyn < 1) { forced.unshift({ id: q.ev, ctx: q.ctx }); nDyn++; } else if (q.pri >= 3 && /^crisis|^dyn-pledge|^dyn-neglect/.test(q.ev)) s.dynQ.push(q); }
   forced.sort((a, b) => (LIB[b.id]?.cat === 'Leadership') - (LIB[a.id]?.cat === 'Leadership'));
   if ((s.econ.debtRatio > 150 || s.econ.premium > 5.5) && (s.fired['dyn-bailout'] || 0) < 3 && s.turn - (s.lastBailout ?? -99) > 18) { forced.unshift({ id: 'dyn-bailout', ctx: {} }); s.lastBailout = s.turn; }
   // One briefing a month (3.4). Urgent business that doesn't fit waits for next month's desk, at most two items.
@@ -119,6 +121,7 @@ export function endMonth(s) {
   indicatorTick(s, r, D);
   oppositionTick(s, r, D, news);
   const th = survivalTick(s, r, news);
+  if (s.mode === 'campaign') memoryTick(s, r, news);
   const dyn = cabinetTick(s, r);
   if (dyn && !(dyn.ev === 'dyn-walkout' && inTruce(s))) raise(s, dyn.ev, { m: dyn.m, m2: dyn.m2 }, dyn.ev === 'dyn-walkout' ? 8 : 1);
   const V = s.surv;
@@ -309,6 +312,11 @@ function doAct(s, act, ctx, result, o = {}) {
     case 'election': callElection(s, true); return ' Parliament will be dissolved for a snap election.';
     case 'resign': endCareer(s, 'resigned', null, o.why || 'resigned'); return '';
     case 'brokenVote': s.brokenVotes++; return '';
+    case 'pledgeKept': settlePledge(s, ctx, true); return '';
+    case 'pledgeMissed': settlePledge(s, ctx, false); return '';
+    case 'pledgeRetry': settlePledge(s, ctx, false); repledge(s, r, ctx); return ` A new deadline: ${areaLabel(ctx.area)} must be better within eight months.`;
+    case 'neglectFund': payNeglect(s, ctx.area, 0.7 * paid); return '';
+    case 'neglectPatch': payNeglect(s, ctx.area, 0.3); return '';
     default: return '';
   }
 }

@@ -2,6 +2,7 @@
 // not a forecasting model. All rates are annual percentages; money in bn.
 import { clamp, note, SVC_KEYS } from './core.js';
 import { effComp } from './cabinet.js';
+import { neglectPull } from './memory.js';
 
 export const BUDGET_KEYS = ['health', 'education', 'defence', 'infrastructure', 'welfare', 'environment'];
 export const BASE_SPEND = { health: 7.5, education: 5, defence: 2.2, infrastructure: 2.5, welfare: 9, environment: 0.8 };
@@ -143,7 +144,7 @@ export function serviceTargets(s) {
 export function serviceTick(s) {
   const T = serviceTargets(s);
   for (const k of SVC_KEYS) {
-    s.svc[k] = clamp(s.svc[k] + (clamp(T[k], 3, 97) - s.svc[k]) * 0.05);
+    s.svc[k] = clamp(s.svc[k] + (clamp(T[k] - neglectPull(s, k), 3, 97) - s.svc[k]) * 0.05);
     s.svcMod[k] *= 0.985;
   }
 }

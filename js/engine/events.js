@@ -6,6 +6,7 @@ import { spendBn } from './economy.js';
 import { effComp, minister, adviceFor } from './cabinet.js';
 import { factionReact, commonsVote } from './politics.js';
 import { truce, spendPC, gainPC, crisisOf, turning } from './survival.js';
+import { notePromise, noteNeglect, repEffect, remember, memLine } from './memory.js';
 import { ROLES, REGIONS, FOREIGN, GROUPS, FACTIONS } from '../data/world.js';
 import { LIBRARY } from '../data/scenarios/index.js';
 import { PERSONAS } from '../data/personas.js';
@@ -27,7 +28,7 @@ export function fill(s, str, ctx = {}) {
     opp: s.opp.name, oppLeader: s.opp.leader, region: ctx.region || REGIONS[0], min: adv?.name || 'The minister',
     ...Object.fromEntries(Object.keys(ROLES).map(k => [k, minister(s, k)?.name || 'the ' + ROLES[k].label])),
     mpers: m?.pers && PERSONAS[m.pers] ? PERSONAS[m.pers].label.replace(/^The /, 'the ') : 'the minister',
-    prev: ctx.prev ? ctx.prev.charAt(0).toLowerCase() + ctx.prev.slice(1) : 'what you decided', prevago: ctx.prevT == null ? 'earlier' : agoText(s.turn - ctx.prevT),
+    prev: ctx.prev ? ctx.prev.charAt(0).toLowerCase() + ctx.prev.slice(1) : 'what you decided', prevago: ctx.prevT == null ? 'earlier' : agoText(s.turn - ctx.prevT), Prevago: ctx.prevT == null ? 'Earlier' : agoText(s.turn - ctx.prevT).replace(/^./, c => c.toUpperCase()),
     mname: m?.name || '', mrole: m?.role ? ROLES[m.role].label : 'backbencher', m2name: m2?.name || '', m2role: m2?.role ? ROLES[m2.role].label : '',
     ...FOREIGN,
   };
@@ -223,17 +224,21 @@ export function schedule(s, r, evId, oIdx, ctx, base = false) {
 }
 
 // ---------- presenting and resolving ----------
+// A gamble: the outcome depends on luck (a bluff, a threat, a by-election) or the option has a follow-up that may
+// go badly. The card says "Could backfire" and nothing more: no numbers.
+const GAMBLE_ACTS = new Set(['bluff', 'plotRebuke', 'plotThreaten', 'ultWin', 'ultRefuse', 'byelection', 'walkoutSplit']);
+export const gamble = o => GAMBLE_ACTS.has(o.act) || o.cm === 'smear' || !!(o.risk && o.later?.some(l => l.ev));
 export function renderEvent(s, item) {
   const ev = LIB[item.id];
   const ctx = { ...item.ctx, min: ev.min };
-  const opts = ev.opts.map((o, i) => ({ i, label: fill(s, o.label, ctx), hints: hintsFor(s, o), vote: !!o.vote }));
+  const opts = ev.opts.map((o, i) => ({ i, label: fill(s, o.label, ctx), hints: hintsFor(s, o), vote: !!o.vote, risky: gamble(o) }));
   // Options appear in a different order each time, so their position never gives the answer away.
   if (!ev.keepOrder) { let h = 2166136261 ^ (s.seed || 0) ^ (s.turn * 7919); for (const ch of ev.id) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); for (let i = opts.length - 1; i > 0; i--) { h = Math.imul(h ^ (h >>> 13), 1274126177); const j = (h >>> 0) % (i + 1); [opts[i], opts[j]] = [opts[j], opts[i]]; } }
   const adv = ev.min ? adviceFor(s, ev, ev.opts) : null;
   return {
     id: ev.id, cat: ev.cat, title: fill(s, ev.title, ctx), text: fill(s, val(ev.text, s, ctx), ctx), bg: fill(s, val(ev.bg, s, ctx), ctx),
     min: ev.min, advice: adv && { ...adv, label: fill(s, ev.opts[adv.idx].label, ctx), say: fill(s, ev.say?.[adv.idx] || '', ctx) },
-    opts, story: ev.story, followUp: !!item.ctx?.from,
+    opts, story: ev.story, followUp: !!item.ctx?.from, memo: ctx.m && !ev.noMemo ? memLine(s, s.people[ctx.m], agoText) : '',
   };
 }
 
@@ -271,6 +276,7 @@ export function resolveEvent(s, r, D, item, idx, news, acts) {
   if (passed) {
     result.changes = applyFx(s, o.fx, cause, { role: ev.min, D, dr, ctx, advisor: advisor?.id });
     if (o.act) { const t = acts(o.act, ctx, result, o); if (t) result.text += t; }
+    if (s.mem && s.mode === 'campaign') { notePromise(s, r, ev, o, ctx, result.changes, result.title, result.choice); noteNeglect(s, ev, o, result.changes, result.title, result.choice); result.text += repEffect(s, o, result.changes, news); }
     schedule(s, r, ev.id, idx, ctx);
     factionReact(s, o.tags, 1, cause).forEach(x => result.changes.push({ k: 'faction', label: x.f, d: x.d, faction: true }));
     result.text = fill(s, val(o.out, s, ctx) || '', ctx) + result.text;
@@ -284,7 +290,8 @@ export function resolveEvent(s, r, D, item, idx, news, acts) {
   // A minister whose advice is ignored on a matter of conviction takes it personally.
   if (advisor) {
     const advIdx = adviceFor(s, ev, ev.opts)?.idx;
-    if (advIdx === idx) advisor.rel = clamp(advisor.rel + 3);
+    if (advIdx === idx) { advisor.rel = clamp(advisor.rel + 3); remember(advisor, s, 'b', result.title); }
+    else if (advIdx !== undefined) remember(advisor, s, 'c', result.title);
     else if (advIdx !== undefined && (o.fx?.approval || 0) > 0) s.againstAdvice = (s.againstAdvice || 0) + 1; // and it worked
     else if (o.lean !== undefined && Math.abs(o.lean - advisor.lean) >= 2) {
       advisor.rel = clamp(advisor.rel - 9);

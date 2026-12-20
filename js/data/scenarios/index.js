@@ -15,9 +15,10 @@ import recentEconomy from './recent-economy.js';
 import recentServices from './recent-services.js';
 import recentSociety from './recent-society.js';
 import recentPolitics from './recent-politics.js';
+import record from './record.js';
 
 const ALL = [...economy, ...services, ...society, ...world, ...politics, ...strikes, ...media, ...survival, ...comedy, ...whitehall, ...arcs,
-  ...recentScandal, ...recentEconomy, ...recentServices, ...recentSociety, ...recentPolitics];
+  ...recentScandal, ...recentEconomy, ...recentServices, ...recentSociety, ...recentPolitics, ...record];
 
 // Normalise authoring slips (a `later` written inside fx) and catch duplicate ids or
 // consequences that point at scenarios that don't exist.

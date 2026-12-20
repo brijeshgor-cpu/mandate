@@ -6,6 +6,7 @@ import { BASE_SPEND, refreshFinances } from './economy.js';
 import { initCabinet, refillBench } from './cabinet.js';
 import { initFactions, votingIntention, seatsFrom } from './politics.js';
 import { initSurvival, seedCrises, seedRival } from './survival.js';
+import { initMemory } from './memory.js';
 
 export const SAVE_VERSION = 5;
 
@@ -80,7 +81,7 @@ export function newState(o) {
   initCabinet(s, r2); refillBench(s, r2); initFactions(s, r2);
   s.vi = votingIntention(s);
   s.seatsProj = seatsFrom(s, s.vi);
-  initSurvival(s); seedCrises(s); seedRival(s, r2); s.dynQ = [];
+  initSurvival(s); seedCrises(s); seedRival(s, r2); s.dynQ = []; initMemory(s);
   return s;
 }
 

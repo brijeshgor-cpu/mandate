@@ -126,6 +126,7 @@ export function dismiss(s, role, replacementId, r) {
   s.ind.approval = clamp(s.ind.approval + cost.approval); note(s, 'approval', cost.approval, `Reaction to the reshuffle`);
   if (cost.bb && s.surv) s.surv.bb = clamp(s.surv.bb + cost.bb);
   s.sackedCount = (s.sackedCount || 0) + 1;
+  (old.mem ||= []).push({ t: s.turn, k: 's', h: ROLES[role].label }); if (old.mem.length > 8) old.mem.shift();
   old.role = null; old.grudge = cost.grudge; old.out = true; old.rel = clamp(old.rel - 30);
   s.bench.push(old.id);
   delete s.cabinet[role];

@@ -1,5 +1,30 @@
 # Changelog
 
+## 3.12.0: the past comes back (2026-12-20)
+- **Promises fall due.** A decision that clearly improves a service or the economy is now a promise. Eight to twelve
+  months later the papers check whether it lasted, and a card quotes your original decision back to you. Kept: take
+  the credit (worth more than the original choice). Missed: admit it and set a new deadline, blame someone, insist it
+  was kept, or pay to fix it late. In testing about 1.2 promises a career fall due, and 59% are kept.
+- **A reputation.** Stand firm four times in 18 months and a U-turn becomes a big story (extra credibility cost).
+  Back down twice and the papers don't believe you when you stand firm. Keeping or missing promises builds a record too.
+- **Ministers remember.** Each minister remembers when you followed their advice, overruled them or sacked them. Memos
+  about a minister can say so. Ministers you keep overruling are likelier to lead a plot and may come to see you about
+  it; ministers you have backed may defend you when a plot gathers.
+- **Cuts catch up with you.** Cuts and underfunding build a hidden backlog that shows 8–12 months later as a service
+  that keeps sliding, with a card that names the decision that caused it.
+- **The shape of a term.** Honeymoon, first year, midterm, second half and the run-up to the election, each with its
+  own pressures (a midterm slump and more plots; MPs closing ranks before the election) and new cards: spend the
+  honeymoon, the midterm blues, candidate selection rows, a pre-election giveaway, when to call the election. Your study
+  shows the stage and when the election is due.
+- **"Could backfire".** Options that are real gambles (a bluff, a threat, a by-election, a move with a follow-up that
+  can go badly) are marked. No other hints.
+- **Fewer look-alike options.** 12 cards had two options with near-identical effects; each now has a distinct trade-off.
+- **New test tools:** `test/content.mjs` (card frequency, unseen cards, storylines per career, boring months, the new
+  systems), `test/replay.mjs` (same seed, different choice) and `test/options.mjs` (look-alike options).
+- **Balance:** Standard now uses `chal 0.65` (was 0.55). 4,000 careers: 83% survive 6 months, 79% a year, 78% 18
+  months, 74% two years (dev; validation 83 / 79 / 77 / 74). About 12% of careers win an election (13% before).
+- Offline: the service worker now also pre-caches the story and recent-events packs.
+
 ## 3.11.0: winning buys you time (2026-12-20)
 - **A truce after a win.** See off a leadership challenge (9 months), win a confidence vote (6), win round a cabinet
   delegation (5), or face down, purge or outlast a plot (2–4 months), and the party falls in behind you: no new plot

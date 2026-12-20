@@ -38,6 +38,9 @@ shell for offline play, and the manifest makes it installable on phones.
 ```sh
 node test/simulate.mjs 1200     # or: npm test (1,000 careers)
 node test/survival.mjs 10000 --set dev   # survival calibration (use --set val for the held-out seeds)
+node test/content.mjs 400                 # card frequency, unseen cards, storylines per career, boring months, memory systems
+node test/replay.mjs 300                  # same seed, different choice: how far careers drift apart
+node test/options.mjs                     # cards whose options have near-identical effects
 ```
 
 Plays full careers with nine bot strategies across all ideologies and difficulties (only Standard is offered in the game), using the same engine as the game,

@@ -384,7 +384,7 @@ ev('wh-portrait-print', SA, 'education', 'Your face on a tea towel',
       out: 'The gallery refuses, citing artistic freedom. Sales triple. The jigsaw sells out; the piece with your chin is the hardest to find.' }),
     o('Complain to the elections watchdog about the leaflet', { cost: 0.3, approval: -2, opposition: 1 }, { tags: ['hardline'], lean: -2,
       out: 'Your complaint argues the portrait is not a fair likeness. The watchdog, having looked at you, disagrees.' }),
-    o('Commission a flattering counter-portrait', { cost: 0.3, approval: -1, credibility: -1 }, { tags: ['spin'], lean: -1,
+    o('Commission a flattering counter-portrait', { cost: 0.3, approval: 1, credibility: -2, loyalty: 1 }, { tags: ['spin'], lean: -1,
       out: 'The new portrait is unveiled to polite silence and the sound of the gallery shop reordering tea towels of the old one.' }) ],
   { chain: true, story: 'wh-portrait', tone: 'comic', cd: 36 }),
 

@@ -9,9 +9,10 @@ import { DIFFICULTY, ROLES } from '../data/world.js';
 import { minister } from './cabinet.js';
 import { pfx } from '../data/personas.js';
 import { majority, manifestoScore, manifestoDefs } from './politics.js';
+import { memRival, plotTermMult, termPhase } from './memory.js';
 
 // Calibration constants (see docs/DESIGN.md, section 8c). Tuned on development seeds only.
-export const T = { base: 58, fatBase: 0.55, pcBase: -0.3, succ: 6, cBias: -0.5, plotStart: 0.55, plotAdv: 1.1, motion: 0.6, pS: 42 };
+export const T = { base: 58, fatBase: 0.55, pcBase: -0.3, succ: 6, cBias: -0.5, plotStart: 0.55, plotAdv: 1.1, motion: 0.6, pS: 42, mid: 5 };
 export const Dof = s => DIFFICULTY[s.difficulty] || DIFFICULTY.normal;
 const recent = (arr, s, m) => (arr || []).filter(t => s.turn - t <= m).length;
 
@@ -98,7 +99,7 @@ export function cabinetConfidence(s) {
   return n ? a / n : 50;
 }
 export function rivalScore(p, s) {
-  return pfx(p, 'rival') * p.amb * (110 - p.loy) * (p.pop + 20) * (p.role ? 1.25 : 1) * (p.grudge ? 1.3 : 1) * (p.rel < 40 ? 1.2 : 1) * (1 + Math.abs(p.lean - s.party.lean) * 0.12);
+  return pfx(p, 'rival') * p.amb * (110 - p.loy) * (p.pop + 20) * (p.role ? 1.25 : 1) * (p.grudge ? 1.3 : 1) * (p.rel < 40 ? 1.2 : 1) * (1 + Math.abs(p.lean - s.party.lean) * 0.12) * memRival(p, s);
 }
 export function strongestRival(s) {
   const pool = [...Object.values(s.cabinet), ...s.bench].map(id => s.people[id]).filter(Boolean);
@@ -191,6 +192,7 @@ export function threat(s) {
     succession: (s.term - 1) * T.succ,
     trend: ap6 > I.approval ? (ap6 - I.approval) * 0.3 : (ap6 - I.approval) * 0.1,
     honeymoon: s.termTurn < 4 ? -(4 - s.termTurn) * 2 / s.term : 0,
+    term: s.mode === 'campaign' ? ({ midterm: T.mid, runup: -3 }[termPhase(s).key] || 0) : 0,
   };
   let sum = 0; for (const k in parts) sum += parts[k];
   const score = clamp(T.base + (D.base ?? 0) + sum / D.tol);
@@ -305,7 +307,7 @@ function plotTick(s, r, D, news, th) {
   if (s.turn < (feudOn ? D.feudGrace ?? 1 : D.settle ?? 3) || (s.term > 1 && s.termTurn < 3) || s.turn - (s.lastChallenge ?? -99) <= 4) return;
   const pS = T.pS - (feudOn ? V.feud : 0);
   if (!V.plot) {
-    if (sc >= pS && r.chance(((sc - pS) / (100 - pS)) * T.plotStart * D.chal)) {
+    if (sc >= pS && r.chance(((sc - pS) / (100 - pS)) * T.plotStart * D.chal * plotTermMult(s))) {
       const rv = feudOn ? s.people[V.feudPid] : strongestRival(s); if (!rv) return;
       V.plot = { pid: rv.id, stage: 1, t: s.turn };
       news(r.pick([`"The PM has to go," says unnamed minister`, `Senior figures privately question ${s.pm.name}'s future`, `Whispers grow about ${s.pm.name}'s leadership`]), 'party', -0.5);

@@ -99,7 +99,7 @@ ev('defection', PR, null, 'Crossing the floor',
 ev('by-election', PR, null, 'By-election in {region}',
   s => `A by-election in {region}, a seat your party has held for decades, is suddenly close. The local candidate's leaflet doesn't mention you, ${s.ind.approval < 40 ? 'which the campaign calls a strategy' : 'which you have decided not to take personally'}.`,
   // The 'byelection' act reads "in person" in this label: keep those words.
-  [ o('Throw everything at it: the PM campaigns in person', { approval: 0 }, { tags: ['cautious'], risk: true, act: 'byelection',
+  [ o('Throw everything at it: the PM campaigns in person', { pc: -2 }, { tags: ['cautious'], risk: true, act: 'byelection',
       out: s => (s.ind.approval > 45 ? 'You knock on 200 doors. Most are friendly; one voter asks for a photo, and one asks who you are.' : 'You knock on 200 doors. Two voters ask for a photo, nine ask for your resignation, and the candidate asks you to leave by the back gate.') }),
     o('Keep the PM away and let the local candidate lead', {}, { tags: ['cautious'], act: 'byelection',
       out: 'You stay in {capital}. The candidate\'s final leaflet has a larger photograph of their dog and none of you.' }),
@@ -199,7 +199,7 @@ ev('treasury-row', CD, 'chancellor', 'Fantasy economics',
     say: ['The markets are watching. Let me trim the plans and we both look serious.', 'If you want to overrule me, do it in private.', 'Let the fiscal council decide. Nobody argues with a spreadsheet they didn\'t write.'] }),
 ev('memoir', CD, null, 'The memoir',
   'A former colleague you sacked has published "Serving With Honour", calling your government "chaotic, paranoid and directionless". You are on 212 of its 340 pages.',
-  [ o('Rise above it', { approval: -1 }, { tags: ['cautious'],
+  [ o('Rise above it', { approval: -1, credibility: 1 }, { tags: ['cautious'],
       out: 'You say you haven\'t read it. Your copy, heavily underlined and with "LIES" in the margin of page 212, is photographed on the back seat of your car.' }),
     o('Rebut every claim point by point', { approval: -1, credibility: -1 }, { tags: ['spin'],
       out: 'Your office publishes a 30-point rebuttal. The memoir goes back to the top of the bestseller list.' }),
@@ -213,7 +213,7 @@ ev('sat-goose', SA, 'environment', 'The goose of state',
   [ o('Appoint the goose an official ambassador', { approval: 2, influence: 1 }, { tags: ['populist'],
       out: 'The goose is named Special Envoy. Its approval rating passes the cabinet\'s within a week, which the cabinet takes badly.',
       news: 'Goose appointed national ambassador, gets more applause than the cabinet' }),
-    o('Order its capture', { approval: -1 }, {
+    o('Order its capture', { approval: -2, loyalty: 1 }, {
       out: 'After a six-hour stand-off involving two police vans and a vet, the goose is recaptured. {ally}\'s embassy asks after its welfare twice.',
       news: 'Goose captured after six-hour standoff; PM says "no regrets"' }),
     o('Refuse to comment on the goose', { approval: -1, credibility: 1 }, {
@@ -225,10 +225,10 @@ ev('sat-portrait', SA, null, 'A face for history',
   [ o('Laugh it off and post it captioned "Accurate"', { approval: 2 }, {
       out: 'It is the most popular thing you have said all year, and you barely said anything.',
       news: 'PM embraces "forgot the oven" portrait; approval rises' }),
-    o('Commission a new portrait', { cost: 0.01, approval: -1 }, {
+    o('Commission a new portrait', { cost: 0.01, approval: -2, loyalty: 1 }, {
       out: 'A second artist is hired. Early sketches suggest someone who has just remembered the first portrait.',
       news: 'Second portrait commissioned at taxpayers\' expense' }),
-    o('Hang it in a cupboard', { approval: -1 }, {
+    o('Hang it in a cupboard', { approval: -1, credibility: 1 }, {
       out: 'The portrait goes into a cupboard. The papers print it anyway, larger, under "The picture the PM doesn\'t want you to see".' }) ],
   { once: true, w: 0.4, tone: 'comic' }),
 ev('sat-minister-lost', SA, null, 'The wrong train',
@@ -259,7 +259,7 @@ ev('sat-ai-speech', SA, null, 'The minister was a chatbot',
   [ o('Ban AI speechwriting', { approval: 1, credibility: 1 }, {
       out: 'Ministers must now write their own speeches. Three ask whether they can go back to the chatbot.',
       news: 'Ministers banned from using AI after speech blunder' }),
-    o('Say the AI was right', { approval: 1 }, {
+    o('Say the AI was right', { approval: 2, credibility: -1 }, {
       out: 'You say the chatbot showed admirable restraint. Farmers, who did want an opinion on fertiliser subsidies, are less charmed.',
       news: 'PM: "Frankly, the chatbot made a fair point"' }),
     o('Say nothing', { credibility: -1 }, {
@@ -273,7 +273,7 @@ ev('sat-cheese', SA, 'foreign', 'The cheese embargo',
     o('Send {foreign} with a cheese board', { influence: 1 }, {
       out: '{foreign} flies out with a cheese board in the diplomatic bag. The ban is lifted for "hard cheeses", which counts as progress.',
       news: 'Cheese diplomacy: Foreign Secretary flies out with board' }),
-    o('Let the cheese speak for itself', { approval: 1, influence: -1 }, {
+    o('Let the cheese speak for itself', { approval: 1, credibility: 1 }, {
       out: 'You say great cheese needs no defending. Sales at home soar; exports quietly stop.' }) ],
   { once: true, w: 0.4, tone: 'comic' }),
 ev('sat-weather', SA, null, 'Blamed for the rain',
@@ -289,12 +289,12 @@ ev('sat-weather', SA, null, 'Blamed for the rain',
   { once: true, w: 0.4, tone: 'comic' }),
 ev('sat-hat', SA, null, 'The Chancellor\'s hat',
   '{chancellor} wore a wide-brimmed hat for the budget photograph. The hat now has a fan account and a higher approval rating than the budget.',
-  [ o('Make the hat a tradition', { approval: 1 }, {
+  [ o('Make the hat a tradition', { approval: 1, loyalty: 1 }, {
       out: 'The hat will return every budget. Economists say it is the most predictable part of fiscal policy.',
       news: 'The Hat returns: Chancellor confirms annual tradition' }),
     o('Ask the Chancellor to tone it down', { loyalty: -0.5 }, {
       out: '{chancellor} agrees to a smaller hat. It is somehow more noticeable.' }),
-    o('Auction the hat for charity', { approval: 2 }, {
+    o('Auction the hat for charity', { approval: 2, loyalty: -1 }, {
       out: 'The hat raises a surprising sum for a children\'s hospital. The buyer, an investment fund, calls it "a hedge against rain".',
       news: 'Chancellor\'s hat raises thousands for children\'s hospital' }) ],
   { once: true, w: 0.4, tone: 'comic' }),
@@ -310,7 +310,7 @@ ev('sat-mp-speech', SA, null, 'Eleven hours on park benches',
   { once: true, w: 0.4, tone: 'comic' }),
 ev('sat-ministry', SA, null, 'What does your department do',
   'A survey finds most junior ministers cannot say what their department does. One named a department that was abolished nine years ago.',
-  [ o('Order every minister to write a one-page job description', { credibility: 1 }, { tags: ['reform'],
+  [ o('Order every minister to write a one-page job description', { credibility: 2, loyalty: -1 }, { tags: ['reform'],
       out: 'The longest one-page job description is fourteen pages. The shortest reads "see attached".' }),
     o('Merge three departments nobody has heard of', { cost: -0.3, credibility: 1 }, { tags: ['cut', 'reform'],
       out: 'Three departments merge into one. Nobody notices for a month, which rather proves the point.' }),

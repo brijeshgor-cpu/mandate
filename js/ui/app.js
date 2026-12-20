@@ -15,7 +15,7 @@ import { randomIdentity, bust, LOOKS, CVS, partyFor } from './identity.js';
 import { fill } from '../engine/events.js';
 import { METERS, meters, moodWord, meterRead, extremes, ENDING_METER, tone as mtone } from '../engine/confidence.js';
 
-const VERSION = '3.11.0';
+const VERSION = '3.12.0';
 const app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const initials = n => esc(String(n).split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase());
@@ -275,6 +275,7 @@ function survivalHeader() {
       </div>
       <p class="xs">Political capital pays for controversial votes, emergency measures and deals with rebels. It grows when you are popular and your party is united.</p>
       ${crises.length ? `<h3>Crises</h3><div class="crises">${crises.map(c => `<span class="chip ${c.stage >= 4 ? 'bad' : c.stage >= 2 ? 'warn' : ''}">${esc(G.CRISIS_AREAS[c.area].label)} · ${esc(G.STAGES[c.stage].toLowerCase())}</span>`).join('')}</div>` : ''}
+      ${recordHTML()}
       <h3>Battles survived</h3>
       <div class="pm-tiles three">
         ${tile('Leadership challenges', `${V.challengesWon || 0}`, `of ${S.challenges || 0} faced`)}
@@ -287,6 +288,20 @@ function survivalHeader() {
         ${S.mode === 'campaign' && !['campaign', 'preelection'].includes(S.phase) ? '<button class="btn danger" data-a="stepdown">Step down</button>' : ''}
       </div>
     </div>`;
+}
+
+// Your record (3.12): where you are in the term, your reputation and the promises that fall due.
+const AREA_NAME = { health: 'Healthcare', education: 'Education', transport: 'Transport', housing: 'Housing', safety: 'Public safety', environment: 'The environment', economy: 'The economy' };
+function recordHTML() {
+  if (S.mode !== 'campaign') return '';
+  const ph = G.termPhase(S), rep = G.reputation(S), pl = (S.mem?.pledges || []).filter(p => !p.raised);
+  return `<h3>Your record</h3>
+    <div class="pm-tiles">
+      ${`<div class="pm-tile"><span>Term ${S.term}</span><b>${esc(ph.label)}</b><small>${ph.left > 0 ? `Election due ${esc(G.dateLabel({ ...S, turn: S.turn + ph.left }))}` : 'Election due now'}</small></div>`}
+      <div class="pm-tile ${rep.key === 'delivers' ? 'good' : rep.key === 'broken' || rep.key === 'flipflop' ? 'warn' : ''}"><span>Reputation</span><b>${esc(rep.label)}</b><small>${rep.del + rep.miss ? `${rep.del} of ${rep.del + rep.miss} promises kept` : 'No promises judged yet'}</small></div>
+    </div>
+    <p class="xs">${esc(ph.text || '')} ${esc(rep.text)}</p>
+    ${pl.length ? `<ul class="why pledges">${pl.map(p => `<li><b>${esc(AREA_NAME[p.area] || p.area)}</b>: you chose to ${esc(p.choice.charAt(0).toLowerCase() + p.choice.slice(1).replace(/\.$/, ''))}. The papers will check in ${esc(G.dateLabel({ ...S, turn: p.due }))}.</li>`).join('')}</ul>` : ''}`;
 }
 
 // The four confidence meters. Tap one to see what moved it.
@@ -376,7 +391,7 @@ function briefingCard() {
   const e = G.currentEvent(S);
   if (!e) return `<div class="card"><button class="btn primary" data-a="proceed">Continue</button></div>`;
   const item = S.queue[S.qi];
-  const from = item.ctx?.from ? G.LIB[item.ctx.from] : null;
+  const from = item.ctx?.from ? G.LIB[item.ctx.from] : item.ctx?.ptitle ? { title: item.ctx.ptitle } : null;
   const n = S.queue.length, k = S.qi + 1;
   const adv = e.advice;
   return `<article class="card brief memo">
@@ -389,7 +404,7 @@ function briefingCard() {
       ${from ? `<dt>Ref</dt><dd>Further to: ${esc(titleOf(from, item.ctx).replace(/\{[^}]+\}/g, '').slice(0, 48))}${item.ctx.prev ? `<br><span class="memo-prev">Your decision${item.ctx.prevT != null ? `, ${esc(G.dateLabel({ ...S, turn: item.ctx.prevT }))}` : ''}: “${esc(item.ctx.prev)}”</span>` : ''}</dd>` : ''}
     </dl>
     <h2>${esc(e.title)}</h2>
-    <div class="body"><p>${esc(e.text)}</p></div>
+    <div class="body"><p>${esc(e.text)}</p>${e.memo ? `<p class="memo-mem">${esc(e.memo)}</p>` : ''}</div>
     ${e.bg ? `<details><summary>Background</summary><p class="muted" style="margin:6px 0 0">${esc(e.bg)}</p></details>` : ''}
     ${adv ? `<p class="memo-rec"><span class="memo-note">Private Office note</span>${esc(adv.tone)} the ${esc(adv.role)} recommends: <b>“${esc(adv.label)}”</b></p>` : ''}
     ${optionsHTML(e)}
@@ -410,7 +425,7 @@ function optionsHTML(e) {
     <div class="decide-h"><b>For your decision</b><span>${e.opts.length} options</span></div>
     <div class="opts" role="radiogroup" aria-label="Options">${e.opts.map((o, j) => `<button class="opt ${e.advice?.idx === o.i ? 'advised' : ''} ${ui.sel === o.i ? 'sel' : ''}" data-a="selopt" data-v="${o.i}" role="radio" aria-checked="${ui.sel === o.i}">
       <span class="ltr" aria-hidden="true">${LETTERS[j]}${RING}</span>
-      <span class="ob"><span class="l">${esc(o.label)}</span>${e.advice?.idx === o.i ? '<span class="adv">Minister’s advice</span>' : ''}</span></button>`).join('')}</div>
+      <span class="ob"><span class="l">${esc(o.label)}</span>${e.advice?.idx === o.i ? '<span class="adv">Minister’s advice</span>' : ''}${o.risky ? '<span class="risk">Could backfire</span>' : ''}</span></button>`).join('')}</div>
     <div class="confirm">${sel ? `<button class="btn primary block stamp" data-a="choose" data-v="${sel.i}">Sign off ${LETTERS[e.opts.indexOf(sel)]}: ${esc(sel.label)}</button>` : `<p class="xs">Mark an option, then sign it off.</p>`}</div>
   </div>`;
 }

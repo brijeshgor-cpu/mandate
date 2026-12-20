@@ -312,3 +312,24 @@ back or `plotRebuke`/`plotThreaten` succeeding 3, `plotSack` 2, a plot fading on
 advances (25% a month to fade a stage), `dyn-ultimatum` and `dyn-walkout` aren't raised, and `wounded` is 0. It ends if
 Public or Media falls 10 below its value at the start. Retuned Standard: `chal 0.55, rival 0.55, feud 140, fatigue 0.95`.
 4,000 careers: dev 82.3 / 78.1 / 76.1 / 72.9, val 82.5 / 77.8 / 76.0 / 72.7. Back-to-back plot cards: 1 per 600 careers.
+
+## Memory of the record (3.12)
+
+`js/engine/memory.js`, called once a month from `endMonth` (campaign mode only) and from `resolveEvent` after each
+decision. State lives in `s.mem` (created on load for older saves).
+
+| System | Rule |
+|---|---|
+| Promises | An option tagged spend/reform/state/green/market/tech (not spin) that raises a service by 1.5+ (economy 1.2+) becomes a promise 60% of the time; at most 2 open, 3 months apart. Due 8–12 months later: kept if at least 60% of the gain remains and the area has no stage 2+ crisis. Raises `dyn-pledge-kept` / `dyn-pledge-missed` (priority 3, carried over if crowded out, dropped after 4 months). |
+| Reputation | `rec` keeps firm (hardline), fold (uturn tag or reversal), deliver and miss. Firm 4+ in 18 months with no fold: a U-turn costs 3 credibility and 1 approval more. Fold 2+: standing firm costs 1.5 credibility. |
+| Ministers | `p.mem`: b (advice followed), c (advice overruled), s (sacked). `rivalScore` × `memRival` (1 + 0.1 per cross − 0.06 per backing, 0.75–1.4). A minister backed twice with rel 55+ can knock a stage-3/4 plot back (30%, once a year each). Crossed 3+ times with rel < 45: `dyn-grudge`. Cards with `ctx.m` show `memLine` unless `noMemo`. |
+| Neglect | Per service: `stock` grows with cut-tagged options (6 for the card's area, else 2.5 each to health, education and transport), service losses and underfunding; investment pays it down. `bite` moves a tenth of the way to `stock` each month (stock decays 2.5%); `serviceTargets − 0.9 × bite`. Bite 4+ raises `dyn-neglect` once. |
+| Term | Honeymoon < 9, midterm 18–41 (approval −0.1 a month, backbench unrest +0.5, threat +5, plot start ×1.5), run-up last 12 (threat −3, plot start ×0.5, unrest −0.6). `tm-*` cards in `scenarios/record.js`. |
+| Gambles | `gamble(o)` in events.js: bluff, plotRebuke, plotThreaten, ultWin, ultRefuse, byelection, walkoutSplit, smear, or `risk` with a follow-up event. Shown as "Could backfire". |
+
+Tuning: midterm approval −0.3 and fatigue 1.15 both cut election wins (about 7.5% of careers, from 13%), so survival
+was brought back with `chal 0.65` instead. Dev 83.2 / 79.4 / 77.6 / 74.0, val 82.8 / 78.8 / 77.4 / 73.6 (2y about 4 above
+the 70 target). `test/content.mjs`: 1.2 promises a career, 59% kept; 0.44 neglect cards; 0.18 grudge cards; 0.35
+defences; 13% of cards carry a minister's memory; 5.6% boring months; 1 of 301 playable cards unseen (`riots`, which needs
+stability under 48). `test/replay.mjs`: a different choice at month 6 moves the meters by 6.6 points on average a year
+later and changes whether the career survives that year in 5% of branches.
