@@ -1,7 +1,7 @@
 // Cabinet: ministers with personalities whose traits drive departmental performance
 // and behaviour (scandals, leaks, threats to resign, leadership plots).
 import { clamp, note } from './core.js';
-import { FIRST, LAST, ROLES } from '../data/world.js';
+import { DIFFICULTY, FIRST, LAST, ROLES } from '../data/world.js';
 import { choosePersona, pfx } from '../data/personas.js';
 
 let uid = 0;
@@ -69,7 +69,7 @@ export function adviceFor(s, ev, opts) {
 
 // Monthly drift of relationships and popularity; returns a dynamic event to raise, if any.
 export function cabinetTick(s, r) {
-  const ap = s.ind.approval;
+  const ap = s.ind.approval, wear = s.mode === 'campaign' ? (DIFFICULTY[s.difficulty] || DIFFICULTY.normal).wear || 0 : 0;
   for (const role of Object.keys(ROLES)) {
     const p = minister(s, role); if (!p) continue;
     // Each minister has their own tolerance for failure: the less loyal they are, the more a
@@ -78,6 +78,7 @@ export function cabinetTick(s, r) {
     const strain = Math.max(0, sc - 45) * 0.25 * (1.1 - p.loy / 100) + (p.integ > 70 && V ? V.scandalT.filter(t => s.turn - t <= 6).length * 3 : 0);
     const target = p.loy * 0.65 + ap * 0.25 + (p.grudge ? -15 : 5) - strain;
     p.rel = clamp(p.rel + (target - p.rel) * 0.06);
+    if (wear && p.rel > 60) p.rel -= (p.rel - 60) * wear * 0.8; // ministers take a comfortable leader for granted
     const svcKey = { health: 'health', education: 'education', transport: 'transport', home: 'safety', environment: 'environment' }[role];
     const perf = svcKey ? s.svc[svcKey] : role === 'chancellor' ? s.ind.economy : role === 'foreign' || role === 'defence' ? s.ind.influence : 50;
     p.pop = clamp(p.pop + ((48 + (perf - 50) * 0.35) - p.pop) * 0.03);

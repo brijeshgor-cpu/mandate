@@ -42,6 +42,16 @@ export function fill(s, str, ctx = {}) {
 const GOOD_UP = new Set([...IND_KEYS, ...SVC_KEYS, 'credibility', 'growth']);
 const FX_LABEL = { ...IND_LABEL, ...SVC_LABEL, credibility: 'Credibility', opposition: 'Opposition strength', growth: 'Growth', inflation: 'Inflation', unemployment: 'Unemployment' };
 
+// An option with gains and no visible cost to anyone: no money, capital, group, service or meter it makes worse.
+const BAD_UP = ['cost', 'bb', 'fatigue', 'plot', 'inflation', 'unemployment', 'strikes', 'unrest', 'opposition', 'reversal'];
+const BAD_DOWN = ['approval', 'credibility', 'loyalty', 'economy', 'services', 'stability', 'influence', 'pc', 'growth', 'seats', ...SVC_KEYS];
+export function freeLunch(fx) {
+  if (!fx || typeof fx !== 'object') return false;
+  if (BAD_UP.some(k => (fx[k] || 0) > 0) || BAD_DOWN.some(k => (fx[k] || 0) < 0)) return false;
+  if (fx.annual && fx.annual[0] > 0) return false;
+  if (fx.groups && Object.values(fx.groups).some(v => v < 0)) return false;
+  return ['approval', 'credibility', 'loyalty'].some(k => (fx[k] || 0) > 0);
+}
 export function applyFx(s, fxIn, cause, opts = {}) {
   const fx = val(fxIn, s, opts.ctx) || {};
   const out = [];
@@ -51,9 +61,13 @@ export function applyFx(s, fxIn, cause, opts = {}) {
   const dr = opts.dr ?? 1; // diminishing returns on repeated policy types
   // Credibility memory: a government nobody believes gets less credit for good news.
   const credM = clamp(0.55 + (s.cred ?? 50) / 110, 0.7, 1.15);
+  // A popular government gets less credit for more good news, and a choice that costs nothing pays less.
+  const level = k => (k === 'approval' || k === 'loyalty' ? s.ind[k] : k === 'credibility' ? s.cred : null);
+  const ceil = k => { const v = level(k); return D.dimin && v != null && v > 50 ? Math.max(0.35, 1 - (v - 50) / D.dimin) : 1; };
+  const lunch = opts.lunch && D.lunch ? D.lunch : 1;
   const scale = (k, d) => {
     const good = (GOOD_UP.has(k) ? d > 0 : d < 0);
-    return good ? d * up * dr * (k === 'approval' || k === 'loyalty' ? credM : 1) : d * down * D.drift;
+    return good ? d * up * dr * (k === 'approval' || k === 'loyalty' ? credM : 1) * ceil(k) * lunch : d * down * D.drift;
   };
   const push = (k, d) => { if (Math.abs(d) >= 0.05) { out.push({ k, label: FX_LABEL[k] || k, d }); note(s, k, d, cause); } };
 
@@ -276,7 +290,7 @@ export function resolveEvent(s, r, D, item, idx, news, acts) {
   }
   if (passed) {
     const outText = fill(s, val(o.out, s, ctx) || '', ctx); // read before the act, so the text matches what the player chose
-    result.changes = applyFx(s, o.fx, cause, { role: ev.min, D, dr, ctx, advisor: advisor?.id });
+    result.changes = applyFx(s, o.fx, cause, { role: ev.min, D, dr, ctx, advisor: advisor?.id, lunch: freeLunch(val(o.fx, s, ctx)) });
     if (o.act) { const t = acts(o.act, ctx, result, o); if (t) result.text += t; }
     if (s.mem && s.mode === 'campaign') { notePromise(s, r, ev, o, ctx, result.changes, result.title, result.choice); noteNeglect(s, ev, o, result.changes, result.title, result.choice); result.text += repEffect(s, o, result.changes, news); }
     schedule(s, r, ev.id, idx, ctx);

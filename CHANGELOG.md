@@ -1,5 +1,25 @@
 # Changelog
 
+## 3.13.0: harder for good play (2026-12-20)
+A skilled player could coast: the best bots survived two years 95% of the time with ratings in the 60s–80s, and a
+well-run government rarely saw a crisis. Now:
+- **Popularity wears off.** Each month public approval and media credibility above 55 lose a fifth of the excess, and
+  backbench loyalty above 62 a tenth. Ministers' goodwill above 60 fades too.
+- **Good news lifts a popular government less.** Gains in approval, credibility and loyalty shrink as the meter rises
+  (to about half at 72).
+- **Nothing comes free.** An option with gains and no cost to anyone (money, capital, a group, a service or a meter)
+  pays half.
+- **Shocks.** About once a year on average (10% a month, at least 6 months apart) a crisis starts at stage 2 in a random
+  area, whatever your record, and can't fade on its own for 5 months.
+- **Meters show where you stand.** They are half anchored to a typical start, and the opening feud with your rival
+  shows as an early dip. Before, the Cabinet meter climbed to the 90s once the rival settled down.
+- To keep the overall curve, the early rival threat is a little lower (0.55 → 0.47).
+
+Simulated results:
+- Skilled bots now average Public 58 and Media 55 at two years, against 65 and 61 before.
+- They face about 3 crises in two years, against 1.6 before.
+- Overall survival is 84/80/77/71% at 6/12/18/24 months. A full five-year term is about 25%, against 36% before.
+
 ## 3.12.8: the cabinet has an opinion (2026-12-20)
 - The Cabinet meter now reacts to most decisions (unchanged after 28% of them, was 87%):
   - backing the minister in charge +2; overruling them −1.5, or −3 on a matter of conviction;

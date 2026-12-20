@@ -130,12 +130,15 @@ export function indicatorTick(s, r, D) {
   for (const k in X) X[k] += (I[k] - X[k]) * 0.025;
   s.diag.approvalTarget = apT;
   I.approval = clamp(I.approval + (clamp(apT) - I.approval) * 0.1 * D.drift);
+  // Popularity wears off: high ratings drift back towards the middle, faster the higher they are.
+  if (D.wear && s.mode === 'campaign') { if (I.approval > 55) I.approval -= (I.approval - 55) * D.wear; if (s.cred > 55) s.cred -= (s.cred - 55) * D.wear * 0.8; }
 
   for (const f of s.factions) f.support = clamp(f.support + ((50 + (I.approval - 50) * 0.35) - f.support) * 0.05);
   const maj = majority(s);
   const gap = s.vi ? s.vi.gov - s.vi.opp : 0; // MPs watch the polls: their seats depend on them
   const loT = 0.4 * factionAvg(s) + 0.3 * I.approval + 0.15 * clamp(50 + maj * 0.4) + 0.15 * clamp(50 + gap * 2.5) - (s.parl.grudges || 0) * 1.5 - (s.surv?.fatigue || 0) * 0.25;
   I.loyalty = clamp(I.loyalty + (loT - I.loyalty) * 0.1);
+  if (D.wear && s.mode === 'campaign' && I.loyalty > 62) I.loyalty -= (I.loyalty - 62) * D.wear * 0.5; // MPs get restless when the job looks easy
 
   for (const g in s.groups) s.groups[g].shock *= 0.92;
 }

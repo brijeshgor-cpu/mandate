@@ -122,10 +122,22 @@ const crisisWeight = s => (s.surv?.crises || []).reduce((a, c) => a + Math.pow(c
 
 function crisisTick(s, r, D, news) {
   const V = s.surv;
+  // Shocks: some crises arrive whatever your record, from storms, markets, accidents or abroad. A shock can't
+  // fade on its own for its first months: it has to be handled.
+  if (D.shock && s.mode === 'campaign' && s.turn >= 3 && s.turn - (V.shockT ?? -99) >= 6 && r.chance(D.shock)) {
+    const free = Object.keys(CRISIS_AREAS).filter(a => !crisisOf(s, a));
+    if (free.length) {
+      const area = r.pick(free), A = CRISIS_AREAS[area];
+      V.crises.push({ area, stage: 2, t: s.turn, peak: 2, held: -1, shock: s.turn + 5 });
+      V.crisesStarted++; V.shockT = s.turn; V.shocks = (V.shocks || 0) + 1;
+      raise(s, 'crisis-' + area, { area, stage: 2, m: s.cabinet[A.min] }, 6);
+      news(`${A.label.replace(' crisis', '')}: a sudden shock hits the government`, 'svc', -0.5);
+    }
+  }
   for (const area in CRISIS_AREAS) {
     const A = CRISIS_AREAS[area];
-    const p = clamp(A.pressure(s), -1.5, 2);
     const c = crisisOf(s, area);
+    const p = Math.max(clamp(A.pressure(s), -1.5, 2), c?.shock >= s.turn ? 0.35 : -9);
     if (!c) {
       if (p > 0 && r.chance(Math.min(0.22, p * 0.12) * D.esc)) {
         V.crises.push({ area, stage: 1, t: s.turn, peak: 1, held: -1 });

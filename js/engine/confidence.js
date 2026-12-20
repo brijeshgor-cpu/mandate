@@ -28,9 +28,11 @@ function rivalThreat(s) {
 // Relations above 62 still count, at a third of the rate, so a warm cabinet can still warm or cool.
 const softCap = x => (x > 62 ? 62 + (x - 62) * 0.35 : x);
 // The cabinet's reaction to your recent decisions (set in events.js), fading by a tenth a month.
-export function cabinetMood(s, d) { const c = C(s); c.mood = clamp((c.mood || 0) + d, -15, 15); }
+export function cabinetMood(s, d) { const c = C(s); c.mood = clamp((c.mood || 0) + d, -12, 6); }
+// The average starting signal for each meter (400 careers, 3.12.9).
+const REF = { cabinet: 13.0, backbench: 25.3, media: 69.6, public: 43.1 };
 // The underlying signal for each meter. Higher is better.
-function raw(s) {
+export function raw(s) {
   const V = s.surv || {}, plot = V.plot ? V.plot.stage : 0;
   const recentScandals = (V.scandalT || []).filter(t => s.turn - t < 9).length;
   return {
@@ -42,7 +44,11 @@ function raw(s) {
 }
 
 export function initConfidence(s) {
-  s.conf = { base: raw(s), log: { cabinet: [], backbench: [], media: [], public: [] }, hist: [], last: null, shown: null };
+  // Half anchored to a typical start, so the meters show where you really stand: a career that starts with a
+  // dangerous rival starts with an uneasy cabinet, and that rival settling down can't lift it to the 90s.
+  const V = s.surv, feud = V?.feud; if (V) V.feud = 0; // the opening feud with your rival shows as an early dip, not the baseline
+  const r0 = raw(s), base = {}; if (V) V.feud = feud; for (const m of METERS) base[m.k] = 0.5 * r0[m.k] + 0.5 * REF[m.k];
+  s.conf = { base, log: { cabinet: [], backbench: [], media: [], public: [] }, hist: [], last: null, shown: null };
   s.conf.hist.push({ t: s.turn, ...meters(s) });
   s.conf.last = meters(s); s.conf.shown = { ...s.conf.last };
   return s.conf;
@@ -86,7 +92,7 @@ export function monthTick(s, monthLabel) {
     media: d => (d < 0 ? 'A rough month in the papers' : 'A kinder month in the papers'),
     public: d => (d < 0 ? (s.econ?.growth < 0 ? 'Polls slide as the economy struggles' : 'Polls slip') : 'Polls improve'),
   };
-  if (c.mood) c.mood *= 0.9;
+  if (c.mood) c.mood *= 0.85;
   const card = [...(s.decisions || [])].reverse().find(x => x.t === s.turn)?.title;
   if (c.last) logImpact(s, c.last, monthLabel || ((k, d) => LBL[k](d)), 'month', card);
   c.hist.push({ t: s.turn, ...meters(s) });
