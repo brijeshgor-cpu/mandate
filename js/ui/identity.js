@@ -19,13 +19,18 @@ export const CVS = [
 ];
 
 export const LOOKS = 8;
-const PARTY_A = ['New', 'Civic', 'Common', 'Forward', 'Radical', 'Moderate', 'Liberal', 'National', 'United', 'Popular'];
-const PARTY_B = ['Party', 'Alliance', 'Union', 'Movement', 'Coalition', 'Democrats', 'Front', 'League'];
+// Generated names avoid real parties: no "Liberal", "National", "Popular", "Democrats" or "Front", and a few
+// generic combinations that exist somewhere are re-rolled.
+const PARTY_A = ['New', 'Civic', 'Common', 'Forward', 'Bright', 'Open', 'Steady', 'United', 'Hearth', 'Lantern'];
+const PARTY_B = ['Party', 'Alliance', 'Union', 'Movement', 'Coalition', 'Compact', 'Assembly', 'League'];
+const REAL = new Set(['New Party', 'United Party', 'Civic Party', 'Forward Party', 'Common Party', 'United Alliance', 'New Alliance', 'Forward Movement']);
 
 export function partyFor(ideology) {
   const lean = IDEOLOGIES[ideology]?.lean ?? 0;
   const own = lean < 0 ? PARTY_NAMES.left : lean > 0 ? PARTY_NAMES.right : PARTY_NAMES.centre;
-  return Math.random() < 0.5 ? pick(own) : `${pick(PARTY_A)} ${pick(PARTY_B)}`;
+  if (Math.random() < 0.5) return pick(own);
+  for (let i = 0; i < 20; i++) { const n = `${pick(PARTY_A)} ${pick(PARTY_B)}`; if (!REAL.has(n)) return n; }
+  return pick(own);
 }
 
 export function randomIdentity(o = {}) {

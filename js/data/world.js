@@ -93,9 +93,10 @@ export const REGIONS = ['the Northern Uplands', 'the Eastern Fens', 'the Lowland
 export const FOREIGN = { rival: 'the Ostrian Federation', ally: 'Valmont', partner: 'Kessaria', neighbour: 'Halvard', bloc: 'the Concord of Nations', south: 'Teralia', unstable: 'Draven' };
 
 export const PARTY_NAMES = {
-  left: ['Progress Party', 'Labour Alliance', 'Common Future', 'People\'s Union', 'Social Democrats'],
-  right: ['National Party', 'Unity Conservatives', 'Liberty Alliance', 'Commonwealth Party', 'Reform & Order'],
-  centre: ['New Centre', 'Civic Alliance', 'Forward Party'],
+  // Invented names only: none of these is (or closely copies) a real party.
+  left: ['Fair Shares Party', 'Labour Alliance', 'Common Future', 'People\'s Union', 'Commons Compact'],
+  right: ['Hearth & Nation', 'Unity Conservatives', 'Liberty Alliance', 'Commonwealth Party', 'Order & Enterprise'],
+  centre: ['New Centre', 'Civic Alliance', 'Middle Way Party'],
 };
 
 export const PARTY_COLOURS = ['#B8434A', '#2F5DA8', '#C9A24B', '#3E8E63', '#7A4FA0', '#D07A2E', '#2E8A8A', '#5C6670'];

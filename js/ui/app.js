@@ -15,7 +15,7 @@ import { randomIdentity, bust, LOOKS, CVS, partyFor } from './identity.js';
 import { fill } from '../engine/events.js';
 import { METERS, meters, moodWord, meterRead, extremes, ENDING_METER, tone as mtone } from '../engine/confidence.js';
 
-const VERSION = '3.12.2';
+const VERSION = '3.12.3';
 const app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const initials = n => esc(String(n).split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase());
@@ -288,6 +288,18 @@ function survivalHeader() {
         ${S.mode === 'campaign' && !['campaign', 'preelection'].includes(S.phase) ? '<button class="btn danger" data-a="stepdown">Step down</button>' : ''}
       </div>
     </div>`;
+}
+
+// Saved careers, each with Play and Delete. Deleting asks first; records and achievements are kept.
+function savesHTML() {
+  const list = store.listSaves(), c = ui.confirmDel;
+  const row = x => `<div class="cand save-row${c === x.id ? ' confirming' : ''}"><span class="avatar" style="background:${esc(x.colour)}">${initials(x.pm)}</span><div><b>${esc(x.pm)}</b> <span class="xs">${esc(x.party)}</span><div class="mini-attrs"><span>${esc(x.mode === 'daily' ? 'Daily Mandate' : 'Career')}</span><span>${esc(x.label || '')}</span><span>${x.ended ? 'Finished' : 'Term ' + x.term}</span></div></div>
+    ${c === x.id ? `<div class="del-ask"><span>Delete this career? This can’t be undone.</span><div class="row"><button class="btn danger" data-a="delsave" data-id="${esc(x.id)}">Delete</button><button class="btn ghost" data-a="delcancel">Cancel</button></div></div>`
+      : `<div class="row"><button class="btn" data-a="continue" data-id="${esc(x.id)}">${x.ended ? 'View' : 'Play'}</button><button class="btn ghost danger" data-a="delask" data-id="${esc(x.id)}">Delete</button></div>`}</div>`;
+  return `<h2>Saved careers</h2><div>${list.map(row).join('') || '<p class="muted">No saved careers.</p>'}</div>
+    ${list.length > 1 ? (c === 'all' ? `<div class="del-ask all"><span>Delete all ${list.length} saved careers? This can’t be undone. Your records and achievements are kept.</span><div class="row"><button class="btn danger" data-a="delall">Delete all</button><button class="btn ghost" data-a="delcancel">Cancel</button></div></div>` : `<button class="btn ghost danger" style="margin-top:10px" data-a="delask" data-id="all">Delete all saved careers</button>`) : ''}
+    ${c === 'all' ? '' : '<p class="xs">Deleting a career removes its save from this device. Your records and achievements are kept.</p>'}
+    <button class="btn ghost" style="margin-top:10px" data-a="closesheet">Close</button>`;
 }
 
 // Your record (3.12): where you are in the term, your reputation and the promises that fall due.
@@ -630,7 +642,7 @@ function sheetHTML() {
   else if (sh.k === 'surv') inner = survivalHeader();
   else if (sh.k === 'export') inner = `<h2>Export save</h2><p class="muted">Keep this text somewhere safe, or download it as a file. Import it on any device.</p><textarea class="input" id="exp-text" rows="6" readonly style="font:12px ui-monospace,monospace">${esc(store.exportText(S))}</textarea><div class="row" style="margin-top:10px"><button class="btn primary" data-a="copyexport">Copy</button><button class="btn" data-a="download">Download file</button><button class="btn ghost" data-a="closesheet">Close</button></div>`;
   else if (sh.k === 'import') inner = `<h2>Import a save</h2><p class="muted">Choose a save file or paste its text.</p><input type="file" id="imp-file" accept=".json,.txt,application/json" class="input"><textarea class="input" id="imp-text" rows="6" placeholder="Paste save text here" style="margin-top:10px;font:12px ui-monospace,monospace"></textarea><p class="xs" id="imp-err" style="color:var(--bad)"></p><div class="row"><button class="btn primary" data-a="doimport">Import</button><button class="btn ghost" data-a="closesheet">Close</button></div>`;
-  else if (sh.k === 'loads') inner = `<h2>Saved careers</h2><div>${store.listSaves().map(x => `<div class="cand"><span class="avatar" style="background:${esc(x.colour)}">${initials(x.pm)}</span><div><b>${esc(x.pm)}</b> <span class="xs">${esc(x.party)}</span><div class="mini-attrs"><span>${esc(x.mode)}</span><span>${esc(x.label || '')}</span><span>${x.ended ? 'Finished' : 'Term ' + x.term}</span></div></div><div class="row"><button class="btn" data-a="continue" data-id="${esc(x.id)}">${x.ended ? 'View' : 'Play'}</button><button class="btn ghost danger" data-a="delsave" data-id="${esc(x.id)}" aria-label="Delete">${icon('close')}</button></div></div>`).join('') || '<p class="muted">No saved careers.</p>'}</div><button class="btn ghost" style="margin-top:10px" data-a="closesheet">Close</button>`;
+  else if (sh.k === 'loads') inner = savesHTML();
   else if (sh.k === 'diag') inner = diagHTML();
   return `<div class="sheet-bg" data-a="bgclose"><div class="sheet sheet-${esc(sh.k)}" data-k="${esc(sh.k)}" role="dialog" aria-modal="true">${inner}</div></div>`;
 }
@@ -687,9 +699,12 @@ app.addEventListener('click', async ev => {
     case 'records': ui.sheet = null; screen = 'records'; render(); scrollTo(0, 0); break;
     case 'backend': screen = 'game'; render(); scrollTo(0, 0); break;
     case 'continue': { const s = store.load(t.dataset.id); ui.sheet = null; if (s) openCareer(s); else toast('That save could not be loaded'); break; }
-    case 'loads': ui.sheet = { k: 'loads' }; renderTitle(); app.insertAdjacentHTML('beforeend', sheetHTML()); break;
+    case 'loads': ui.confirmDel = null; ui.sheet = { k: 'loads' }; renderTitle(); app.insertAdjacentHTML('beforeend', sheetHTML()); break;
     case 'import': ui.sheet = { k: 'import' }; if (screen === 'title') { renderTitle(); app.insertAdjacentHTML('beforeend', sheetHTML()); } else render(); break;
-    case 'delsave': store.remove(t.dataset.id); ui.sheet = { k: 'loads' }; renderTitle(); app.insertAdjacentHTML('beforeend', sheetHTML()); break;
+    case 'delask': ui.confirmDel = t.dataset.id; ui.sheet = { k: 'loads' }; renderTitle(); app.insertAdjacentHTML('beforeend', sheetHTML()); break;
+    case 'delcancel': ui.confirmDel = null; ui.sheet = { k: 'loads' }; renderTitle(); app.insertAdjacentHTML('beforeend', sheetHTML()); break;
+    case 'delsave': store.remove(t.dataset.id); ui.confirmDel = null; toast('Career deleted'); ui.sheet = store.listSaves().length ? { k: 'loads' } : null; renderTitle(); if (ui.sheet) app.insertAdjacentHTML('beforeend', sheetHTML()); break;
+    case 'delall': for (const x of store.listSaves()) store.remove(x.id); ui.confirmDel = null; ui.sheet = null; toast('All saved careers deleted'); renderTitle(); break;
     case 'theme': { const order = ['auto', 'light', 'dark']; setTheme(order[(order.indexOf(themeNow()) + 1) % 3]); render(); if (screen === 'title') renderTitle(); break; }
     case 'ver': { ui.verTaps = (ui.verTaps || 0) + 1; if (ui.verTaps >= 5) { ui.diag = !ui.diag; store.pref.set('diag', ui.diag ? '1' : '0'); ui.verTaps = 0; toast(ui.diag ? 'Diagnostics on' : 'Diagnostics off'); renderTitle(); } break; }
     case 'home': screen = 'title'; S = null; ui.sheet = null; history.replaceState(null, '', location.pathname + location.search); render(); break;

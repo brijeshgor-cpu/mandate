@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.12.3: delete saved careers (2026-12-20)
+- **Saved careers** (title screen) now has a clear *Delete* button on each career, with a confirm step ("Delete this
+  career? This can't be undone."), and *Delete all saved careers* when there is more than one. Records and
+  achievements are kept. Before, deleting was a small unlabelled ✕ that deleted at once.
+- Fixed: party names could come out as real parties ("Liberal Democrats", "National Front", "Social Democrats",
+  "Forward Party" and others). Every fixed and generated name is now invented; existing saves keep their name.
+
 ## 3.12.2: a move is a move (2026-12-20)
 - Fixed: "Move {minister} to a quieter job" in the gown-contract story said they became Minister for Coastal Affairs but
   left them in their cabinet post, so later cards still called them, say, the Health Secretary. It now moves them out
