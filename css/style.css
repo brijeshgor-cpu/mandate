@@ -757,3 +757,41 @@ html:has(body.house), body.house { background: var(--house-ground, #D8CDB6) line
 .pm-panel .sms { margin-bottom: 8px; }
 .pm-tiles.three .pm-tile span { min-height: 2.5em; }
 .memo .memo-prev { display: inline-block; margin-top: 2px; color: var(--ink); font-style: italic; }
+
+/* 3.7 title screen: one main action, two tiles, quiet links */
+html:has(.title.screen), body:has(.title.screen) { background: var(--navy); }
+.title .hero { align-content: end; padding: max(28px, env(safe-area-inset-top)) 20px 8px; max-width: 520px; }
+.title .t-brand { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+.title .emblem { width: 56px; height: 56px; border-radius: 14px; margin: 0; }
+.title .wordmark { font-size: clamp(48px, 15vw, 96px); letter-spacing: .1em; }
+.title .tagline { margin: 12px 0 28px; font-size: 19px; }
+.t-menu { display: grid; gap: 10px; }
+.t-main { position: relative; display: grid; gap: 2px; text-align: left; padding: 18px 52px 18px 20px; border: 0; border-radius: 20px;
+  background: linear-gradient(135deg, #E2C98E, var(--gold-2)); color: var(--navy); cursor: pointer; font: inherit;
+  box-shadow: 0 12px 32px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.4); transition: transform .15s; }
+.t-main:active, .t-tile:active { transform: scale(.98); }
+.t-main .t-k { font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; opacity: .7; }
+.t-main b { font-family: var(--serif); font-size: 26px; font-weight: 600; line-height: 1.15; }
+.t-main .t-s { font-size: 14px; opacity: .75; }
+.ti-go { position: absolute; right: 18px; top: 50%; width: 22px; height: 22px; margin-top: -11px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.t-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.t-tile { display: grid; gap: 4px; align-content: start; text-align: left; padding: 16px; min-height: 92px; border-radius: 18px; cursor: pointer; font: inherit;
+  color: #EDEAE2; text-decoration: none; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.09);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); transition: transform .15s, background .15s; }
+.t-tile:hover { background: rgba(255,255,255,.1); }
+.t-tile b { font-size: 16px; font-weight: 650; }
+.t-tile span { font-size: 13px; color: #9AA3B2; line-height: 1.3; }
+.t-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 18px; }
+.t-links button, .t-links a { background: none; border: 0; color: #B8BFCB; font: inherit; font-size: 14px; padding: 10px 12px; min-height: 44px; border-radius: 12px; text-decoration: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.t-links button:hover, .t-links a:hover { background: rgba(255,255,255,.06); color: #EDEAE2; }
+.t-links { margin-left: -12px; }
+.t-links i { font-style: normal; font-size: 12px; font-weight: 700; background: rgba(255,255,255,.12); border-radius: 99px; padding: 1px 7px; }
+.title .foot { padding: 6px 20px max(14px, env(safe-area-inset-bottom)); max-width: 520px; margin: 0 auto; width: 100%; font-size: 12px; align-items: center; }
+@media (max-height: 700px) {
+  .title .hero { padding-top: max(16px, env(safe-area-inset-top)); }
+  .title .t-brand { margin-bottom: 10px; } .title .emblem { width: 44px; height: 44px; border-radius: 11px; }
+  .title .wordmark { font-size: clamp(40px, 13vw, 72px); }
+  .title .tagline { margin: 8px 0 18px; font-size: 17px; } .title .tagline span { display: none; }
+  .t-main { padding: 14px 48px 14px 18px; } .t-main b { font-size: 22px; }
+  .t-tile { min-height: 0; padding: 13px 14px; } .t-links { margin-top: 8px; }
+}

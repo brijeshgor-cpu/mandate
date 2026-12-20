@@ -15,7 +15,7 @@ import { randomIdentity, bust, LOOKS, CVS, partyFor } from './identity.js';
 import { fill } from '../engine/events.js';
 import { METERS, meters, moodWord, meterRead, extremes, ENDING_METER, tone as mtone } from '../engine/confidence.js';
 
-const VERSION = '3.6.0';
+const VERSION = '3.7.0';
 const app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const initials = n => esc(String(n).split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase());
@@ -82,25 +82,31 @@ function render() {
 function renderTitle() {
   const saves = store.listSaves();
   const last = saves.find(x => !x.ended);
+  const done = !!store.recordStats(DEFAULT_DIFFICULTY);
+
+  const arrow = '<svg class="ti-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
   app.innerHTML = `<div class="title screen">
     ${chamberArt()}
     <div class="hero fadein">
-      <img class="emblem" src="icons/icon.svg" alt="" width="76" height="76">
+      <div class="t-brand"><img class="emblem" src="icons/icon.svg" alt="" width="56" height="56"></div>
       <div class="wordmark">MAND<b>A</b>TE</div>
       <p class="tagline">A political survival comedy.<span>Running a country is easy. Keeping your job is harder.</span></p>
-      <div class="menu">
-        ${last ? `<button class="btn primary" data-a="continue" data-id="${esc(last.id)}">Continue<small>${esc(last.pm)} · ${esc(last.label || '')}</small></button>` : ''}
-        <button class="btn ${last ? '' : 'primary'}" data-a="new" data-mode="campaign">New career<small>Campaign</small></button>
-        <button class="btn" data-a="new" data-mode="crisis">Crisis Mode<small>24 months</small></button>
-        <button class="btn" data-a="new" data-mode="daily">Daily Mandate<small>${esc(G.dailyKey())}</small></button>
-        ${saves.length ? `<button class="btn" data-a="loads">Saved careers<small>${saves.length}</small></button>` : ''}
-        <button class="btn" data-a="import">Import a save</button>
-        <a class="btn" href="help.html">How to play<small>Guide</small></a>
+      <div class="t-menu">
+        ${last ? `<button class="t-main" data-a="continue" data-id="${esc(last.id)}"><span class="t-k">Continue</span><b>${esc(last.pm)}</b><span class="t-s">${esc(last.label || '')}${last.term ? ' · Term ' + last.term : ''}</span>${arrow}</button>` : `<button class="t-main" data-a="new" data-mode="campaign"><span class="t-k">Start</span><b>New career</b><span class="t-s">Win an election, then try to keep the job</span>${arrow}</button>`}
+        <div class="t-pair">
+          ${last ? `<button class="t-tile" data-a="new" data-mode="campaign"><b>New career</b><span>Start fresh</span></button>` : ''}
+          <button class="t-tile" data-a="new" data-mode="daily"><b>Daily Mandate</b><span>Today's challenge</span></button>
+          ${last ? '' : `<a class="t-tile" href="help.html"><b>How to play</b><span>A two-minute guide</span></a>`}
+        </div>
       </div>
-      ${(() => { const st = store.recordStats(DEFAULT_DIFFICULTY); if (!st) return ''; return `<div class="records"><div class="label">Longest in office</div>${st.top.slice(0, 3).map((r, i) => `<div class="rec"><span class="n">${i + 1}</span><span class="who"><b>${esc(r.pm)}</b><small>${esc(r.party)}</small></span><b class="t">${tenureShort(r.months)}</b></div>`).join('')}<button class="btn ghost rec-link" data-a="records">All career records</button></div>`; })()}
+      <nav class="t-links">
+        ${saves.length ? `<button data-a="loads">Saved careers <i>${saves.length}</i></button>` : ''}
+        ${done ? '<button data-a="records">Records</button>' : ''}
+        ${last ? '<a href="help.html">How to play</a>' : ''}
+        <button data-a="theme">Theme: ${esc(themeNow())}</button>
+      </nav>
     </div>
-    <div class="foot"><span>${LIBRARY_STATS.playable} scenarios · ${LIBRARY_STATS.storylines} storylines · all characters fictional</span>
-      <span><button data-a="theme">Theme: ${esc(themeNow())}</button> · <button data-a="ver">v${VERSION}${ui.diag ? ' · diagnostics on' : ''}</button></span></div>
+    <div class="foot"><span>${LIBRARY_STATS.playable} scenarios · all characters fictional</span><button data-a="ver">v${VERSION}${ui.diag ? ' · diagnostics on' : ''}</button></div>
   </div>`;
 }
 function chamberArt() {
@@ -583,7 +589,6 @@ function sheetHTML() {
     inner = `<h2>Menu</h2><p class="muted">${esc(S.pm.name)} · ${esc(S.party.name)} · autosaved ${esc(G.dateLabel(S))}</p><div class="stack" style="margin-top:12px">
       <button class="btn block" data-a="records">Career records</button>
       <button class="btn block" data-a="exit">Save and return to title</button>
-      <button class="btn block" data-a="export">Export this save</button>
       <button class="btn block" data-a="theme">Theme: ${esc(themeNow())}</button>
       <a class="btn block" href="help.html">How to play</a>
       ${G.canCallEarly(S) ? '<button class="btn block" data-a="early">Call an early election</button>' : ''}

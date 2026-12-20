@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.7.0: a simpler title screen (2026-12-20)
+- **One main action:** a large gold card that continues your current career (name, date and term), or starts a new
+  one if you have none. Below it, two tiles: New career and Daily Mandate (or How to play on a first visit).
+- **Removed:** Crisis Mode and Import a save from the title screen, and Export this save from the in-game menu. Careers
+  already under way in Crisis Mode still continue.
+- Saved careers, Records, How to play and Theme are quiet links underneath; Records appears once you've finished a career.
+- The title screen's navy now fills the whole screen on iPhone (no pale strip at the bottom), and short phones get a
+  tighter layout with no scrolling.
+
 ## 3.6.0: stories that follow through, and a sharper satire pass (2026-12-20)
 - **Your decisions come back.** A follow-up briefing now quotes what you decided and when ("Your decision, December
   2028: Refer it to an independent panel"), and its text changes with the option you picked: "The independent panel
