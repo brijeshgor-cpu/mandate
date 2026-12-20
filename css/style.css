@@ -674,3 +674,29 @@ body.house { overflow: hidden; overscroll-behavior: none; }
 @keyframes sc-fog { to { transform: translateX(-30%); } }
 @keyframes sc-bolt { 0%, 90%, 100% { opacity: 0; } 91% { opacity: .55; } 92% { opacity: .08; } 93.5% { opacity: .4; } 95% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .scene .wx i { animation: none !important; } .scene.wx-storm .wx .l2 { display: none; } }
+
+/* ---------- 3.3: the house fills the screen, edge to edge ---------- */
+body.house { background: var(--house-sky, #0E1A2B); }
+.house-shell { display: block !important; position: relative; height: 100dvh; }
+.house-shell .topbar { position: absolute; left: 0; right: 0; top: 0; z-index: 6; background: none; border: 0; backdrop-filter: none; -webkit-backdrop-filter: none; pointer-events: none; }
+.house-shell .topbar .in { max-width: 640px; padding: 10px 12px; gap: 8px; }
+.house-shell .topbar .brand { display: none; }
+.house-shell .topbar .when, .house-shell .topbar .iconbtn { pointer-events: auto; color: #F4EBD8; background: rgba(16,13,9,.42); border: 1px solid rgba(244,235,216,.22);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+.house-shell .topbar .when { all: unset; pointer-events: auto; box-sizing: border-box; margin-right: auto; display: grid; text-align: left; line-height: 1.2; cursor: pointer;
+  padding: 7px 14px 8px; border-radius: 14px; color: #F4EBD8; background: rgba(16,13,9,.42); border: 1px solid rgba(244,235,216,.22);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+.house-shell .topbar .when b { font: 600 15px var(--serif); }
+.house-shell .topbar .when .xs { color: rgba(244,235,216,.78); font-size: 11.5px; }
+.house-shell .topbar .iconbtn { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; }
+.house-main { padding: 0 !important; height: 100dvh; display: flex; justify-content: center; align-items: flex-start; }
+.house-main .o-scene { width: min(100%, 640px); }
+.house-main .scene { border-radius: 0; box-shadow: none; }
+.house-main .sc-top { padding-top: calc(env(safe-area-inset-top) + 8px); background: var(--sky1); }
+.house-main .sc-time { display: none; }
+.house-main .sc-banner { margin-bottom: calc(12px + env(safe-area-inset-bottom)); }
+@media (min-width: 641px) { .house-main .scene { box-shadow: 0 0 60px rgba(0,0,0,.35); } }
+.house-main .win .sill { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; column-gap: 7px; row-gap: 0; padding: 4px 6px 5px; }
+.house-main .win .sill b { flex-basis: 100%; text-align: center; }
+.house-main .win.study .sill { flex-direction: column; align-items: center; }
+.house-main .win.study .sill b { flex-basis: auto; }

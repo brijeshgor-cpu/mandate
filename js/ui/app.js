@@ -15,7 +15,7 @@ import { randomIdentity, bust, LOOKS, CVS, partyFor } from './identity.js';
 import { fill } from '../engine/events.js';
 import { METERS, meters, moodWord, meterRead, extremes, ENDING_METER, tone as mtone } from '../engine/confidence.js';
 
-const VERSION = '3.2.0';
+const VERSION = '3.3.0';
 const app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const initials = n => esc(String(n).split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase());
@@ -66,6 +66,7 @@ try { window.claude?.hot?.snapshot?.(() => ({ id: S?.id || null, view })); } cat
 // ---------- rendering ----------
 function render() {
   document.body.style.setProperty('--party', S?.party.colour || '#2F5DA8');
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', '#0E1A2B');
   if (screen !== 'game' || S?.phase === 'result') document.body.classList.remove('house');
   if (screen === 'title') return renderTitle();
   if (screen === 'setup') return renderSetup();
@@ -183,7 +184,7 @@ function renderGame() {
   app.innerHTML = `<div class="shell house-shell">
     <header class="topbar"><div class="in">
       <span class="brand">MAND<b>A</b>TE</span>
-      <div class="when"><b>${MONTHS[d.month]} ${d.year}</b><span class="xs">${S.mode === 'crisis' ? `Crisis · month ${S.turn + 1} of ${S.crisis.turns}` : S.mode === 'daily' ? `Daily · month ${S.turn + 1} of ${S.daily.turns}` : `Term ${S.term}`}</span></div>
+      <button class="when" data-a="survopen" aria-label="Time in office"><b>${MONTHS[d.month]} ${d.year}</b><span class="xs">${S.mode === 'crisis' ? `Crisis · month ${S.turn + 1} of ${S.crisis.turns}` : S.mode === 'daily' ? `Daily · month ${S.turn + 1} of ${S.daily.turns}` : `${S.turn ? tenureShort(S.turn) + ' in office' : 'First month'} · Term ${S.term}`}</span></button>
       ${ui.diag ? `<button class="iconbtn" data-a="diag" aria-label="Diagnostics">${icon('diag')}</button>` : ''}
       <button class="iconbtn" data-a="menu" aria-label="Menu">${icon('menu')}</button>
     </div></header>
@@ -199,16 +200,23 @@ function renderGame() {
 // the building ends at the bottom of the screen. Only if that isn't enough is the whole scene scaled down.
 function fitScene() {
   const box = document.getElementById('o-scene'), sc = box?.querySelector('.scene'); if (!sc) return;
-  sc.style.transform = ''; box.style.height = '';
-  const top = document.querySelector('.topbar')?.offsetHeight || 0;
-  const pad = 12 + (parseFloat(getComputedStyle(document.querySelector('.house-main') || document.body).paddingBottom) || 0);
-  const avail = innerHeight - top - pad;
+  const top = sc.querySelector('.sc-top');
+  sc.style.transform = ''; box.style.height = ''; if (top) top.style.paddingTop = '';
+  const avail = innerHeight;
   const at = f => { sc.style.setProperty('--gf', f); return sc.offsetHeight; };
-  const h1 = at(1), h2 = at(1.3), slope = (h2 - h1) / 0.3;
-  const f = slope > 0 ? Math.max(0.72, Math.min(1.6, 1 + (avail - h1) / slope)) : 1;
-  const h = at(Math.round(f * 1000) / 1000);
+  const solve = () => { const h1 = at(1), h2 = at(1.3), slope = (h2 - h1) / 0.3;
+    return at(Math.round((slope > 0 ? Math.max(0.5, Math.min(1.45, 1 + (avail - h1) / slope)) : 1) * 1000) / 1000); };
+  let h = solve();
+  // Any height left over goes to the sky, so the building always reaches the bottom of the screen.
+  if (h < avail && top) { top.style.paddingTop = `${parseFloat(getComputedStyle(top).paddingTop) + avail - h}px`; h = sc.offsetHeight; }
   const k = Math.min(1, avail / h);
-  sc.style.transform = k < 1 ? `scale(${k})` : ''; box.style.height = `${Math.floor(h * k)}px`;
+  // A short phone screen: squeeze the height a little (never more than 12%) rather than leave gaps at the sides.
+  const squeeze = k < 1 && k >= 0.88 && box.offsetWidth >= innerWidth - 1;
+  sc.style.transform = k < 1 ? (squeeze ? `scale(1, ${k})` : `scale(${k})`) : ''; box.style.height = `${Math.floor(h * k)}px`;
+  // Tint the browser's own bars to the sky above and the square below.
+  const cs = getComputedStyle(sc), sky = cs.getPropertyValue('--sky1').trim();
+  document.documentElement.style.setProperty('--house-sky', sky);
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', sky || '#0E1A2B');
 }
 addEventListener('resize', () => { if (screen === 'game' && document.body.classList.contains('house')) fitScene(); });
 

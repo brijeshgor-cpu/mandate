@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.3.0: the house fills the screen (2026-12-20)
+- **Edge to edge:** no frame or margins. The sky runs to the top of the screen and the square to the bottom, and the
+  browser's bars take the sky's colour.
+- **Date and menu float over the sky:** the date pill also shows your time in office (tap it for how secure you are);
+  the title bar is gone in the house.
+- **Fits short screens:** the windows squat and each sill shows the percentage and mood on one line. On the shortest
+  phones the house is squeezed slightly in height (up to 12%) instead of shrinking and leaving gaps at the sides.
+  Tablets and computers show the house at up to 640px wide, centred on the sky.
+
 ## 3.2.0: weather and time of day (2026-12-20)
 - **The sky follows your clock:** dawn, daylight with the sun, dusk, and night with the moon and stars. It updates
   while you play.
