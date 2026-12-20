@@ -795,3 +795,5 @@ html:has(.title.screen), body:has(.title.screen) { background: var(--navy); }
   .t-main { padding: 14px 48px 14px 18px; } .t-main b { font-size: 22px; }
   .t-tile { min-height: 0; padding: 13px 14px; } .t-links { margin-top: 8px; }
 }
+.title .foot i { font-style: normal; }
+@media (max-width: 380px) { .title .t-fict { display: none; } }

@@ -54,7 +54,7 @@ election probability.
 ```
 index.html, css/style.css       page and design system
 js/engine/                       simulation (no DOM): rng, core, economy, cabinet, politics, events, news, legacy, state, game
-js/data/                         content: world, modes, scenarios/*.js (177 events, 45 storylines)
+js/data/                         content: world, modes, scenarios/*.js (500 scenarios, 123 storylines)
 js/ui/                           app.js (all screens), charts.js, store.js (saves)
 test/                            strategies.js, simulate.mjs, survival.mjs (+ saved 10,000-career results)
 docs/DESIGN.md                   architecture and simulation design decisions

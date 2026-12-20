@@ -15,7 +15,7 @@ import { randomIdentity, bust, LOOKS, CVS, partyFor } from './identity.js';
 import { fill } from '../engine/events.js';
 import { METERS, meters, moodWord, meterRead, extremes, ENDING_METER, tone as mtone } from '../engine/confidence.js';
 
-const VERSION = '3.7.0';
+const VERSION = '3.8.0';
 const app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const initials = n => esc(String(n).split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase());
@@ -36,6 +36,8 @@ const I = {
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
   up: '<path d="M7 14l5-5 5 5"/>', down: '<path d="M7 10l5 5 5-5"/>',
 };
+// Library sizes on the title screen, rounded down to a tidy figure (503 -> 500).
+const roundDown = n => (n >= 100 ? Math.floor(n / 10) * 10 : n);
 const icon = (k, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
 
 // ---------- app state ----------
@@ -106,7 +108,7 @@ function renderTitle() {
         <button data-a="theme">Theme: ${esc(themeNow())}</button>
       </nav>
     </div>
-    <div class="foot"><span>${LIBRARY_STATS.playable} scenarios · all characters fictional</span><button data-a="ver">v${VERSION}${ui.diag ? ' · diagnostics on' : ''}</button></div>
+    <div class="foot"><span>${roundDown(LIBRARY_STATS.playable)} scenarios · ${roundDown(LIBRARY_STATS.storylines)} storylines<i class="t-fict"> · all characters fictional</i></span><button data-a="ver">v${VERSION}${ui.diag ? ' · diagnostics on' : ''}</button></div>
   </div>`;
 }
 function chamberArt() {

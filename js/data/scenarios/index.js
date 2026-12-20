@@ -10,8 +10,14 @@ import survival from './survival.js';
 import comedy from './comedy.js';
 import whitehall from './whitehall.js';
 import arcs from './arcs.js';
+import recentScandal from './recent-scandal.js';
+import recentEconomy from './recent-economy.js';
+import recentServices from './recent-services.js';
+import recentSociety from './recent-society.js';
+import recentPolitics from './recent-politics.js';
 
-const ALL = [...economy, ...services, ...society, ...world, ...politics, ...strikes, ...media, ...survival, ...comedy, ...whitehall, ...arcs];
+const ALL = [...economy, ...services, ...society, ...world, ...politics, ...strikes, ...media, ...survival, ...comedy, ...whitehall, ...arcs,
+  ...recentScandal, ...recentEconomy, ...recentServices, ...recentSociety, ...recentPolitics];
 
 // Normalise authoring slips (a `later` written inside fx) and catch duplicate ids or
 // consequences that point at scenarios that don't exist.

@@ -1,5 +1,21 @@
 # Changelog
 
+## 3.8.0: 160 new briefings from recent politics (2026-12-20)
+- **500 scenarios and 123 storylines** (from 340 and 83). Five new packs, each 32 cards with 8 storylines, retell
+  real recent events in the game's invented country with a satirical twist:
+  - **Sleaze:** the office party "ambushed by a cake", aides betting on the election date, a donor's free wardrobe and
+    glasses, an MP in the jungle, ministers' messages read out by an inquiry, a former PM lobbying by text.
+  - **Economy:** "The Unleashing" budget, the markets and a lettuce in a wig; the inherited black hole (an inflatable
+    one, on tour); farm inheritance tax and tractor convoys; school fees VAT; eat-out discounts; the cancelled rail leg.
+  - **Services:** crumbling school concrete, the postal software that convicted branch managers, a bin strike and Norman
+    the rat, prisons too full to accept a man handing himself in, renationalised trains still late.
+  - **Borders and society:** a 290-million-crown plane that never leaves, the bacteria barge, "two-tier policing",
+    clean-air cameras, the "15-minute city" plot in a cathedral town; riots after a false post, played straight.
+  - **Campaigns and media:** an election called in the rain, an eight-way leadership race, a milkshaked insurgent,
+    MPs hosting TV shows, a deepfake PM who polls better than you, a foreign president's golf photo.
+- Every follow-up opens from what you chose before, as in 3.6. Survival is unchanged within a point (4,000 careers).
+- The title screen shows the library size.
+
 ## 3.7.0: a simpler title screen (2026-12-20)
 - **One main action:** a large gold card that continues your current career (name, date and term), or starts a new
   one if you have none. Below it, two tiles: New career and Daily Mandate (or How to play on a first visit).
