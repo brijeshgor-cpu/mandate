@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.1.3 (2026-12-20)
+- The Chancellery fills the screen: it takes the full width and its windows grow or shrink in height so the
+  building ends at the bottom of the screen. Only very short screens still shrink the whole scene.
+
 ## 3.1.2 (2026-12-20)
 - Removed the *Party reaction* section from the outcome card. Factions still react behind the scenes, through the
   Backbenchers meter and Commons votes.

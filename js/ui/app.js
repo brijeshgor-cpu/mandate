@@ -15,7 +15,7 @@ import { randomIdentity, bust, LOOKS, CVS, partyFor } from './identity.js';
 import { fill } from '../engine/events.js';
 import { METERS, meters, moodWord, meterRead, extremes, ENDING_METER, tone as mtone } from '../engine/confidence.js';
 
-const VERSION = '3.1.2';
+const VERSION = '3.1.3';
 const app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const initials = n => esc(String(n).split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase());
@@ -195,12 +195,20 @@ function renderGame() {
   if (location.hash !== '#office') history.replaceState(null, '', '#office');
 }
 // Scale the house to fit the screen, so the main page never scrolls.
+// Fill the screen: the house takes the full width, and its windows grow or shrink in height (within limits) so
+// the building ends at the bottom of the screen. Only if that isn't enough is the whole scene scaled down.
 function fitScene() {
   const box = document.getElementById('o-scene'), sc = box?.querySelector('.scene'); if (!sc) return;
   sc.style.transform = ''; box.style.height = '';
   const top = document.querySelector('.topbar')?.offsetHeight || 0;
-  const avail = innerHeight - top - 20, h = sc.offsetHeight, k = Math.min(1, avail / h);
-  sc.style.transform = k < 1 ? `scale(${k})` : ''; box.style.height = `${Math.ceil(h * k)}px`;
+  const pad = 12 + (parseFloat(getComputedStyle(document.querySelector('.house-main') || document.body).paddingBottom) || 0);
+  const avail = innerHeight - top - pad;
+  const at = f => { sc.style.setProperty('--gf', f); return sc.offsetHeight; };
+  const h1 = at(1), h2 = at(1.3), slope = (h2 - h1) / 0.3;
+  const f = slope > 0 ? Math.max(0.72, Math.min(1.6, 1 + (avail - h1) / slope)) : 1;
+  const h = at(Math.round(f * 1000) / 1000);
+  const k = Math.min(1, avail / h);
+  sc.style.transform = k < 1 ? `scale(${k})` : ''; box.style.height = `${Math.floor(h * k)}px`;
 }
 addEventListener('resize', () => { if (screen === 'game' && document.body.classList.contains('house')) fitScene(); });
 
