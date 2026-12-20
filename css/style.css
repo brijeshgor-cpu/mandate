@@ -819,3 +819,5 @@ html:has(.title.screen), body:has(.title.screen) { background: var(--navy); }
 .del-ask { display: grid; gap: 8px; margin-top: 8px; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--bad, #A33) 10%, transparent); font-size: 14px; }
 .del-ask.all { margin-top: 12px; }
 .del-ask .btn.danger { background: var(--bad, #B5403A); border-color: var(--bad, #B5403A); color: #fff; }
+.imp .ik b.none { color: var(--muted, #888); font-weight: 500; }
+.imp .ik.pend { font-style: italic; }

@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.12.4: every month's story in Recent impact (2026-12-20)
+- Fixed: a meter's *Recent impact* listed a month only if something moved that meter by a whole point, so a decision
+  that didn't touch it (or moved it by less than a point) was missing, and this month's story often seemed absent.
+  Every month's decision now shows, marked "no change" where it didn't move the meter. This month's row says
+  *This month* and notes that the month's knock-on effects appear when you end the month.
+- Fixed: in a budget month, adding the decision row could hide the Chancellor's budget line.
+
 ## 3.12.3: delete saved careers (2026-12-20)
 - **Saved careers** (title screen) now has a clear *Delete* button on each career, with a confirm step ("Delete this
   career? This can't be undone."), and *Delete all saved careers* when there is more than one. Records and

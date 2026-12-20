@@ -15,7 +15,7 @@ import { randomIdentity, bust, LOOKS, CVS, partyFor } from './identity.js';
 import { fill } from '../engine/events.js';
 import { METERS, meters, moodWord, meterRead, extremes, ENDING_METER, tone as mtone } from '../engine/confidence.js';
 
-const VERSION = '3.12.3';
+const VERSION = '3.12.4';
 const app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const initials = n => esc(String(n).split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase());
@@ -338,7 +338,7 @@ function meterSheet(k) {
     <p class="mread">${esc(meterRead(k, v))}</p>
     ${H.length > 2 ? lineChart([{ label: x.label, color: MCOL[k], values: H.map(h => h[k]) }], { min: 0, max: 100, ticks: [0, 50, 100], h: 140, xLabel: i => monthShort(H[i]?.t ?? 0) }) : ''}
     <h3 style="margin-top:14px">Recent impact</h3>
-    ${log.length ? `<div class="impacts">${log.map(g => `<div class="imp"><span class="chip ${g.d > 0 ? 'good' : g.d < 0 ? 'bad' : ''}">${g.d > 0 ? '▲ +' + g.d : g.d < 0 ? '▼ ' + g.d : '±0'}</span><span class="ih">${esc(g.title)}${g.parts.map(p => `<small class="ik">${esc(p.label)} <b class="${p.d > 0 ? 'up' : 'down'}">${p.d > 0 ? '+' : ''}${p.d}</b></small>`).join('')}</span><span class="xs">${esc(monthShort(g.t))}</span></div>`).join('')}</div>` : '<p class="muted">Nothing has moved this yet. Your decisions will show here.</p>'}
+    ${log.length ? `<div class="impacts">${log.map(g => `<div class="imp${g.t === S.turn ? ' now' : ''}"><span class="chip ${g.d > 0 ? 'good' : g.d < 0 ? 'bad' : ''}">${g.d > 0 ? '▲ +' + g.d : g.d < 0 ? '▼ ' + g.d : '±0'}</span><span class="ih">${esc(g.title)}${g.parts.map(p => `<small class="ik">${esc(p.label)}${p.d ? ` <b class="${p.d > 0 ? 'up' : 'down'}">${p.d > 0 ? '+' : ''}${p.d}</b>` : ': <b class="none">no change</b>'}</small>`).join('')}${g.t === S.turn ? '<small class="ik pend">The month’s knock-on effects show when you end the month.</small>' : ''}</span><span class="xs">${g.t === S.turn ? 'This month' : esc(monthShort(g.t))}</span></div>`).join('')}</div>` : '<p class="muted">Nothing has moved this yet. Your decisions will show here.</p>'}
     <button class="btn ghost" style="margin-top:12px" data-a="closesheet">Close</button></div>`;
 }
 // One row per month: the month's briefing as the headline, the total change, and what made it up
@@ -351,6 +351,11 @@ function impactMonths(entries) {
     if (l.kind === 'month') { if (!g.title && l.card) g.title = l.card; g.parts.push({ label: `Through the month: ${l.h.charAt(0).toLowerCase() + l.h.slice(1)}`, d: l.d }); }
     else if (l.h === "The Chancellor's budget") g.parts.push({ label: "The Chancellor's budget", d: l.d });
     else { g.title = l.h; g.parts.unshift({ label: 'Your decision', d: l.d }); }
+  }
+  // Every month's decision shows, even one that didn't move this meter by a whole point ("no change").
+  for (const dec of (S?.decisions || []).filter(d => d.id !== 'budget' && S.turn - d.t < 12)) {
+    const g = by.get(dec.t) || { t: dec.t, d: 0, title: '', parts: [] }; by.set(dec.t, g);
+    if (!g.parts.some(p => p.label === 'Your decision')) { g.title = dec.title; g.parts.unshift({ label: 'Your decision', d: 0 }); }
   }
   for (const g of by.values()) { if (!g.title) g.title = g.parts.length === 1 && g.parts[0].label === "The Chancellor's budget" ? "The Chancellor's budget" : 'A quiet month on your desk'; if (g.parts.length === 1 && g.parts[0].label === "The Chancellor's budget" && g.title === "The Chancellor's budget") g.parts = []; }
   return [...by.values()].sort((a, b) => b.t - a.t).slice(0, 12);
