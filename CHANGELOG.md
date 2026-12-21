@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.13.2: How to last longer (2026-12-21)
+- Help: the Tips section is now "How to last longer": current survival figures (average about three years) and ten
+  tips drawn from how the game works (handling your first rival, political capital, ministers, crises and shocks,
+  popularity wearing off, trade-offs, U-turns, the midterm, the backbenches and promises).
+
 ## 3.13.1: Back works on Career records (2026-12-20)
 - Fixed: on an iPhone running the game full screen, Career records (and the other setup-style screens) started under
   the status bar, where iOS takes the taps, so Back couldn't be pressed. These screens now leave room for it.
