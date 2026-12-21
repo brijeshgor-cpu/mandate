@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.13.3: Offline copies of other apps are kept (2026-12-21)
+- Offline: Mandate now clears only its own older caches (`mandate-…`) when it updates, and reads only from its own
+  cache. It no longer deletes the offline copies of other BG Studios apps on the same site. Saves and records are untouched.
+
 ## 3.13.2: How to last longer (2026-12-21)
 - Help: the Tips section is now "How to last longer": current survival figures (average about three years) and ten
   tips drawn from how the game works (handling your first rival, political capital, ministers, crises and shocks,
